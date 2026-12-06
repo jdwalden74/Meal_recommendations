@@ -169,7 +169,50 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 ---
 
 ## Phase 4 — Features
-_James to add._
+
+### F1 · Fix offline support / service worker under Turbopack  `[needs-james]`
+- `next-pwa` (webpack plugin, unmaintained) likely produces no service worker when Next 16 builds
+  with Turbopack, so offline recipes and install-to-home-screen probably don't work.
+- **Decision needed:** migrate to Serwist (`@serwist/next`, new dependency) or hand-write a small
+  service worker in `public/` (no dependency, more code). Once decided, the item becomes:
+  replace `next-pwa`, build with `npm run build`, confirm `sw.js` is generated and registered.
+- **Verify by hand:** DevTools → Application → Service Workers shows it active; offline reload of a
+  visited recipe works.
+
+### F2 · Real PWA icons  `[ ]`
+- `public/manifest.json` uses `/next.svg` (the Next.js logo). Generate PNG icons 192×192 and
+  512×512 (plus a maskable 512) and an `apple-touch-icon.png` from `app/icon.svg`; update the
+  manifest and `app/layout.tsx` metadata.
+- Test: a unit test that parses `manifest.json` and asserts every icon file exists in `public/`.
+- Depends on: T1
+
+### F3 · "Mark as cooked" sets `lastCooked`  `[ ]`
+- Nothing in the UI sets `lastCooked` even though `RecipeCard` shows it and `PUT /api/cookbook/[id]`
+  accepts it. Add a "Mark as cooked" action at the end of `CookMode` (and/or in the recipe header)
+  that PUTs `lastCooked: now`.
+- Tests: API route test that `lastCooked` is accepted, persisted, and rejected if not a valid date.
+- **Verify by hand:** finish cook mode → card shows today as last cooked.
+- Depends on: T5
+
+### F4 · Offline caching for recipes  `[ ]`
+- Cache-first (stale-while-revalidate) for `GET /api/cookbook` and `GET /api/cookbook/[id]`, and
+  recipe photos from `*.public.blob.vercel-storage.com`. Never cache `/api/auth/*`.
+- **Verify by hand:** visit recipes, go offline in DevTools, reload → still loads.
+- Depends on: F1
+
+### Ideas (James to scope before they run)
+
+### F5 · Add a cookbook recipe to the meal-plan calendar  `[needs-james]`
+- From a recipe, pick a day + meal slot → becomes that slot's `Meal` with the recipe's per-serving
+  macros. Open question: link by `recipeId` (stays in sync) or copy (snapshot)?
+
+### F6 · Save a chat-suggested meal into the cookbook  `[needs-james]`
+- A "Save to cookbook" action on meals the Gemini chat proposes. Open question: does Gemini output
+  enough detail (ingredients with amounts, steps), or does this need a follow-up LLM call?
+
+### F7 · Weekly shopping list from the meal plan  `[needs-james]`
+- One list for the whole week, merging ingredients across recipes (combine same name + unit).
+  Open question: only meals linked to cookbook recipes (needs F5), or also LLM-generated meals?
 
 ---
 
