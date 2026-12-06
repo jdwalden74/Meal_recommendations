@@ -8,12 +8,102 @@ tracked by the run on the `nightly-state` branch, not here.
 `Depends on` items are all merged into `main`. One item per run. Items marked
 `[needs-james]` are never picked.
 
+**Alternation rule:** Phase 0 items are documents only (research and design). If the last
+run in `LOG.md` did a Phase 0 item, tonight pick the first eligible item from the other
+phases; otherwise pick the first eligible Phase 0 item. If the preferred kind has nothing
+eligible, take the other kind. This way the research and design docs come out while testing
+continues.
+
 **Status keys:** `[ ]` ready · `[x]` merged (James ticks this) · `[needs-james]` needs a
 decision first · `[skip]` parked
 
-**Every item must:** ship with tests, pass `tsc --noEmit` + `npm run lint` + all test
+**Every code item must:** ship with tests, pass `tsc --noEmit` + `npm run lint` + all test
 suites, stay under ~400 changed lines, add no runtime dependencies (dev deps OK if
-listed in the PR), and not touch auth config, `.env*`, `aws/`, or Docker files.
+listed in the PR) unless the item says otherwise, and not touch auth config, `.env*`,
+`aws/`, or Docker files.
+
+**Phase 0 (docs-only) items must:** change only files under `docs/`, link and date every
+external source they rely on, separate facts from guesses, and end with a ranked list of
+proposed TODO items (id, title, done-when, depends-on) for James to accept. No tests needed.
+
+---
+
+## Phase 0 — Research & design (docs only)
+
+### R1 · Research: automated grocery ordering  `[ ]`
+- Deliverable: `docs/research/grocery-automation.md`.
+- Goal: meal plan → ingredient basket at a store the user picks → approval email → order
+  delivered. Find out what's actually possible.
+- Cover: which grocers/delivery platforms have public APIs and what each allows (product search,
+  cart, checkout/payment), developer access requirements and costs; fallbacks where no API
+  exists (shareable cart/list links, "tap to finish checkout", browser automation, with ToS and
+  fragility risks stated plainly); ingredient → product matching (quantities, units,
+  substitutions); the approval email (provider, secure one-click approve/reject link, expiry,
+  what happens if no reply); payment and liability concerns.
+- End with: a recommended architecture, an honest "fully automatic vs. human-finishes-checkout"
+  verdict, and proposed B-items.
+- Depends on: —
+
+### R2 · Research: replacing Gemini  `[ ]`
+- Deliverable: `docs/research/llm-alternatives.md`.
+- First document what the app needs from the LLM today (`lib/llm.ts`, `app/api/llm/route.ts`,
+  `app/api/chat/route.ts`): streaming, the `<meal_action>` structured-output contract, system
+  prompt size, timeout.
+- Compare hosted options (at least Anthropic Claude, OpenAI, Mistral, one cheap/open-weight host)
+  on: monthly cost at this app's usage, structured-output reliability, streaming, latency.
+- **Self-hosting section:** running an open-weight model locally (Ollama / llama.cpp / LM Studio)
+  on a Mac vs. a home server: which models are good enough for the meal-action format, RAM/VRAM
+  needs, tokens/sec, and how a deployed app would reach it (tunnel, uptime, security), plus a
+  "dev uses local, prod uses hosted" option.
+- End with a recommendation and migration steps (these become L2+).
+- Depends on: —
+
+### R3 · Research: fitness data integrations  `[ ]`
+- Deliverable: `docs/research/fitness-integrations.md`.
+- Apple Health has no web API (HealthKit is on-device only). Compare the ways around that:
+  an iOS Shortcuts automation that POSTs daily totals to our API, third-party aggregator services,
+  a native companion app (React Native / Capacitor), Android Health Connect, and direct web APIs
+  (Fitbit, Garmin, Strava, etc.).
+- For each: data available (steps, active calories, workouts, heart rate), effort, cost,
+  privacy/security, and whether it works for other users or only James.
+- End with a recommendation and proposed A-items.
+- Depends on: —
+
+### W0 · Design: "Wrapped" + general stats engine  `[ ]`
+- Deliverable: `docs/design/wrapped.md`.
+- Concept: a stats engine with pluggable **data sources** (meals, ratings, cookbook now; workouts,
+  activity, anything later), where each source declares its records and the stats it can compute.
+  "Wrapped" is one presentation of it, runnable any time for any date range.
+- Include: an inventory of data that exists today (collections and fields) and its gaps; candidate
+  stats per source; a data-source interface proposal (TypeScript); compute strategy (on demand vs.
+  precomputed); UI concept (story-style swipeable cards); privacy.
+- **Must include a numbered "Questions for James" section**, at minimum: planned vs. eaten meals
+  (add an "eaten" check-off?), date ranges (calendar year vs. any range), fun vs. nutrition stats,
+  per-user only vs. comparisons, sharing/export, which sources come first.
+- Depends on: —
+
+### G0 · Design: workout tracker (Caliber-style)  `[ ]`
+- Deliverable: `docs/design/workout-tracker.md`.
+- Cover: data model (exercise, workout template, session, set: weight × reps, optional RPE/notes);
+  exercise library source (seed list vs. user-created); units (lb/kg); screens (template builder,
+  live logging on a phone with one tap per set and last session's numbers prefilled, history,
+  per-exercise progress with estimated 1RM, weekly volume per muscle group); how it plugs into
+  the W0 stats engine.
+- **Must include a numbered "Questions for James" section.**
+- Depends on: —
+
+### K0 · Design: auto recipes + guided cook mode  `[ ]`
+- Deliverable: `docs/design/recipes-and-cook-mode.md`.
+- Goal: every recommended/planned meal gets a full recipe automatically, and a cook mode walks
+  through it step by step with built-in timers.
+- Cover: where recipes come from (LLM-generated per meal, with a JSON schema: ingredients with
+  amounts, steps with optional timer durations); validation and retry; storing (save into the
+  cookbook `recipes` collection vs. a cache linked to the meal); the current `CookMode` /
+  `Recipe.steps: string[]` and a backward-compatible migration to structured steps; timer UX
+  (several timers at once, alerts/vibration, keeping timers running across steps, wake lock);
+  cost per generated recipe.
+- **Must include a numbered "Questions for James" section.**
+- Depends on: —
 
 ---
 
@@ -168,7 +258,7 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 
 ---
 
-## Phase 4 — Features
+## Phase 4 — Cookbook
 
 ### F1 · Replace `next-pwa` with Serwist (Turbopack)  `[ ]`
 - **Decided (James, 2026-12-06): use Serwist.** `next-pwa` is a webpack plugin and Turbopack
@@ -214,12 +304,84 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
   macros. Open question: link by `recipeId` (stays in sync) or copy (snapshot)?
 
 ### F6 · Save a chat-suggested meal into the cookbook  `[needs-james]`
+- Likely covered by K3 (auto recipes). Revisit after K0.
 - A "Save to cookbook" action on meals the Gemini chat proposes. Open question: does Gemini output
   enough detail (ingredients with amounts, steps), or does this need a follow-up LLM call?
 
 ### F7 · Weekly shopping list from the meal plan  `[needs-james]`
 - One list for the whole week, merging ingredients across recipes (combine same name + unit).
   Open question: only meals linked to cookbook recipes (needs F5), or also LLM-generated meals?
+
+---
+
+## Phase 5 — New features
+
+These stay `[needs-james]` until James approves the matching Phase 0 doc. Then he
+flips them to `[ ]` (Claude can rewrite them from the approved doc first).
+
+### L1 · LLM provider abstraction  `[ ]`
+- Put `lib/llm.ts` behind a `LlmProvider` interface (`chat`, `chatStream`) chosen by an env var
+  (default `gemini`). Gemini stays the only provider. **No behavior change.**
+- Tests: provider selection, and the Gemini adapter with the SDK mocked.
+- Depends on: S4
+
+### L2 · Implement the provider chosen in R2  `[needs-james]`
+- Depends on: L1, R2
+
+### K1 · Structured recipe steps  `[needs-james]`
+- `steps: string[]` → `{ text: string; timerSeconds?: number }[]`, with a backward-compatible read
+  path for old string steps. Update `lib/interfaces.ts`, validation, data layer, and `RecipeForm`.
+- Depends on: K0, T4
+
+### K2 · Cook mode timers  `[needs-james]`
+- Timers on steps that have `timerSeconds`: start, pause, reset, several at once, still running
+  when you move between steps, an alert when done. Timer logic as a pure reducer with unit tests.
+- Depends on: K1
+
+### K3 · Auto-generate recipes for recommended meals  `[needs-james]`
+- LLM generates a schema-validated recipe for a planned meal (retry on invalid output); stored per
+  the K0 decision. No real LLM calls in tests (mock the provider).
+- Depends on: K1, L1
+
+### K4 · "Cook this" from the calendar  `[needs-james]`
+- From a planned meal → open its recipe in cook mode (generate via K3 if missing).
+- Depends on: K2, K3
+
+### G1 · Workout data model + API  `[needs-james]`
+- Depends on: G0, T5
+### G2 · Exercise library (seed + search)  `[needs-james]`
+- Depends on: G1
+### G3 · Workout template builder UI  `[needs-james]`
+- Depends on: G2
+### G4 · Live workout logging (phone-first)  `[needs-james]`
+- Depends on: G3
+### G5 · History + per-exercise progress (est. 1RM)  `[needs-james]`
+- Depends on: G4
+### G6 · Weekly summary (volume per muscle group, consistency)  `[needs-james]`
+- Depends on: G5
+
+### W1 · Stats engine: data-source interface + registry  `[needs-james]`
+- Depends on: W0
+### W2 · Meals data source  `[needs-james]`
+- Depends on: W1
+### W3 · Ratings + cookbook data sources  `[needs-james]`
+- Depends on: W1
+### W4 · Workouts data source  `[needs-james]`
+- Depends on: W1, G1
+### W5 · Stats API for any date range  `[needs-james]`
+- Depends on: W2
+### W6 · Wrapped UI (story cards)  `[needs-james]`
+- Depends on: W5
+### W7 · Share / export  `[needs-james]`
+- Depends on: W6
+
+### A1+ · Fitness device integration  `[needs-james]`
+- Defined from R3's recommendation.
+- Depends on: R3
+
+### B1+ · Grocery basket automation  `[needs-james]`
+- Defined from R1's recommendation.
+- Depends on: R1
 
 ---
 
