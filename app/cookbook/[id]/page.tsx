@@ -13,8 +13,10 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const data = new RecipeData();
 
-  // Load all recipes so the book can swipe between them
-  const recipes = await data.getRecipes(session.user.email);
+  // Load all recipes so the book can swipe between them.
+  // JSON round-trip converts ObjectId and Date to plain strings for client components.
+  const raw = await data.getRecipes(session.user.email);
+  const recipes = JSON.parse(JSON.stringify(raw)) as typeof raw;
   const index = recipes.findIndex((r) => String(r._id) === id);
   if (index === -1) notFound();
 
