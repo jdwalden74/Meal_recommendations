@@ -1,0 +1,4 @@
+{
+  "_doc": "Owned by the nightly task. One entry per TODO item it has touched. status: in_progress | pr_open | blocked | needs_james. attempts counts runs that worked on the item.",
+  "items": {}
+}
