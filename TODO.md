@@ -170,14 +170,21 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 
 ## Phase 4 — Features
 
-### F1 · Fix offline support / service worker under Turbopack  `[needs-james]`
-- `next-pwa` (webpack plugin, unmaintained) likely produces no service worker when Next 16 builds
-  with Turbopack, so offline recipes and install-to-home-screen probably don't work.
-- **Decision needed:** migrate to Serwist (`@serwist/next`, new dependency) or hand-write a small
-  service worker in `public/` (no dependency, more code). Once decided, the item becomes:
-  replace `next-pwa`, build with `npm run build`, confirm `sw.js` is generated and registered.
-- **Verify by hand:** DevTools → Application → Service Workers shows it active; offline reload of a
-  visited recipe works.
+### F1 · Replace `next-pwa` with Serwist (Turbopack)  `[ ]`
+- **Decided (James, 2026-12-06): use Serwist.** `next-pwa` is a webpack plugin and Turbopack
+  (default in Next 16) doesn't run webpack plugins, so no service worker is generated today.
+- Follow the official Turbopack guide: https://serwist.pages.dev/docs/next/turbo
+  (`@serwist/turbopack`, `serwist`, `esbuild-wasm`; Serwist's route handler; `app/sw.ts`).
+- **Approved dependency exception:** add those packages as the guide says; remove `next-pwa` and
+  any `next-pwa` config from `next.config.ts`. Keep `turbopack: {}` and the image remotePatterns.
+- Service worker: precache the app shell + `defaultCache`; never cache `/api/auth/*`. (Recipe/API
+  caching rules are F4, not this item.)
+- Tests: unit test that `next.config.ts` no longer references `next-pwa`, and that the SW config
+  excludes `/api/auth`. Build check: `npm run build` succeeds and the PR pastes the build output
+  showing the SW route/file is produced.
+- **Verify by hand:** `npm run build && npm start` → DevTools → Application → Service Workers shows
+  it active; app is installable.
+- Depends on: T8
 
 ### F2 · Real PWA icons  `[ ]`
 - `public/manifest.json` uses `/next.svg` (the Next.js logo). Generate PNG icons 192×192 and
