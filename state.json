@@ -1,4 +1,13 @@
 {
   "_doc": "Owned by the nightly task. One entry per TODO item it has touched. status: in_progress | pr_open | blocked | needs_james. attempts counts runs that worked on the item.",
-  "items": {}
+  "items": {
+    "R1": {
+      "status": "in_progress",
+      "branch": "nightly/2026-12-07-r1",
+      "attempts": 1,
+      "started": "2026-12-07T01:41:00-05:00",
+      "kind": "research",
+      "notes": "claimed; starting research"
+    }
+  }
 }
