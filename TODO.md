@@ -15,7 +15,17 @@ eligible, take the other kind. This way the research and design docs come out wh
 continues.
 
 **Status keys:** `[ ]` ready · `[x]` merged (James ticks this) · `[needs-james]` needs a
-decision first · `[skip]` parked
+decision first · `[james]` James is doing this one himself · `[skip]` parked. Runs only pick `[ ]`.
+
+**Names, not codes:** every item has a plain name. PR titles, notifications and reports lead with
+the name, and the code (T1, R1…) appears only in brackets after it, e.g. "Set up Vitest (T1)".
+
+**Accounts and keys (James-only setup):** when an item needs an account, API key, domain or anything
+else only James can create, the run builds everything it can **before** the account exists (behind
+mocks and an env flag that defaults to off), and writes or updates a setup guide in
+`docs/setup/<service>.md`: why it's needed, step-by-step signup, cost/free tier, which env vars to fill
+in and where, and how to check it works. That night's notification starts with
+`🔑 ACCOUNT SETUP NEEDED`.
 
 **Every code item must:** ship with tests, pass `tsc --noEmit` + `npm run lint` + all test
 suites, stay under ~400 changed lines, add no runtime dependencies (dev deps OK if
@@ -30,7 +40,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 
 ## Phase 0 — Research & design (docs only)
 
-### R1 · Research: automated grocery ordering  `[ ]`
+### R1 · Research: automated grocery ordering  `[x]`
 - Deliverable: `docs/research/grocery-automation.md`.
 - Goal: meal plan → ingredient basket at a store the user picks → approval email → order
   delivered. Find out what's actually possible.
@@ -103,6 +113,30 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
   (several timers at once, alerts/vibration, keeping timers running across steps, wake lock);
   cost per generated recipe.
 - **Must include a numbered "Questions for James" section.**
+- Depends on: —
+
+### O0 · Design: leftover-aware meal planning  `[ ]`
+- Deliverable: `docs/design/leftover-aware-planning.md`.
+- Goal (James, 2026-12-07): choose and adjust the week's meals so ingredients overlap as much as
+  possible and you're not left with half-used packages (half a bunch of cilantro, 3 of 6 tortillas).
+- Cover: what data it needs (structured `{name, amount, unit}` ingredients, typical package sizes
+  per ingredient and where those could come from, pantry staples); how to score a week (leftover
+  waste, overlap, plus the existing preferences and macro targets); where it runs (ML service,
+  LLM prompt constraints, or a deterministic optimizer); UX (a "use up your leftovers" suggestion
+  vs. automatic swaps).
+- **Must include a numbered "Questions for James" section.**
+- Depends on: —
+
+### SG1 · Setup guide: Instacart Developer Platform  `[ ]`
+- Deliverable: `docs/setup/instacart.md` per the header's account rule (signup steps, key types,
+  dev vs. production access, cost, env vars `INSTACART_API_KEY` etc., how to test).
+- Notification starts with `🔑 ACCOUNT SETUP NEEDED`.
+- Depends on: —
+
+### SG2 · Setup guide: Resend (approval emails)  `[ ]`
+- Deliverable: `docs/setup/resend.md`: account, verifying a sending domain (DNS records to add),
+  free-tier limits, env vars, a test send. Note what to do if James has no domain yet.
+- Notification starts with `🔑 ACCOUNT SETUP NEEDED`.
 - Depends on: —
 
 ---
@@ -308,9 +342,8 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 - A "Save to cookbook" action on meals the Gemini chat proposes. Open question: does Gemini output
   enough detail (ingredients with amounts, steps), or does this need a follow-up LLM call?
 
-### F7 · Weekly shopping list from the meal plan  `[needs-james]`
-- One list for the whole week, merging ingredients across recipes (combine same name + unit).
-  Open question: only meals linked to cookbook recipes (needs F5), or also LLM-generated meals?
+### F7 · Weekly shopping list from the meal plan  `[skip]`
+- Merged into **Weekly grocery basket builder (B1)** (James, 2026-12-07).
 
 ---
 
@@ -379,9 +412,55 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
 - Defined from R3's recommendation.
 - Depends on: R3
 
-### B1+ · Grocery basket automation  `[needs-james]`
-- Defined from R1's recommendation.
-- Depends on: R1
+### Grocery ordering (decided 2026-12-07, see `docs/research/grocery-automation.md`)
+Goal: works with any store the user picks, with as much coverage as possible. Instacart is the
+default (it covers Wegmans and many other chains), a plain shopping list is the universal
+fallback, and the Kroger direct cart is an extra provider. The user always finishes checkout.
+
+### B1 · Weekly grocery basket builder  `[ ]`
+- Pure function: a week's meal plan → one merged ingredient list (combine same ingredient across
+  meals, convert units, skip pantry staples). Replaces the old cookbook "weekly shopping list" idea.
+- Unit-tested heavily (unit conversion, merging, empty days, meals without structured ingredients).
+- Depends on: T1
+
+### B2 · Structured ingredients from the meal chat  `[ ]`
+- The LLM's `<meal_action>` meals include `ingredients: {name, amount, unit}[]`. Update the prompt,
+  the parser/validator (from T3), `lib/interfaces.ts`, and stay backward compatible with old meals.
+- Tests with mocked LLM output, including malformed amounts and units.
+- Depends on: T3
+
+### B3 · Grocery provider layer: plain list + Instacart  `[ ]`
+- `GroceryProvider` interface. `PlainListProvider` (always works) and `InstacartProvider` (hosted
+  shopping-list link), the latter behind `INSTACART_API_KEY`: off and fully mocked until the key exists.
+- Depends on: B1, SG1
+
+### B4 · Basket review + approval page  `[ ]`
+- A review page for the week's basket. Approval only happens on a POST (email scanners pre-click
+  links), with hashed single-use tokens that expire after 48 h. If nobody approves, nothing happens.
+- Depends on: B3
+
+### B5 · Approval email  `[ ]`
+- Send the review link via Resend (plain `fetch`, no SDK), behind `RESEND_API_KEY`: off and mocked
+  until the account exists.
+- Depends on: B4, SG2
+
+### B6 · Sunday basket job  `[ ]`
+- A weekly job that builds next week's basket and sends the approval email **on Sunday** (time
+  configurable, default Sunday morning Eastern). Safe to run twice (doesn't send duplicates).
+- Depends on: B5
+
+### B8 · Pantry staples list  `[ ]`
+- Per-user list of things they always have (salt, oil…), excluded from baskets.
+- Depends on: B1
+
+### B2b · Leftover-aware planning  `[needs-james]`
+- Build from the approved O0 design.
+- Depends on: O0, B2
+
+### B7 · Kroger direct-cart provider  `[ ]`
+- For Kroger-family stores: add items straight into the user's real Kroger cart via OAuth.
+  Write `docs/setup/kroger.md` first (account rule). Lowest grocery priority.
+- Depends on: B3
 
 ---
 
