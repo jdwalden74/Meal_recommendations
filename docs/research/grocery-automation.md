@@ -207,3 +207,13 @@ All accessed 2026-12-07.
 - Walmart affiliate program terms (Apr 2026): https://affiliates.walmart.com/terms
 - Microsoft Defender for Office 365 — Safe Links (URL scanning at click time): https://learn.microsoft.com/en-us/defender-office-365/safe-links-about
 - Resend pricing: https://resend.com/pricing
+
+---
+
+## Decisions (James, 2026-12-07)
+
+1. **Store:** must work for whatever store the user chooses, with as much coverage as possible. → Instacart is the default provider because it covers the widest range of stores. That includes James's store, Wegmans: Instacart delivers from all Wegmans stores (Instacart newsroom, company.instacart.com, accessed 2026-12-07). A plain shopping list is the universal fallback, and the Kroger direct cart is an extra provider for Kroger-family stores.
+2. **Structured ingredients:** yes. The meal chat (Gemini or its replacement) must return `{name, amount, unit}`. This also enables a later feature: **leftover-aware planning** (maximize ingredient overlap across the week, avoid leftover partial packages).
+3. **Weekly shopping list (the cookbook idea) is merged into the weekly basket builder.**
+4. **Accounts:** anything that needs an account James must create (Instacart developer key, Resend, Kroger) gets a step-by-step setup guide and an explicit notification. Everything that can be built before the account exists is built now, behind mocks and env flags.
+5. **Approval email:** goes out on **Sunday** for review.
