@@ -13,12 +13,14 @@
     },
     "T1": {
       "name": "Set up Vitest",
-      "status": "in_progress",
+      "status": "pr_open",
       "branch": "nightly/2026-12-08-t1",
       "attempts": 1,
       "started": "2026-12-08T01:40:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "vitest 3.2 + tsconfig alias + cn smoke test; fixed 2 pre-existing tsc errors; lint has 5 pre-existing errors on main",
+      "pr": 16,
+      "finished": "2026-12-08T01:43:00-05:00"
     }
   }
 }
