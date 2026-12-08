@@ -5,16 +5,25 @@ run **reads** it but never edits it. Progress (claimed / done / blocked / attemp
 tracked by the run on the `nightly-state` branch, not here.
 
 **How the run picks work:** first item, top to bottom, whose status is `[ ]` and whose
-`Depends on` items are all merged into `main`. One item per run. Items marked
-`[needs-james]` are never picked.
+`Depends on` items are all merged into `main`. **Up to two items per run**, one after the other
+(the second only if the run is before 3:00 AM Eastern, starting from `main` with the first already
+merged). Items marked `[needs-james]` are never picked.
+
+**Review gate:** each item's PR is checked by a separate reviewer agent that runs the checks
+itself and judges the diff against the item and these rules. If it approves, the run merges the PR
+into `main`. If it asks for changes, the run fixes them and the same reviewer looks again, with
+**at most 3 reviews per item**. After that the PR stays open, the item is marked as needing James,
+and the morning notification lists the unresolved issues in a line or two. Items that need James's
+judgment, or whose checks keep failing, are never merged.
 
 **Alternation rule:** Phase 0 items are documents only (research and design). If the last
-run in `LOG.md` did a Phase 0 item, tonight pick the first eligible item from the other
-phases; otherwise pick the first eligible Phase 0 item. If the preferred kind has nothing
+item in `LOG.md` (including one done earlier the same night) was a Phase 0 item, pick the first
+eligible item from the other phases next; otherwise pick the first eligible Phase 0 item. If the preferred kind has nothing
 eligible, take the other kind. This way the research and design docs come out while testing
 continues.
 
-**Status keys:** `[ ]` ready · `[x]` merged (James ticks this) · `[needs-james]` needs a
+**Status keys:** `[ ]` ready · `[x]` merged (James ticks this; the run also records merges on `nightly-state`, so an
+unticked item it merged is never picked again) · `[needs-james]` needs a
 decision first · `[james]` James is doing this one himself · `[skip]` parked. Runs only pick `[ ]`.
 
 **Names, not codes:** every item has a plain name. PR titles, notifications and reports lead with
@@ -143,7 +152,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 
 ## Phase 1 — Test harness & CI
 
-### T1 · Set up Vitest  `[ ]`
+### T1 · Set up Vitest  `[x]`
 - Add Vitest (dev dep) with a config that resolves the `@/` path alias from `tsconfig.json`.
 - Add `"test": "vitest run"` and `"typecheck": "tsc --noEmit"` to `package.json`.
 - One smoke test (e.g. `cn()` in `lib/utils.ts`) to prove the setup works.
