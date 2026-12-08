@@ -2,7 +2,7 @@
   "_doc": "Owned by the nightly task. One entry per TODO item it has touched. status: in_progress | pr_open | blocked | needs_james. attempts counts runs that worked on the item.",
   "items": {
     "R1": {
-      "status": "pr_open",
+      "status": "merged",
       "branch": "nightly/2026-12-07-r1",
       "attempts": 1,
       "started": "2026-12-07T01:41:00-05:00",
@@ -10,6 +10,15 @@
       "notes": "research doc done; human-finishes-checkout verdict; Kroger portal unfetchable, used mirror",
       "pr": 13,
       "finished": "2026-12-07T01:52:00-05:00"
+    },
+    "T1": {
+      "name": "Set up Vitest",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-08-t1",
+      "attempts": 1,
+      "started": "2026-12-08T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
