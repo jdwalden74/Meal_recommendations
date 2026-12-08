@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ShoppingListData } from "@/lib/datalayer";
+import type { ShoppingListItem } from "@/lib/interfaces";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -16,7 +17,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const { id } = await params;
   const body = await req.json();
-  const updates: { name?: string; items?: unknown } = {};
+  const updates: { name?: string; items?: ShoppingListItem[] } = {};
 
   if (typeof body.name === "string") updates.name = body.name.trim();
   if (Array.isArray(body.items)) updates.items = body.items;

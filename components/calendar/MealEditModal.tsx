@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, KeyboardEvent } from "react";
+import { useState, KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { Meal } from "./types";
 
@@ -114,8 +114,11 @@ export function MealEditModal({ meal, isOpen, onClose, onSave }: MealEditModalPr
   const [sodium, setSodium] = useState("");
   const [ingredients, setIngredients] = useState<string[]>([]);
 
-  // Sync form when meal changes
-  useEffect(() => {
+  // Sync form when the meal changes (adjusting state during render, not in an effect).
+  const mealId = meal?.id;
+  const [syncedMealId, setSyncedMealId] = useState<string | undefined>(undefined);
+  if (mealId !== syncedMealId) {
+    setSyncedMealId(mealId);
     if (meal) {
       setName(meal.name);
       setType(meal.type);
@@ -129,7 +132,7 @@ export function MealEditModal({ meal, isOpen, onClose, onSave }: MealEditModalPr
       setSodium(meal.nutrition.sodium != null ? String(meal.nutrition.sodium) : "");
       setIngredients(meal.ingredients ?? []);
     }
-  }, [meal?.id]);
+  }
 
   if (!isOpen || !meal) return null;
 
