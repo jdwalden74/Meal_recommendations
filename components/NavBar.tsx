@@ -2,23 +2,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Leaf, Menu, X, LayoutDashboard, Home, Sun, Moon, LogIn, LogOut, CalendarIcon, UserCircle, BookOpen } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { clsx } from "clsx";
 import { useTheme } from "next-themes";
 import { signOut, useSession } from "next-auth/react";
+
+const noopSubscribe = () => () => {};
 
 export function Navbar() {
   const { data: session } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = usePathname();
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  // Avoid hydration mismatch
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Avoid hydration mismatch: false during server render and hydration, true on the client after.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");

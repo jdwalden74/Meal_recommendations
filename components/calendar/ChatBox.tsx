@@ -570,7 +570,7 @@ export function ChatBox({ onMealPlanChanged, initialInput }: ChatBoxProps) {
                 Ask me anything about meals
               </p>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                e.g. "Suggest a high-protein lunch for Monday"
+                e.g. &quot;Suggest a high-protein lunch for Monday&quot;
               </p>
             </div>
           </div>
