@@ -21,6 +21,16 @@
       "notes": "merged by James request after also fixing 5 pre-existing lint errors; lint now 0 errors",
       "pr": 16,
       "finished": "2026-12-08T01:43:00-05:00"
+    },
+    "R2": {
+      "name": "Research: replacing Gemini",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-09-r2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-09T01:40:00-05:00",
+      "kind": "research",
+      "notes": ""
     }
   }
 }
