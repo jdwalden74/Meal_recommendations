@@ -36,13 +36,14 @@
     },
     "T2": {
       "name": "Extract + test meal-plan validators",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-09-t2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-09T01:54:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "validators moved + 69 tests, checks green, PR #19 review round 1",
+      "pr": 19
     }
   }
 }
