@@ -24,14 +24,15 @@
     },
     "R2": {
       "name": "Research: replacing Gemini",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-09-r2",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-09T01:40:00-05:00",
       "kind": "research",
-      "notes": "doc written, PR #18 open, review round 1",
-      "pr": 18
+      "notes": "merged after round-1 approve; recommends Haiku 5.5 + JSON-schema contract; local Ollama for dev only",
+      "pr": 18,
+      "finished": "2026-12-09T01:53:00-05:00"
     }
   }
 }
