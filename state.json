@@ -45,6 +45,16 @@
       "notes": "merged after round-1 approve; negative/NaN macros and impossible dates still accepted (pinned by tests)",
       "pr": 19,
       "finished": "2026-12-09T01:58:00-05:00"
+    },
+    "R3": {
+      "name": "Research: fitness data integrations",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-10-r3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-10T01:40:00-05:00",
+      "kind": "research",
+      "notes": ""
     }
   }
 }
