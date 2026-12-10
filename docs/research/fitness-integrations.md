@@ -202,6 +202,17 @@ still need code running on the phone, so they don't remove the native-app proble
 
 ---
 
+## Decisions (James, 2026-12-10)
+
+1. **Devices:** Apple Health is enough for now, via the iOS Shortcut. Build source-neutral so
+   other providers can be added later.
+2. **Calorie target:** whether activity changes the daily target is a per-user setting
+   (off / show only / adjust with a share and a cap), not a fixed product decision.
+3. **Audience:** James only for now; the native app stays parked.
+4. **Items:** the approved items are in TODO.md as A1–A6, with the Google Health, Strava and native-app
+   items parked as A7–A9. They replace the table in §5. A2 depends on T5 (not S2), and A5 only on A3
+   (not S4), so the fitness work isn't stuck behind the simplification phase.
+
 ## Sources
 
 All accessed 2026-12-09/10 by the nightly task.

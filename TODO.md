@@ -63,7 +63,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
   verdict, and proposed B-items.
 - Depends on: —
 
-### R2 · Research: replacing Gemini  `[ ]`
+### R2 · Research: replacing Gemini  `[x]`
 - Deliverable: `docs/research/llm-alternatives.md`.
 - First document what the app needs from the LLM today (`lib/llm.ts`, `app/api/llm/route.ts`,
   `app/api/chat/route.ts`): streaming, the `<meal_action>` structured-output contract, system
@@ -77,7 +77,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 - End with a recommendation and migration steps (these become L2+).
 - Depends on: —
 
-### R3 · Research: fitness data integrations  `[ ]`
+### R3 · Research: fitness data integrations  `[x]`
 - Deliverable: `docs/research/fitness-integrations.md`.
 - Apple Health has no web API (HealthKit is on-device only). Compare the ways around that:
   an iOS Shortcuts automation that POSTs daily totals to our API, third-party aggregator services,
@@ -159,14 +159,14 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 - **Done when:** `npm test` and `npm run typecheck` both pass locally in a clean clone.
 - Depends on: —
 
-### T2 · Extract + test meal-plan validators  `[ ]`
+### T2 · Extract + test meal-plan validators  `[x]`
 - Move `isValidIsoDate`, `validateNutrition`, `validateMeal`, `validateDayMeals` out of
   `app/api/meal-plan/route.ts` into `lib/validation.ts` (exported). **No behavior change.**
 - Unit tests: valid inputs, each missing/wrong-typed field, bad dates, negative/NaN macros.
 - **Done when:** route imports from `lib/validation.ts`; tests cover every branch.
 - Depends on: T1
 
-### T3 · Extract + test LLM action parsing  `[ ]`
+### T3 · Extract + test LLM action parsing  `[x]`
 - Move `isValidLlmAction` and `parseAndValidateMealActions` out of `app/api/llm/route.ts`
   into `lib/llmActions.ts`. **No behavior change.**
 - Unit tests: well-formed `set_meal` / `clear_meal` blocks, malformed JSON, unknown action
@@ -417,9 +417,66 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
 ### W7 · Share / export  `[needs-james]`
 - Depends on: W6
 
-### A1+ · Fitness device integration  `[needs-james]`
-- Defined from R3's recommendation.
-- Depends on: R3
+### Fitness data (decided 2026-12-10, see `docs/research/fitness-integrations.md`)
+Apple Health via an iOS Shortcut is the only source for now. Build everything source-neutral
+(every record carries a `source`) so other providers can be added later without rework.
+Whether activity changes the daily calorie target is a per-user setting, never automatic by default.
+
+### A1 · Daily activity data model  `[ ]`
+- `DailyActivity` in `lib/interfaces.ts`: one record per `(userId, date, source)` with `steps`,
+  `activeCalories`, `workouts[]` (type, start, durationMinutes, calories) and `receivedAt`.
+- `ActivityData` in `lib/datalayer.ts`: `upsertDay(userId, date, source, data)` and
+  `getRange(userId, from, to)`. Every query filtered by `userId`.
+- **Done when:** tests with mocked Mongo assert the exact filters/updates for both methods,
+  including that one user can't read or overwrite another's data.
+- Depends on: T4
+
+### A2 · Activity ingest tokens  `[ ]`
+- Profile page: create, list and revoke personal ingest tokens (for the Shortcut). The token is
+  shown once; only its SHA-256 hash is stored. Use the same session check as the other routes
+  (S2 converts it later).
+- **Done when:** tests cover create, hash-only storage, revoke, and cross-user isolation.
+- Depends on: A1, T5
+
+### A3 · Activity ingest API  `[ ]`
+- `POST /api/activity/ingest` with `Authorization: Bearer <ingest token>` (no NextAuth session).
+  Accepts up to 14 days of `{date, steps, activeCalories, workouts[]}`; re-sending a day
+  overwrites it. Strict validation (real dates, non-negative finite numbers, sane maxima).
+- **Done when:** tests cover 401 for missing/bad/revoked tokens, 400 for bad bodies (data layer
+  never called), and idempotent upserts.
+- Depends on: A2
+
+### A4 · Apple Health Shortcut guide  `[ ]`
+- `docs/setup/apple-health-shortcut.md`: exact Shortcut actions, the JSON shape A3 expects,
+  pasting the token, and the locked-phone caveat (run it when the phone is usually unlocked).
+- **Done when:** the guide's sample payload is checked against A3's validator by a test.
+- Depends on: A3
+
+### A5 · Activity on the dashboard + meal chat context  `[ ]`
+- Dashboard card with recent steps and active calories. The LLM system prompt includes the
+  last 3 days of activity when present (added in the current route; S4 moves it later).
+  Display and context only: never changes the calorie target.
+- **Done when:** tests cover the prompt text with and without activity data.
+- Depends on: A3
+
+### A6 · Calorie target adjustment setting  `[ ]`
+- Per-user preference: `off` | `show` (default) | `adjust`. In `adjust`, the day's target rises by
+  a user-chosen share of active calories (e.g. 50%), capped at a user-chosen maximum.
+- The adjustment is a pure function with unit tests; the meal chat gets the adjusted target only
+  in `adjust` mode. Profile page UI for the setting.
+- **Done when:** preference validation, the pure function (share, cap, no activity, each mode)
+  and the prompt behavior are tested.
+- Depends on: A5
+
+### A7 · Google Health / Fitbit provider  `[skip]`
+- Parked (James, 2026-12-10: Apple Health is enough for now). Would need Google's restricted-scope
+  review and `docs/setup/google-health.md`.
+
+### A8 · Strava workouts provider  `[skip]`
+- Parked. New Strava apps are limited to the developer's own account.
+
+### A9 · Native companion app  `[skip]`
+- Parked until the app has other users. Needs its own design doc first.
 
 ### Grocery ordering (decided 2026-12-07, see `docs/research/grocery-automation.md`)
 Goal: works with any store the user picks, with as much coverage as possible. Instacart is the
