@@ -162,7 +162,7 @@ still need code running on the phone, so they don't remove the native-app proble
 2. **Per-user ingest tokens.** A signed-in user creates a token on the profile page (shown once,
    stored as a SHA-256 hash, revocable). The ingest route accepts `Authorization: Bearer <token>`
    instead of a NextAuth session. It must live outside `app/api/auth/` and needs no change to
-   `lib/auth.ts` or `middleware.ts` (the middleware only guards `/dashboard` and `/calendar` pages).
+   `lib/auth.ts` or `middleware.ts` (the middleware matcher only covers page paths such as `/dashboard`, `/calendar`, `/profile`, `/cookbook`, not `/api/*`).
    Validate strictly (dates, non-negative numbers, sane maxima, max days per request) and
    rate-limit.
 3. **Write the Shortcut guide** (`docs/setup/apple-health-shortcut.md`): the exact actions, how to
