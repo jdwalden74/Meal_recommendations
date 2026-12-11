@@ -69,6 +69,16 @@
       "notes": "merged after round-1 approve; loose validation (bad dates, NaN macros, array date, extra fields) pinned by tests not fixed",
       "pr": 21,
       "finished": "2026-12-10T01:52:00-05:00"
+    },
+    "W0": {
+      "name": "Design: Wrapped + general stats engine",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-11-w0",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-11T01:40:00-05:00",
+      "kind": "design",
+      "notes": ""
     }
   }
 }
