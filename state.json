@@ -72,14 +72,25 @@
     },
     "W0": {
       "name": "Design: Wrapped + general stats engine",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-11-w0",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-11T01:40:00-05:00",
       "kind": "design",
-      "notes": "round 1 changes fixed in 8b7cf90, re-review",
-      "pr": 23
+      "notes": "merged after round-2 approve; 9 questions for James; planned-vs-eaten is the key gap",
+      "pr": 23,
+      "finished": "2026-12-11T01:42:00-05:00"
+    },
+    "T4": {
+      "name": "Data layer tests with mocked MongoDB",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-11-t4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-11T01:43:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
