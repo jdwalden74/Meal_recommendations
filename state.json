@@ -96,14 +96,15 @@
     },
     "G0": {
       "name": "Design: workout tracker",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-11-g0",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-11T13:20:00-05:00",
       "kind": "design",
-      "notes": "doc written, PR #26 open, review round 1",
-      "pr": 26
+      "notes": "merged after round-1 approve; 11 questions for James; free-exercise-db seed, kg storage, Epley e1RM; /workouts needs middleware entry (Q8)",
+      "pr": 26,
+      "finished": "2026-12-11T13:28:00-05:00"
     }
   }
 }
