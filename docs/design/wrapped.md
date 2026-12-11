@@ -54,10 +54,12 @@ keyed by `userId` (the user's email).
    adds `{name, amount, unit}`.
 5. **No cuisine on a meal.** Cuisine exists only as a preference. A "top cuisine" stat would need
    the LLM to tag meals (small prompt change) or a guess from the name.
-6. **`lastCooked` is never set** (F3 fixes this) and there is no cook count, so "recipes cooked"
+6. **Nothing in the UI sets `lastCooked`** (`PUT /api/cookbook/[id]` accepts it; F3 adds the button) and there is no cook count, so "recipes cooked"
    is not available yet.
 7. **Preferences have no history**, so "calorie target over time" uses today's target for every day.
 8. **Ratings are upserted**: re-rating a meal replaces the old rating and its `ratedAt`.
+9. **Ratings carry no meal type** (`MealRating` has `mealId`, `mealName`, `rating`, `nutrition`,
+   `ratedAt` only), so per-meal-type rating stats need a snapshot field (see W3).
 
 ## 3. Candidate stats per source
 
@@ -77,7 +79,9 @@ check-off; until then it is shown as "planned").
 **Ratings (`mealRatings`)**
 - Meals rated, average rating, distribution of stars. **now**
 - Favourite meal (highest rated, ties broken by count), "hidden gem" (5★ rated once). **now**
-- Average rating by meal type. **now** (join on `mealName` snapshot, no plan lookup needed)
+- Average rating by meal type. **after W3** — `MealRating` has no meal type, and a join to `mealPlans`
+  by `mealId` is unreliable (gap 3). W3 adds an optional `mealType` snapshot to new ratings; old
+  ratings without it are left out of this stat.
 
 **Cookbook (`recipes`, `shoppingLists`)**
 - Recipes added, favourites, most common tags. **now**
@@ -223,13 +227,15 @@ Loading notes:
    skip for now.
 5. **Sharing/export.** (a) none, (b) share a card as an image, (c) a public link to a whole
    Wrapped. **Recommendation: (b)** (W7). (c) needs public, unauthenticated pages; not worth it yet.
-6. **Which sources first.** **Recommendation:** meals + ratings (W2/W3a), then activity once
+6. **Which sources first.** (a) meals only; (b) meals + ratings; (c) everything that exists today.
+   **Recommendation: (b)**, in this order: meals + ratings (W2/W3), then activity once
    A1–A3 are merged, then cookbook after F3, then workouts after G1. Chat and shopping lists: skip.
 7. **Meal history.** Should the app keep a record when a planned meal is replaced (for
-   "meals swapped" or "changed your mind" stats)? **Recommendation: no** for now; the
+   "meals swapped" or "changed your mind" stats)? (a) no; (b) yes, a small change log per day.
+   **Recommendation: (a)** for now; the
    end-of-week plan plus Q1's check-off is enough.
 8. **Cuisine tag.** Add an optional `cuisine` to LLM-planned meals so "top cuisine" works?
-   **Recommendation: yes, but fold it into B2** (which already changes the meal-action format)
+   (a) no; (b) yes, as its own item; (c) yes, inside B2. **Recommendation: (c), fold it into B2** (which already changes the meal-action format)
    rather than a separate item.
 9. **When does Wrapped appear?** (a) any time from a menu, (b) also a December banner on the
    dashboard. **Recommendation: (a) + (b).**
@@ -243,7 +249,7 @@ answers above.
 |---|---|---|---|---|
 | 1 | W1 | Stats engine: types + registry | `lib/stats/types.ts` and `registry.ts` as in §4; tests: registering, duplicate ids rejected, one failing source skipped, `only` filter | T1 |
 | 2 | W2 | Meals stats source | `MealPlanData.getPlansInRange` (userId-filtered, mocked-Mongo test) + `compute` for the "now" meal stats in §3 with unit tests on a fixture week, incl. empty range and missing optional macros | W1, T4 |
-| 3 | W3 | Ratings stats source | `MealRatingData.getRatingsInRange` + rating stats (count, average, distribution, favourite, by meal type) with unit tests | W1, T4 |
+| 3 | W3 | Ratings stats source | `MealRatingData.getRatingsInRange` + rating stats (count, average, distribution, favourite) with unit tests; optional `mealType` snapshot saved on new ratings (interface, `/api/ratings` validation, `StarRating` caller) and an average-by-type stat that skips ratings without it | W1, T4 |
 | 4 | W8 | "Ate it" check-off (if Q1 = b) | `eaten`/`eatenAt` on `Meal`, validators updated (T2 module), calendar toggle persisted; meals source reports `basis: "eaten"` stats when ≥ 1 meal is checked; tests | W2, T5 |
 | 5 | W5 | Stats API for any date range | `GET /api/stats` with session check, strict dates, ≤ 366-day cap, `sources` filter; route tests for 401/400/200 | W2, T5 |
 | 6 | W6 | Wrapped UI (story cards) | `/wrapped` page, card script, skip rules, range picker (Q2), reduced-motion; unit test for the script/skip logic; "verify by hand" list | W5 |
@@ -254,7 +260,7 @@ answers above.
 
 ## Sources
 
-- [mdn-share]: MDN Web Docs, "Navigator: share() method" — https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share (stored copy retrieved 2026-12-10)
+- [mdn-share]: MDN Web Docs, "Navigator: share() method" — https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share (accessed 2026-12-11)
 - [mongo-unwind]: MongoDB Manual, "$unwind (aggregation stage)" — https://www.mongodb.com/docs/manual/reference/operator/aggregation/unwind/ (accessed 2026-12-11)
 - Codebase facts (§2) are from `lib/interfaces.ts`, `lib/datalayer.ts` and `app/calendar/page.tsx`
   on `main` at `dc92286` (2026-12-11).
