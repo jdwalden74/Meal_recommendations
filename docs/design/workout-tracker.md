@@ -31,7 +31,8 @@ built yet. G1–G6 stay `[needs-james]` until the questions in §9 are answered.
   base with `getDb()`. Every query is filtered by `userId` (the user's email). T4 tests mock
   `lib/db` and assert exact filters. New classes should follow the same pattern.
 - **Auth:** API routes check the NextAuth session themselves (S2 will add a shared helper).
-  `middleware.ts` protects `/dashboard/*` and `/calendar/*` only, so a new `/workouts` page needs
+  `middleware.ts`'s matcher lists `/dashboard`, `/calendar`, `/profile`, `/onboarding`, `/cookbook`
+  (and `/play`) but not `/workouts`, so a new `/workouts` page needs
   either its own session check or a middleware change. `middleware.ts` is on the nightly run's
   "never touch" list, so this is **Q8**.
 - **Activity (A1, planned):** `DailyActivity` will have a `workouts[]` list with
@@ -318,9 +319,9 @@ Each source compares against the previous equal-length period for free via W5's
    already planned and touches the same service worker.
 7. **Weekly goal / consistency.** (a) A "workouts per week" goal (e.g. 3) on the profile;
    (b) just show sessions per week with no goal. **Recommendation: (a)**, default 3.
-8. **Protecting `/workouts`.** (a) You add `/workouts/:path*` to `middleware.ts` yourself (the
+8. **Protecting `/workouts`.** (a) You add `/workouts/:path*` and `/workouts` to `middleware.ts` yourself (the
    nightly run may not touch that file); (b) each page does its own session check and redirect.
-   **Recommendation: (a)** — one line, same as dashboard and calendar; API routes check the session
+   **Recommendation: (a)** — two lines, same as cookbook; API routes check the session
    either way.
 9. **Finished sessions as activity.** (a) Write each finished session into A1's daily activity
    (`source: "app"`) so the meal chat sees it; (b) keep them separate. **Recommendation: (a)**, once
