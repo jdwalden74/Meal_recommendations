@@ -84,13 +84,14 @@
     },
     "T4": {
       "name": "Data layer tests with mocked MongoDB",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-11-t4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-11T01:43:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "21 tests, all checks green; review round 1",
+      "pr": 24
     }
   }
 }
