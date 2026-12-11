@@ -93,6 +93,16 @@
       "notes": "merged after round-1 approve; 21 tests; createList and UserData/ChatHistory untested (out of scope)",
       "pr": 24,
       "finished": "2026-12-11T01:46:00-05:00"
+    },
+    "G0": {
+      "name": "Design: workout tracker",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-11-g0",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-11T13:20:00-05:00",
+      "kind": "design",
+      "notes": "claimed; daytime-clock run, treating next 3/4:15 AM as limits"
     }
   }
 }
