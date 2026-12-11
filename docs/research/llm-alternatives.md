@@ -233,3 +233,13 @@ L1 (provider abstraction, already in TODO.md) comes first. The rest replace the 
 - Ollama library, "gpt-oss" — https://ollama.com/library/gpt-oss — cached copy retrieved 2026-12-08
 - llama.cpp, "Performance of llama.cpp on Apple Silicon M-series" (Discussion #4167) — https://github.com/ggml-org/llama.cpp/discussions/4167 — cached copy retrieved 2026-11-12
 - Cloudflare, "Quick Tunnels" — https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/ — read 2026-12-09
+
+---
+
+## Decisions (James, 2026-12-11)
+
+1. **Provider: (a) Claude Haiku.** But **not yet**: James wants to oversee the switch directly and
+   answer remaining questions first. The nightly task must not start it.
+2. **Open weights: (a).** Pick on quality and cost. It doesn't need to run on his own hardware.
+3. **Local Mac:** probably 16 GB; James to confirm.
+4. **SDK vs. plain `fetch`:** open. James wants more information later.

@@ -88,7 +88,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 - End with a recommendation and proposed A-items.
 - Depends on: —
 
-### W0 · Design: "Wrapped" + general stats engine  `[ ]`
+### W0 · Design: "Wrapped" + general stats engine  `[x]`
 - Deliverable: `docs/design/wrapped.md`.
 - Concept: a stats engine with pluggable **data sources** (meals, ratings, cookbook now; workouts,
   activity, anything later), where each source declares its records and the stats it can compute.
@@ -299,6 +299,15 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
   rejected types/sizes (mock `@vercel/blob`).
 - Depends on: T5
 
+
+### H4 · Tighten meal and chat validation  `[ ]`
+- The validator tests (meal-plan validators, LLM response parsing) pinned current gaps: negative or
+  NaN macros, impossible dates (e.g. 2026-13-45), arrays where dates belong, and unknown extra
+  fields kept. Fix them: reject non-finite or negative macros, require real calendar dates, and
+  drop or reject unknown fields. Update the pinned tests to the new behavior in the same PR and
+  list every behavior change in the PR body.
+- Depends on: T2, T3
+
 ---
 
 ## Phase 4 — Cookbook
@@ -342,9 +351,13 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 
 ### Ideas (James to scope before they run)
 
-### F5 · Add a cookbook recipe to the meal-plan calendar  `[needs-james]`
-- From a recipe, pick a day + meal slot → becomes that slot's `Meal` with the recipe's per-serving
-  macros. Open question: link by `recipeId` (stays in sync) or copy (snapshot)?
+### F5 · Add a cookbook recipe to the meal-plan calendar  `[ ]`
+- From a recipe, pick a day + meal slot → that slot's `Meal` gets the recipe's name and per-serving
+  macros. **Decided (James, 2026-12-11): linked**: store `recipeId` on the meal, and show the
+  recipe's current name/macros when it is displayed, so editing the recipe updates the calendar.
+  If the recipe is deleted, the meal keeps its last copied values and drops the link.
+- Tests: data layer + route tests for adding, the linked read path, and deleted-recipe fallback.
+- Depends on: T5
 
 ### F6 · Save a chat-suggested meal into the cookbook  `[needs-james]`
 - Likely covered by K3 (auto recipes). Revisit after K0.
@@ -367,7 +380,12 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
 - Tests: provider selection, and the Gemini adapter with the SDK mocked.
 - Depends on: S4
 
-### L2 · Implement the provider chosen in R2  `[needs-james]`
+### L2 · Switch the chat to Claude Haiku  `[needs-james]`
+- **Decided (James, 2026-12-11):** Claude Haiku is the target, picked on quality and cost (no need
+  to run it on his own hardware). **Do not start:** James wants to oversee this himself, and how
+  to connect (plain `fetch` vs. Anthropic's SDK) is still open. See
+  `docs/research/llm-alternatives.md` → "Decisions". The research's follow-up items (setup guide,
+  JSON reply format, timeout config, local-model adapter, comparison run) wait on this too.
 - Depends on: L1, R2
 
 ### K1 · Structured recipe steps  `[needs-james]`
@@ -402,20 +420,60 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
 ### G6 · Weekly summary (volume per muscle group, consistency)  `[needs-james]`
 - Depends on: G5
 
-### W1 · Stats engine: data-source interface + registry  `[needs-james]`
-- Depends on: W0
-### W2 · Meals data source  `[needs-james]`
-- Depends on: W1
-### W3 · Ratings + cookbook data sources  `[needs-james]`
-- Depends on: W1
-### W4 · Workouts data source  `[needs-james]`
-- Depends on: W1, G1
-### W5 · Stats API for any date range  `[needs-james]`
-- Depends on: W2
-### W6 · Wrapped UI (story cards)  `[needs-james]`
+### Wrapped (decided 2026-12-11, see `docs/design/wrapped.md` → "Decisions")
+Planned meals count as eaten unless marked skipped; presets + custom date range; fun cards first,
+then nutrition; your own data plus "vs. your previous period"; share a card as an image; menu
+entry any time + a December dashboard banner; no meal-swap history.
+
+### W1 · Stats engine: types + registry  `[ ]`
+- `lib/stats/types.ts` and `lib/stats/registry.ts` as in the design doc §4. Tests: registering
+  sources, duplicate ids rejected, one failing source skipped without breaking the rest, `only` filter.
+- Depends on: T1
+
+### W2 · Meals stats source  `[ ]`
+- `MealPlanData.getPlansInRange` (always filtered by userId; mocked-Mongo test) and the meal stats
+  in the design doc §3. **Counting rule (James): a past planned meal counts as eaten unless it is
+  marked skipped.** Unit tests on a fixture week, incl. empty range and missing optional macros.
+- Depends on: W1, T4
+
+### W3 · Ratings stats source  `[ ]`
+- `MealRatingData.getRatingsInRange` + rating stats (count, average, distribution, favourite), and
+  the optional `mealType` snapshot on new ratings as in the design doc. Unit tests.
+- Depends on: W1, T4
+
+### W8 · Mark a planned meal as skipped  `[ ]`
+- `skipped?: boolean` (+ `skippedAt`) on `Meal`; validators (lib/validation.ts) updated; a
+  "Skipped" toggle on calendar meals, persisted. The meals source excludes skipped meals. Tests.
+- Depends on: W2, T5
+
+### W5 · Stats API for any date range  `[ ]`
+- `GET /api/stats` with session check, strict date parsing, a 366-day cap, a `sources` filter, and
+  a `compare=previous` option returning the same stats for the previous equal-length period.
+  Route tests for 401 / 400 / 200.
+- Depends on: W2, T5
+
+### W6 · Wrapped UI (story cards)  `[ ]`
+- `/wrapped` page: fun cards first, then a nutrition section; "vs. previous period" deltas; range
+  presets (this year, last year, this month, last 30 days) + a custom from/to picker; skip rules
+  for empty stats; reduced-motion support. Menu entry, plus a dashboard banner in December.
+  Unit test for the card script / skip logic; "verify by hand" list in the PR.
 - Depends on: W5
-### W7 · Share / export  `[needs-james]`
+
+### W7 · Share a Wrapped card as an image  `[ ]`
+- Client-side card → PNG, `navigator.share` with a download fallback. No public links.
 - Depends on: W6
+
+### W9 · Activity stats source  `[ ]`
+- Steps / active calories / workouts stats from the activity data.
+- Depends on: W1, A1
+
+### W3b · Cookbook stats source  `[ ]`
+- Recipes added, favourites, tags; times cooked once "Mark as cooked" exists.
+- Depends on: W1, F3
+
+### W4 · Workouts stats source  `[needs-james]`
+- Sessions, volume, PRs. Waits on the workout tracker design.
+- Depends on: W1, G1
 
 ### Fitness data (decided 2026-12-10, see `docs/research/fitness-integrations.md`)
 Apple Health via an iOS Shortcut is the only source for now. Build everything source-neutral
@@ -490,7 +548,8 @@ fallback, and the Kroger direct cart is an extra provider. The user always finis
 - Depends on: T1
 
 ### B2 · Structured ingredients from the meal chat  `[ ]`
-- The LLM's `<meal_action>` meals include `ingredients: {name, amount, unit}[]`. Update the prompt,
+- The LLM's `<meal_action>` meals include `ingredients: {name, amount, unit}[]` and an optional
+  `cuisine` string (James, 2026-12-11: for Wrapped's "top cuisine"). Update the prompt,
   the parser/validator (from T3), `lib/interfaces.ts`, and stay backward compatible with old meals.
 - Tests with mocked LLM output, including malformed amounts and units.
 - Depends on: T3

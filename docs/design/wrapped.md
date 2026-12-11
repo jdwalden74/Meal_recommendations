@@ -267,3 +267,18 @@ answers above.
 
 [mdn-share]: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share
 [mongo-unwind]: https://www.mongodb.com/docs/manual/reference/operator/aggregation/unwind/
+
+---
+
+## Decisions (James, 2026-12-11)
+
+1. **Planned vs. eaten: (c).** A past planned meal counts as eaten unless it's marked **skipped**.
+   So the check-off item becomes "Mark a planned meal as skipped" rather than "Ate it".
+2. **Date ranges: (c) for now.** Presets plus a custom from/to picker.
+3. **Fun vs. nutrition: (c).** Fun cards first, then a nutrition section.
+4. **Comparisons: (b).** Your own data plus "you vs. your previous period". No other users.
+5. **Sharing: (b).** Share a single card as an image. No public links.
+6. **Sources first: (b).** Meals and ratings first, then activity, cookbook and workouts as each exists.
+7. **Meal swap history: (a).** No.
+8. **Cuisine tag: (c).** Added to the structured-ingredients change in the meal chat.
+9. **When it appears: (a) + (b).** Any time from a menu, plus a December dashboard banner.
