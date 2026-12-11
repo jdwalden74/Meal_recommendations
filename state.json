@@ -84,14 +84,15 @@
     },
     "T4": {
       "name": "Data layer tests with mocked MongoDB",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-11-t4",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-11T01:43:00-05:00",
       "kind": "code",
-      "notes": "21 tests, all checks green; review round 1",
-      "pr": 24
+      "notes": "merged after round-1 approve; 21 tests; createList and UserData/ChatHistory untested (out of scope)",
+      "pr": 24,
+      "finished": "2026-12-11T01:46:00-05:00"
     }
   }
 }
