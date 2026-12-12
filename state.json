@@ -132,13 +132,14 @@
     },
     "T5a-2": {
       "name": "API route auth + validation tests, part 2",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-12-t5a-2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-12T01:51:00-05:00",
       "kind": "code",
-      "notes": "llm, ratings, preferences (rest of T5a)"
+      "notes": "PR #29 in review",
+      "pr": 29
     }
   }
 }
