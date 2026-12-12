@@ -471,7 +471,7 @@ Strength only (cardio comes from Apple Health), free-exercise-db seed + your own
 default with a kg/lb toggle (stored as kg), RPE/notes behind "more", main muscle = 1 set and helper
 muscles = ½, online-only logging until F1, a weekly goal (default 3), templates only, Epley e1RM.
 
-### G8 · Protect `/workouts` in `middleware.ts`  `[james]`
+### G8 · Protect `/workouts` in `middleware.ts`  `[x]`
 - James adds `"/workouts/:path*"` and `"/workouts"` to the `matcher` in `middleware.ts` (the nightly
   run may not touch that file). Tick `[x]` when done; the workout pages (G3) wait on it.
 
