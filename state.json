@@ -120,13 +120,14 @@
     },
     "K0": {
       "name": "Design: auto recipes + guided cook mode",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-12-k0",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-12T01:47:00-05:00",
       "kind": "design",
-      "notes": ""
+      "notes": "PR #28 open, doc complete, 10 questions",
+      "pr": 28
     }
   }
 }
