@@ -105,6 +105,16 @@
       "notes": "merged after round-1 approve; 11 questions for James; free-exercise-db seed, kg storage, Epley e1RM; /workouts needs middleware entry (Q8)",
       "pr": 26,
       "finished": "2026-12-11T13:28:00-05:00"
+    },
+    "T5a": {
+      "name": "API route auth + validation tests, part 1",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-12-t5a",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-12T01:39:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
