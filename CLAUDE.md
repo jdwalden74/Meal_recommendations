@@ -8,7 +8,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev      # Start development server (http://localhost:3000)
 npm run build    # Production build
 npm run lint     # ESLint check
+npm test         # Vitest
 ```
+
+## Code quality bar
+
+Write code a senior/principal engineer would approve without changes (James, 2026-12-12). The
+`reviewer` agent (`.claude/agents/reviewer.md`) blocks merges on these:
+
+- **Simplest thing that works.** No abstraction, option or layer until there's a second real use.
+  Reuse what exists (`lib/validation.ts`, `app/api/__tests__/routeTestUtils.ts`, data-layer patterns).
+- **Readable by a person on first pass.** Clear names, one job per function, early returns over
+  nesting, named constants instead of magic numbers, comments for the non-obvious *why* only.
+- **No duplication, dead code, debug logging or commented-out code.**
+- **Match the surrounding file's patterns** (error handling, response shapes, naming).
+- **Tests read like a spec:** clear names, visible setup, tables instead of copy-pasted cases.
 
 ## Architecture
 
