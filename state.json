@@ -108,14 +108,15 @@
     },
     "T5a": {
       "name": "API route auth + validation tests, part 1",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-12-t5a",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-12T01:39:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES (size); llm tests moved to part 2 (T5a-2) with ratings+preferences; re-review pending",
-      "pr": 27
+      "notes": "merged after round-2 approve; covers meal-plan + chat; llm, ratings, preferences moved to T5a-2; malformed JSON now 400",
+      "pr": 27,
+      "finished": "2026-12-12T01:46:00-05:00"
     }
   }
 }
