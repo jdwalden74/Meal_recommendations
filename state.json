@@ -111,10 +111,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-12-t5a",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-12T01:39:00-05:00",
       "kind": "code",
-      "notes": "PR #27 open (meal-plan, chat, llm); ratings+preferences split to T5a-2; tests saved in scratchpad",
+      "notes": "round 1 CHANGES (size); llm tests moved to part 2 (T5a-2) with ratings+preferences; re-review pending",
       "pr": 27
     }
   }
