@@ -1,0 +1,98 @@
+import { expect, vi } from "vitest";
+
+// Shared mocks for API route tests. Test files wire these in with
+//   vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModule);
+// etc. Nothing here touches MongoDB, Google OAuth or any network.
+// (This folder starts with "_", so Next.js never treats it as a route.)
+
+type FakeSession = { user?: { email?: string | null } } | null;
+
+const sessionState: { current: FakeSession } = { current: null };
+
+export const getServerSession = vi.fn(async () => sessionState.current);
+
+export function signInAs(email = "user@example.com") {
+  sessionState.current = { user: { email } };
+}
+
+export function setSession(session: FakeSession) {
+  sessionState.current = session;
+}
+
+export const nextAuthModule = { getServerSession };
+export const authModule = { authOptions: {} };
+
+// One object of vi.fn()s per data-layer class. `new XData()` returns it.
+export const data = {
+  meals: {
+    getUserMealPlans: vi.fn(async () => []),
+    getMealPlan: vi.fn(async () => null),
+    createMealPlan: vi.fn(async () => ({ insertedId: "plan-1" })),
+    updateMealPlanDays: vi.fn(async () => ({ ok: 1 })),
+    upsertDay: vi.fn(async () => ({ ok: 1 })),
+  },
+  ratings: {
+    getRecentRatings: vi.fn(async () => []),
+    addRating: vi.fn(async () => ({ ok: 1 })),
+  },
+  prefs: {
+    getPreferences: vi.fn(async () => null),
+    upsertPreferences: vi.fn(async () => ({ ok: 1 })),
+  },
+  chat: {
+    getHistory: vi.fn(async () => []),
+    addMessage: vi.fn(async () => ({ insertedId: "msg-1" })),
+    clearHistory: vi.fn(async () => ({ deletedCount: 0 })),
+  },
+};
+
+export const datalayerModule = {
+  MealPlanData: function MealPlanData() {
+    return data.meals;
+  },
+  MealRatingData: function MealRatingData() {
+    return data.ratings;
+  },
+  UserPreferencesData: function UserPreferencesData() {
+    return data.prefs;
+  },
+  ChatHistoryData: function ChatHistoryData() {
+    return data.chat;
+  },
+};
+
+/** Asserts no data-layer method was called at all. */
+export function expectNoDataAccess() {
+  for (const group of Object.values(data)) {
+    for (const [name, fn] of Object.entries(group)) {
+      expect(fn, `data layer ${name} should not be called`).not.toHaveBeenCalled();
+    }
+  }
+}
+
+export function jsonRequest(url: string, method: string, body: unknown): Request {
+  return new Request(`http://localhost${url}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function rawRequest(url: string, method: string, text: string): Request {
+  return new Request(`http://localhost${url}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: text,
+  });
+}
+
+export function getRequest(url: string): Request {
+  return new Request(`http://localhost${url}`);
+}
+
+/** Sessions that must all be treated as signed out. */
+export const signedOutSessions: [string, FakeSession][] = [
+  ["no session", null],
+  ["session without user", {}],
+  ["user without email", { user: { email: null } }],
+];
