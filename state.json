@@ -120,14 +120,15 @@
     },
     "K0": {
       "name": "Design: auto recipes + guided cook mode",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-12-k0",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-12T01:47:00-05:00",
       "kind": "design",
-      "notes": "PR #28 open, doc complete, 10 questions",
-      "pr": 28
+      "notes": "merged after round-1 approve; 10 questions for James; on-demand generation, saved as recipes linked by recipeId, absolute-time timer reducer; wake-lock bug found (K5)",
+      "pr": 28,
+      "finished": "2026-12-12T01:58:00-05:00"
     }
   }
 }
