@@ -31,6 +31,14 @@ export const data = {
     updateMealPlanDays: vi.fn(async () => ({ ok: 1 })),
     upsertDay: vi.fn(async () => ({ ok: 1 })),
   },
+  ratings: {
+    getRecentRatings: vi.fn(async () => []),
+    addRating: vi.fn(async () => ({ ok: 1 })),
+  },
+  prefs: {
+    getPreferences: vi.fn(async () => null),
+    upsertPreferences: vi.fn(async () => ({ ok: 1 })),
+  },
   chat: {
     getHistory: vi.fn(async () => []),
     addMessage: vi.fn(async () => ({ insertedId: "msg-1" })),
@@ -41,6 +49,12 @@ export const data = {
 export const datalayerModule = {
   MealPlanData: function MealPlanData() {
     return data.meals;
+  },
+  MealRatingData: function MealRatingData() {
+    return data.ratings;
+  },
+  UserPreferencesData: function UserPreferencesData() {
+    return data.prefs;
   },
   ChatHistoryData: function ChatHistoryData() {
     return data.chat;
