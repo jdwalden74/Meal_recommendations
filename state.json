@@ -129,6 +129,16 @@
       "notes": "merged after round-1 approve; 10 questions for James; on-demand generation, saved as recipes linked by recipeId, absolute-time timer reducer; wake-lock bug found (K5)",
       "pr": 28,
       "finished": "2026-12-12T01:58:00-05:00"
+    },
+    "T5a-2": {
+      "name": "API route auth + validation tests, part 2",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-12-t5a-2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-12T01:51:00-05:00",
+      "kind": "code",
+      "notes": "llm, ratings, preferences (rest of T5a)"
     }
   }
 }
