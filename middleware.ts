@@ -17,5 +17,7 @@ export const config = {
     "/onboarding",
     "/cookbook/:path*",
     "/cookbook",
+    "/workouts/:path*",
+    "/workouts",
   ],
 };
