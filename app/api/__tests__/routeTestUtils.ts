@@ -3,7 +3,7 @@ import { expect, vi } from "vitest";
 // Shared mocks for API route tests. Test files wire these in with
 //   vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModule);
 // etc. Nothing here touches MongoDB, Google OAuth or any network.
-// (This folder starts with "_", so Next.js never treats it as a route.)
+// `__tests__` starts with "_", which makes it a Next.js private folder: never routed.
 
 type FakeSession = { user?: { email?: string | null } } | null;
 
@@ -31,14 +31,6 @@ export const data = {
     updateMealPlanDays: vi.fn(async () => ({ ok: 1 })),
     upsertDay: vi.fn(async () => ({ ok: 1 })),
   },
-  ratings: {
-    getRecentRatings: vi.fn(async () => []),
-    addRating: vi.fn(async () => ({ ok: 1 })),
-  },
-  prefs: {
-    getPreferences: vi.fn(async () => null),
-    upsertPreferences: vi.fn(async () => ({ ok: 1 })),
-  },
   chat: {
     getHistory: vi.fn(async () => []),
     addMessage: vi.fn(async () => ({ insertedId: "msg-1" })),
@@ -49,12 +41,6 @@ export const data = {
 export const datalayerModule = {
   MealPlanData: function MealPlanData() {
     return data.meals;
-  },
-  MealRatingData: function MealRatingData() {
-    return data.ratings;
-  },
-  UserPreferencesData: function UserPreferencesData() {
-    return data.prefs;
   },
   ChatHistoryData: function ChatHistoryData() {
     return data.chat;
