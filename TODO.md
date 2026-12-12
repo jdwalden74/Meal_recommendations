@@ -101,7 +101,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
   per-user only vs. comparisons, sharing/export, which sources come first.
 - Depends on: —
 
-### G0 · Design: workout tracker (Caliber-style)  `[ ]`
+### G0 · Design: workout tracker (Caliber-style)  `[x]`
 - Deliverable: `docs/design/workout-tracker.md`.
 - Cover: data model (exercise, workout template, session, set: weight × reps, optional RPE/notes);
   exercise library source (seed list vs. user-created); units (lb/kg); screens (template builder,
@@ -111,7 +111,7 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 - **Must include a numbered "Questions for James" section.**
 - Depends on: —
 
-### K0 · Design: auto recipes + guided cook mode  `[ ]`
+### K0 · Design: auto recipes + guided cook mode  `[x]`
 - Deliverable: `docs/design/recipes-and-cook-mode.md`.
 - Goal: every recommended/planned meal gets a full recipe automatically, and a cook mode walks
   through it step by step with built-in timers.
@@ -359,10 +359,9 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
 - Tests: data layer + route tests for adding, the linked read path, and deleted-recipe fallback.
 - Depends on: T5
 
-### F6 · Save a chat-suggested meal into the cookbook  `[needs-james]`
-- Likely covered by K3 (auto recipes). Revisit after K0.
-- A "Save to cookbook" action on meals the Gemini chat proposes. Open question: does Gemini output
-  enough detail (ingredients with amounts, steps), or does this need a follow-up LLM call?
+### F6 · Save a chat-suggested meal into the cookbook  `[skip]`
+- Covered by **Generated recipes in the cookbook (K7)** (James, 2026-12-12): every generated recipe
+  gets a "Save to my cookbook" button.
 
 ### F7 · Weekly shopping list from the meal plan  `[skip]`
 - Merged into **Weekly grocery basket builder (B1)** (James, 2026-12-07).
@@ -388,37 +387,145 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
   JSON reply format, timeout config, local-model adapter, comparison run) wait on this too.
 - Depends on: L1, R2
 
-### K1 · Structured recipe steps  `[needs-james]`
-- `steps: string[]` → `{ text: string; timerSeconds?: number }[]`, with a backward-compatible read
-  path for old string steps. Update `lib/interfaces.ts`, validation, data layer, and `RecipeForm`.
+### Recipes + cook mode (decided 2026-12-12, see `docs/design/recipes-and-cook-mode.md` → "Decisions")
+Recipes are generated **only when you tap "Get recipe"** on a planned meal (never automatically), saved
+as `source: "generated"` recipes hidden from the cookbook until you tap "Save to my cookbook", and
+linked to the meal by `recipeId`. Servings default to 1. US units. 30 generations/day per user, with
+an unlimited allowlist for James's testing. The recipe's macros win over the planned meal's.
+
+### K5 · Keep cook mode's screen awake  `[ ]`
+- `CookMode` loses its wake lock when the page is hidden (switching apps) and never asks again.
+  Move the wake-lock logic into a small hook that re-requests it on `visibilitychange`.
+- Tests: the hook with a mocked `navigator.wakeLock` (request on mount, re-request when visible
+  again, release on unmount, no crash when unsupported).
+- Depends on: T1
+
+### K1 · Structured recipe steps  `[ ]`
+- `RecipeStep = { text: string; timerSeconds?: number; timerLabel?: string }`. Stored type
+  `steps: (string | RecipeStep)[]`; every reader goes through `normalizeSteps()`; every writer
+  writes `RecipeStep[]`. No migration script. Cookbook routes validate steps (text ≤ 500 chars,
+  integer timer 5–21600 s, label ≤ 40 chars). `RecipeForm` gets an optional timer per step.
+- Tests: `normalizeSteps` (strings, objects, mixed), route validation, old recipes still render.
 - Depends on: K0, T4
 
-### K2 · Cook mode timers  `[needs-james]`
-- Timers on steps that have `timerSeconds`: start, pause, reset, several at once, still running
-  when you move between steps, an alert when done. Timer logic as a pure reducer with unit tests.
+### K2 · Cook mode timers  `[ ]`
+- Pure reducer in `lib/cookTimers.ts` storing each timer's absolute `endsAt` (start, pause, resume,
+  reset, dismiss, tick). Several timers at once in a tray; timers keep running across steps and are
+  saved to `localStorage` per recipe. Alerts: sound (Web Audio, unlocked on the Start tap),
+  on-screen banner with Dismiss / +1 min, `navigator.vibrate` where it exists (not iOS). **No push
+  notifications for now** (James, 2026-12-12).
+- Tests: the reducer, incl. restore from storage and marking done from `endsAt`.
+- Depends on: K1, K5
+
+### K6 · Timer suggestions from step text  `[ ]`
+- Pure `findDurations(text)` ("simmer 10 minutes", "bake 25–30 min" → lower bound, "1 hour") and a
+  one-tap "start 10:00 timer" in cook mode for steps without a timer.
+- Tests: minutes, hours, ranges, mixed, no match.
+- Depends on: K2
+
+### K3a · Recipe generation: schema + validator  `[ ]`
+- `GeneratedRecipe` type and JSON schema (design doc §4), and `validateGeneratedRecipe()` in
+  `lib/validation.ts`: types and bounds, NaN/negative rejected, unknown fields dropped, allergy and
+  disliked-ingredient substring check, US unit list. No LLM call yet.
+- Tests for every rule.
 - Depends on: K1
 
-### K3 · Auto-generate recipes for recommended meals  `[needs-james]`
-- LLM generates a schema-validated recipe for a planned meal (retry on invalid output); stored per
-  the K0 decision. No real LLM calls in tests (mock the provider).
-- Depends on: K1, L1
+### K3b · Recipe generation API  `[ ]`
+- `POST /api/recipes/generate { weekStartDate, date, mealType }`, called **only by the "Get recipe"
+  button**. Loads the meal from the user's own plan; reuses the user's last generated recipe with
+  the same name (with a "make a different version" option); one retry with the errors fed back;
+  saves as `source: "generated"` and sets `meal.recipeId`. Servings default to the user's
+  `defaultServings` preference (1 if unset).
+- If the recipe's per-serving calories differ from the planned meal, **the recipe's macros win**
+  (under F5 linking the meal shows the recipe's current macros).
+- Daily cap of **30 generations per user**, skipped for emails listed in a new env var
+  `RECIPE_UNLIMITED_EMAILS` (comma-separated; for James's testing). The PR lists the new env var
+  so James can add it to `.env.example` and CLAUDE.md.
+- Tests with the LLM provider mocked: 401, 400, valid, invalid-then-valid, invalid twice → 502,
+  reuse by name, cap → 429, allowlisted email not capped.
+- Depends on: K3a, L1, F5
 
-### K4 · "Cook this" from the calendar  `[needs-james]`
-- From a planned meal → open its recipe in cook mode (generate via K3 if missing).
-- Depends on: K2, K3
+### K4 · "Get recipe" and "Cook" on calendar meals  `[ ]`
+- A **Get recipe** button on planned meals without a recipe (calls K3b, with a loading state) and a
+  **Cook** button once one exists, opening `CookMode`. "Done!" offers Mark as cooked (F3).
+- Verify-by-hand list in the PR.
+- Depends on: K2, K3b, F3
 
-### G1 · Workout data model + API  `[needs-james]`
+### K7 · Generated recipes in the cookbook  `[ ]`
+- Generated recipes are hidden from the cookbook by default; a filter (`All · Mine · Generated`)
+  shows them, and **Save to my cookbook** sets a `savedToCookbook: true` flag (keeping
+  `source: "generated"` so reuse-by-name still works). Replaces F6.
+- Tests: data layer filters (always by `userId`) and the save route.
+- Depends on: K3b
+
+### K8 · Servings through the chat  `[ ]`
+- New preference `defaultServings` (integer 1–12, default 1) on the profile. In the meal chat you
+  can change it permanently ("I'm cooking for 2 from now on") or for one meal ("make Friday's
+  dinner for 4"): a per-meal `servings` on `set_meal`, and a way for the chat to update the
+  preference (e.g. a new `set_preference` action, validated like the others).
+- Tests: preference validation, parser/validator for the new fields and action (mocked LLM output).
+- Depends on: K3b, T3
+
+### Workout tracker (decided 2026-12-12, see `docs/design/workout-tracker.md` → "Decisions")
+Strength only (cardio comes from Apple Health), free-exercise-db seed + your own exercises, lb by
+default with a kg/lb toggle (stored as kg), RPE/notes behind "more", main muscle = 1 set and helper
+muscles = ½, online-only logging until F1, a weekly goal (default 3), templates only, Epley e1RM.
+
+### G8 · Protect `/workouts` in `middleware.ts`  `[james]`
+- James adds `"/workouts/:path*"` and `"/workouts"` to the `matcher` in `middleware.ts` (the nightly
+  run may not touch that file). Tick `[x]` when done; the workout pages (G3) wait on it.
+
+### G1 · Workout data model + API  `[ ]`
+- Interfaces from the design doc §3; `ExerciseData`, `WorkoutTemplateData`, `WorkoutSessionData`,
+  all filtered by `userId`, with mocked-Mongo tests incl. cross-user isolation.
+- `/api/workouts/templates` and `/api/workouts/sessions` (start, save sets, finish, list by range)
+  with 401/400/200 route tests and strict validation (finite non-negative weight, integer reps
+  0–100, RPE 6–10).
 - Depends on: G0, T5
-### G2 · Exercise library (seed + search)  `[needs-james]`
+
+### G1b · Workout maths helpers  `[ ]`
+- `lib/workouts/`: `toKg`/`fromKg`, `estimateOneRepMax` (Epley, sets over 12 reps excluded),
+  `prefillSets(lastSession, template)`, `weeklyMuscleSets` (main = 1, helper = ½), PR detection.
+  Pure unit tests with fixtures.
+- Depends on: T1
+
+### G2 · Exercise library (seed + search)  `[ ]`
+- Filtered free-exercise-db JSON committed with its licence noted; idempotent import (upsert by
+  slug); every seed exercise maps to ≥ 1 muscle group (tested);
+  `GET /api/workouts/exercises?q=&muscle=&equipment=` returns your own + seed; create/archive your
+  own exercise. Tests.
 - Depends on: G1
-### G3 · Workout template builder UI  `[needs-james]`
-- Depends on: G2
-### G4 · Live workout logging (phone-first)  `[needs-james]`
-- Depends on: G3
-### G5 · History + per-exercise progress (est. 1RM)  `[needs-james]`
-- Depends on: G4
-### G6 · Weekly summary (volume per muscle group, consistency)  `[needs-james]`
+
+### G3 · Workout template builder UI  `[ ]`
+- `/workouts` home + template create/edit/reorder/delete; library search sheet. Verify-by-hand list.
+- Depends on: G2, G8
+
+### G4a · Live logging: sets and prefill  `[ ]`
+- Session screen with sets prefilled from last time, one-tap complete that saves, steppers,
+  add/remove set/exercise, finish summary. Online only, with a "not saved, retrying" badge.
+  Prefill logic tested via G1b.
+- Depends on: G3, G1b
+
+### G4b · Live logging: rest timer + keep screen on  `[ ]`
+- End-time-based rest timer with vibrate (where supported) and visual alert; wake lock with the
+  visibility re-request (reuse K5's hook if it exists); retry badge for failed saves. Timer maths
+  unit-tested.
+- Depends on: G4a
+
+### G5 · History + per-exercise progress (est. 1RM)  `[ ]`
+- History list, read-only session view with edit, exercise page with e1RM / best set / volume chart
+  (plain SVG) and table. Chart data shaping unit-tested.
+- Depends on: G4a
+
+### G6 · Weekly summary  `[ ]`
+- Sets and volume per muscle group, sessions vs. the weekly goal (profile setting, default 3), week
+  streak. Pure functions tested.
 - Depends on: G5
+
+### G7 · Finished sessions into daily activity  `[ ]`
+- On finish, upsert a `strength` workout into A1's daily activity with `source: "app"`, so the meal
+  chat can see it (kept compact, see A5). Test the upsert shape.
+- Depends on: G1, A1
 
 ### Wrapped (decided 2026-12-11, see `docs/design/wrapped.md` → "Decisions")
 Planned meals count as eaten unless marked skipped; presets + custom date range; fun cards first,
@@ -471,9 +578,10 @@ entry any time + a December dashboard banner; no meal-swap history.
 - Recipes added, favourites, tags; times cooked once "Mark as cooked" exists.
 - Depends on: W1, F3
 
-### W4 · Workouts stats source  `[needs-james]`
-- Sessions, volume, PRs. Waits on the workout tracker design.
-- Depends on: W1, G1
+### W4 · Workouts stats source  `[ ]`
+- `workoutsSource` with the stats in `docs/design/workout-tracker.md` §7 (sessions, volume, PRs);
+  `compute` unit-tested on a fixture month, incl. warm-ups and unticked sets excluded.
+- Depends on: W1, G1, G1b
 
 ### Fitness data (decided 2026-12-10, see `docs/research/fitness-integrations.md`)
 Apple Health via an iOS Shortcut is the only source for now. Build everything source-neutral
@@ -514,6 +622,9 @@ Whether activity changes the daily calorie target is a per-user setting, never a
 - Dashboard card with recent steps and active calories. The LLM system prompt includes the
   last 3 days of activity when present (added in the current route; S4 moves it later).
   Display and context only: never changes the calorie target.
+- **Keep it compact (James, 2026-12-12):** at most one short line per day, last 3 days only, only
+  days with activity, and never set-by-set workout detail, e.g.
+  `Thu: 8,412 steps, 520 active kcal; strength 50 min, 18 sets (chest, triceps)`.
 - **Done when:** tests cover the prompt text with and without activity data.
 - Depends on: A3
 

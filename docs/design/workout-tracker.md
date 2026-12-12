@@ -332,6 +332,23 @@ Each source compares against the previous equal-length period for free via W5's
 11. **e1RM formula.** (a) Epley; (b) Brzycki; (c) a setting. **Recommendation: (a)**, sets over 12
     reps excluded.
 
+## Decisions (James, 2026-12-12)
+
+1. **Scope: (c).** Strength now; cardio comes from the Apple Health activity data (A1–A3).
+2. **Exercise library: (a).** free-exercise-db seed (strength subset) plus your own exercises.
+3. **Default unit: (a) lb**, with a per-set kg/lb toggle, stored as kg.
+4. **RPE and notes: (a).** Hidden behind "more" on each set.
+5. **Sets per muscle group: (a).** Main muscle = 1, helper muscles = ½.
+6. **Offline: (a).** Online only with a "not saved, retrying" badge; full offline after F1.
+7. **Weekly goal: (a).** A workouts-per-week goal on the profile, default 3.
+8. **Protecting `/workouts`: (a).** James adds the two `middleware.ts` lines himself (tracked as
+   G8 in TODO.md; the workout pages wait on it).
+9. **Finished sessions as activity: (a)**, with one condition: the meal chat gets only a compact
+   summary (one short line per day, last 3 days, only days with activity, never set-by-set detail)
+   so the prompt doesn't fill up with unrelated information.
+10. **Templates vs. programs: (a).** Templates only for now.
+11. **e1RM: (a).** Epley, sets over 12 reps excluded.
+
 ## 10. Proposed TODO items (ranked)
 
 Replaces the G1–G6 placeholders in TODO.md if James agrees. All depend on the answers above.

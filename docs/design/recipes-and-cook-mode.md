@@ -295,6 +295,28 @@ normal use.
     infrastructure · (c) never.
     _Recommendation: (a) now; revisit (b) only if you actually miss timers._
 
+## Decisions (James, 2026-12-12)
+
+1. **When recipes are made: on request only.** A dedicated **"Get recipe"** button on a planned
+   meal. Nothing is generated just by opening a meal or planning it; if you already know how to
+   cook something, you never tap it. Any generated recipe can be saved (see 2).
+2. **Cookbook: (b).** Generated recipes are hidden until you tap "Save to my cookbook", with a
+   filter to see them. Saving sets a `savedToCookbook` flag and keeps `source: "generated"`, so
+   reuse by name (4) still works.
+3. **Prepare ahead: (a).** No, on demand only.
+4. **Same meal name: (c).** Reuse the last generated recipe, with a "make a different version" button.
+5. **Servings: (c), starting at 1.** A `defaultServings` preference, default **1**. You can change
+   it through the meal chat, either permanently ("cooking for 2 from now on") or for a single meal
+   ("make Friday's dinner for 4").
+6. **Units: (a) US, for now.**
+7. **Daily limit: (a) 30 per user, for now**, with an allowlist (env var
+   `RECIPE_UNLIMITED_EMAILS`) so James can test without a limit.
+8. **Calories differ from the plan: (b).** The recipe's macros win. Under F5's linking the meal
+   shows the recipe's current macros, so this needs no separate overwrite.
+9. **Timer suggestions from step text: (a) yes.**
+10. **Background alerts: (a).** Sound, Android vibration and on-screen alerts with the screen kept
+    awake. No push notifications for now.
+
 ## 11. Proposed TODO items (ranked)
 
 | # | Code · name | Done when | Depends on |
