@@ -45,15 +45,7 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return Response.json({ error: "Invalid JSON." }, { status: 400 });
-    }
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
-      return Response.json({ errors: ["Body must be a JSON object."] }, { status: 400 });
-    }
+    const body = await request.json();
 
     // ── Validation ──────────────────────────────────────────────────────────
     const errors: string[] = [];

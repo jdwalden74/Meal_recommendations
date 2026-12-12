@@ -28,6 +28,7 @@ const validMeal = {
 };
 const validDay = { date: "2026-12-07", status: "planned", meals: [validMeal] };
 const validWeek = { weekStartDate: "2026-12-07", days: [validDay] };
+const week = (meal: unknown) => ({ weekStartDate: "2026-12-07", days: [{ ...validDay, meals: [meal] }] });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -82,17 +83,8 @@ const invalidWeekBodies: [string, unknown][] = [
   ["empty days", { weekStartDate: "2026-12-07", days: [] }],
   ["day with bad status", { weekStartDate: "2026-12-07", days: [{ ...validDay, status: "done" }] }],
   ["day with bad date", { weekStartDate: "2026-12-07", days: [{ ...validDay, date: "tomorrow" }] }],
-  [
-    "meal with wrong-typed calories",
-    {
-      weekStartDate: "2026-12-07",
-      days: [{ ...validDay, meals: [{ ...validMeal, nutrition: { ...validMeal.nutrition, calories: "300" } }] }],
-    },
-  ],
-  [
-    "meal with unknown type",
-    { weekStartDate: "2026-12-07", days: [{ ...validDay, meals: [{ ...validMeal, type: "brunch" }] }] },
-  ],
+  ["meal with wrong-typed calories", week({ ...validMeal, nutrition: { ...validMeal.nutrition, calories: "300" } })],
+  ["meal with unknown type", week({ ...validMeal, type: "brunch" })],
 ];
 
 for (const [method, handler] of [
@@ -118,9 +110,7 @@ for (const [method, handler] of [
 
     it("reports every invalid day index", async () => {
       const bad = { ...validDay, status: "x" };
-      const res = await handler(
-        jsonRequest(URL, method, { weekStartDate: "2026-12-07", days: [bad, validDay, bad] })
-      );
+      const res = await handler(jsonRequest(URL, method, { weekStartDate: "2026-12-07", days: [bad, validDay, bad] }));
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "Invalid day entries at index: 0, 2." });
       expectNoDataAccess();
@@ -160,10 +150,7 @@ describe("meal-plan: PATCH invalid body → 400", () => {
     ["missing day", { weekStartDate: "2026-12-07" }],
     ["day is an array", { weekStartDate: "2026-12-07", day: [validDay] }],
     ["day with meals not an array", { weekStartDate: "2026-12-07", day: { ...validDay, meals: {} } }],
-    [
-      "meal missing nutrition",
-      { weekStartDate: "2026-12-07", day: { ...validDay, meals: [{ ...validMeal, nutrition: undefined }] } },
-    ],
+    ["meal missing nutrition", { weekStartDate: "2026-12-07", day: week({ ...validMeal, nutrition: undefined }).days[0] }],
   ];
 
   for (const [label, body] of bodies) {
