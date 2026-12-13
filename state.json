@@ -156,14 +156,25 @@
     },
     "T5b": {
       "name": "API route auth + validation tests, part 3",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-13-t5b",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-13T01:42:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes (duplicated JSON guard) fixed with readJsonObject helper; awaiting re-review",
-      "pr": 35
+      "notes": "merged after round-2 approve; cookbook + shopping-list covered; recommendations + login left (login has no auth: James question)",
+      "pr": 35,
+      "finished": "2026-12-13T01:47:00-05:00"
+    },
+    "SG1": {
+      "name": "Setup guide: Instacart Developer Platform",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-13-sg1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-13T01:47:00-05:00",
+      "kind": "setup",
+      "notes": ""
     }
   }
 }
