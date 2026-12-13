@@ -168,14 +168,15 @@
     },
     "SG1": {
       "name": "Setup guide: Instacart Developer Platform",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-13-sg1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-13T01:47:00-05:00",
       "kind": "setup",
-      "notes": "guide written, PR #36 in review",
-      "pr": 36
+      "notes": "merged after round-1 approve; dev/prod keys, ~30-40 days to production, no fees stated; INSTACART_API_KEY + INSTACART_API_URL; repo lacks .env.example",
+      "pr": 36,
+      "finished": "2026-12-13T01:55:00-05:00"
     }
   }
 }
