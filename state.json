@@ -159,10 +159,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-13-t5b",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-13T01:42:00-05:00",
       "kind": "code",
-      "notes": "cookbook + shopping-list tests done, PR #35 in review; recommendations + login left",
+      "notes": "round 1 changes (duplicated JSON guard) fixed with readJsonObject helper; awaiting re-review",
       "pr": 35
     }
   }
