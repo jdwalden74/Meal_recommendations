@@ -9,6 +9,7 @@ import {
   setSession,
   signInAs,
   signedOutSessions,
+  unparseableBodies,
 } from "./routeTestUtils";
 
 const { put } = vi.hoisted(() => ({
@@ -124,15 +125,8 @@ describe("cookbook: unparseable JSON → 400", () => {
     ["POST", (text) => createRecipe(asNext(rawRequest(URL, "POST", text)))],
     ["PUT", (text) => updateRecipe(asNext(rawRequest(ID_URL, "PUT", text)), idParams())],
   ];
-  const bodies: [string, string, string][] = [
-    ["malformed JSON", "{oops", "Invalid JSON"],
-    ["JSON null", "null", "Body must be a JSON object"],
-    ["JSON array", "[]", "Body must be a JSON object"],
-    ["JSON number", "5", "Body must be a JSON object"],
-  ];
-
   for (const [method, write] of writes) {
-    for (const [label, text, message] of bodies) {
+    for (const [label, text, message] of unparseableBodies) {
       it(`${method} with ${label}`, async () => {
         const res = await write(text);
         expect(res.status).toBe(400);
