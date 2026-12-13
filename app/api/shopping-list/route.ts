@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ShoppingListData, RecipeData } from "@/lib/datalayer";
+import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
   const userId = await getAuthenticatedUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
+  const body = await readJsonObject(req);
+  if (body instanceof NextResponse) return body;
   const { name, recipeId, items } = body;
 
   if (!name || typeof name !== "string" || name.trim() === "") {

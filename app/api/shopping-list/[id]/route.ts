@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ShoppingListData } from "@/lib/datalayer";
 import type { ShoppingListItem } from "@/lib/interfaces";
+import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -16,7 +17,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const body = await req.json();
+  const body = await readJsonObject(req);
+  if (body instanceof NextResponse) return body;
   const updates: { name?: string; items?: ShoppingListItem[] } = {};
 
   if (typeof body.name === "string") updates.name = body.name.trim();

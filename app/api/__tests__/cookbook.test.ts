@@ -1,0 +1,226 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  data,
+  expectNoDataAccess,
+  getRequest,
+  jsonRequest,
+  rawRequest,
+  setSession,
+  signInAs,
+  signedOutSessions,
+  unparseableBodies,
+} from "./routeTestUtils";
+
+const { put } = vi.hoisted(() => ({
+  put: vi.fn(async () => ({ url: "https://blob.example/photo.jpg" })),
+}));
+
+vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModule);
+vi.mock("@/lib/auth", async () => (await import("./routeTestUtils")).authModule);
+vi.mock("@/lib/datalayer", async () => (await import("./routeTestUtils")).datalayerModule);
+vi.mock("@vercel/blob", () => ({ put }));
+
+import { GET as listRecipes, POST as createRecipe } from "@/app/api/cookbook/route";
+import {
+  DELETE as deleteRecipe,
+  GET as getRecipe,
+  PUT as updateRecipe,
+} from "@/app/api/cookbook/[id]/route";
+import { POST as uploadPhoto } from "@/app/api/cookbook/upload/route";
+
+const URL = "/api/cookbook";
+const ID_URL = "/api/cookbook/r1";
+const UPLOAD_URL = "/api/cookbook/upload";
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+const macros = { calories: 500, protein: 30, carbs: 40, fat: 20 };
+const valid = {
+  title: "Chili",
+  ingredients: [{ name: "beans", amount: 1, unit: "can" }],
+  steps: ["Simmer"],
+  servings: 2,
+  macros,
+};
+
+const asNext = (request: Request) => new NextRequest(request);
+const idParams = () => ({ params: Promise.resolve({ id: "r1" }) });
+
+function uploadRequest(file?: File): NextRequest {
+  const form = new FormData();
+  if (file) form.append("file", file);
+  return asNext(new Request(`http://localhost${UPLOAD_URL}`, { method: "POST", body: form }));
+}
+
+function expectNoUpload() {
+  expect(put).not.toHaveBeenCalled();
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  signInAs("user@example.com");
+});
+
+describe("cookbook: no session → 401", () => {
+  const calls: [string, () => Promise<Response>][] = [
+    ["GET /cookbook", () => listRecipes(asNext(getRequest(URL)))],
+    ["POST /cookbook", () => createRecipe(asNext(jsonRequest(URL, "POST", valid)))],
+    ["GET /cookbook/[id]", () => getRecipe(asNext(getRequest(ID_URL)), idParams())],
+    ["PUT /cookbook/[id]", () => updateRecipe(asNext(jsonRequest(ID_URL, "PUT", valid)), idParams())],
+    ["DELETE /cookbook/[id]", () => deleteRecipe(asNext(getRequest(ID_URL)), idParams())],
+    ["POST /cookbook/upload", () => uploadPhoto(uploadRequest(new File(["x"], "a.jpg", { type: "image/jpeg" })))],
+  ];
+
+  for (const [route, call] of calls) {
+    for (const [label, session] of signedOutSessions) {
+      it(`${route} with ${label}`, async () => {
+        setSession(session);
+        const res = await call();
+        expect(res.status).toBe(401);
+        expectNoDataAccess();
+        expectNoUpload();
+      });
+    }
+  }
+});
+
+describe("cookbook: POST invalid body → 400", () => {
+  const bodies: [string, unknown, string][] = [
+    ["missing title", { ...valid, title: undefined }, "title is required"],
+    ["blank title", { ...valid, title: "   " }, "title is required"],
+    ["numeric title", { ...valid, title: 7 }, "title is required"],
+    ["ingredients not an array", { ...valid, ingredients: "beans" }, "ingredients must be an array"],
+    ["steps not an array", { ...valid, steps: "Simmer" }, "steps must be an array"],
+    ["servings 0", { ...valid, servings: 0 }, "servings must be a positive number"],
+    ["servings as string", { ...valid, servings: "2" }, "servings must be a positive number"],
+    ["missing macros", { ...valid, macros: undefined }, "macros must include calories, protein, carbs, and fat"],
+    ["macros missing fat", { ...valid, macros: { ...macros, fat: undefined } }, "macros must include calories, protein, carbs, and fat"],
+  ];
+
+  for (const [label, body, message] of bodies) {
+    it(label, async () => {
+      const res = await createRecipe(asNext(jsonRequest(URL, "POST", body)));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe(message);
+      expectNoDataAccess();
+    });
+  }
+});
+
+describe("cookbook: PUT invalid body → 400", () => {
+  it("no known fields (only userId)", async () => {
+    const res = await updateRecipe(
+      asNext(jsonRequest(ID_URL, "PUT", { userId: "someone-else@example.com" })),
+      idParams()
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("No valid fields to update");
+    expectNoDataAccess();
+  });
+});
+
+describe("cookbook: unparseable JSON → 400", () => {
+  const writes: [string, (text: string) => Promise<Response>][] = [
+    ["POST", (text) => createRecipe(asNext(rawRequest(URL, "POST", text)))],
+    ["PUT", (text) => updateRecipe(asNext(rawRequest(ID_URL, "PUT", text)), idParams())],
+  ];
+  for (const [method, write] of writes) {
+    for (const [label, text, message] of unparseableBodies) {
+      it(`${method} with ${label}`, async () => {
+        const res = await write(text);
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toBe(message);
+        expectNoDataAccess();
+      });
+    }
+  }
+});
+
+describe("cookbook: upload invalid file → 400", () => {
+  const cases: [string, () => NextRequest, string][] = [
+    ["no file", () => uploadRequest(), "No file provided"],
+    [
+      "not an image",
+      () => uploadRequest(new File(["x"], "a.pdf", { type: "application/pdf" })),
+      "File must be an image (jpeg, png, webp, heic)",
+    ],
+    [
+      "over 10 MB",
+      () => uploadRequest(new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "a.jpg", { type: "image/jpeg" })),
+      "File must be under 10 MB",
+    ],
+    ["JSON instead of form data", () => asNext(jsonRequest(UPLOAD_URL, "POST", {})), "Body must be multipart form data"],
+  ];
+
+  for (const [label, request, message] of cases) {
+    it(label, async () => {
+      const res = await uploadPhoto(request());
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe(message);
+      expectNoUpload();
+    });
+  }
+});
+
+describe("cookbook: valid requests are scoped to the signed-in user", () => {
+  it("GET /cookbook passes the user and filters", async () => {
+    const res = await listRecipes(asNext(getRequest(`${URL}?search=chi&tag=dinner&favorites=true`)));
+    expect(res.status).toBe(200);
+    expect(data.recipes.getRecipes).toHaveBeenCalledWith("user@example.com", {
+      search: "chi",
+      tag: "dinner",
+      favoritesOnly: true,
+    });
+  });
+
+  it("POST stores the recipe for the signed-in user, ignoring a body userId", async () => {
+    const res = await createRecipe(
+      asNext(jsonRequest(URL, "POST", { ...valid, title: " Chili ", userId: "someone-else@example.com" }))
+    );
+    expect(res.status).toBe(201);
+    expect(data.recipes.createRecipe).toHaveBeenCalledWith({
+      ...valid,
+      userId: "user@example.com",
+      title: "Chili",
+      tags: [],
+      notes: undefined,
+      photoUrl: undefined,
+      isFavorite: false,
+    });
+  });
+
+  it("GET /cookbook/[id] reads with the signed-in user", async () => {
+    data.recipes.getRecipe.mockResolvedValueOnce({ title: "Chili" });
+    const res = await getRecipe(asNext(getRequest(ID_URL)), idParams());
+    expect(res.status).toBe(200);
+    expect(data.recipes.getRecipe).toHaveBeenCalledWith("user@example.com", "r1");
+  });
+
+  it("PUT updates only known fields for the signed-in user", async () => {
+    data.recipes.updateRecipe.mockResolvedValueOnce({ title: "New" });
+    const res = await updateRecipe(
+      asNext(jsonRequest(ID_URL, "PUT", { title: "New", userId: "someone-else@example.com" })),
+      idParams()
+    );
+    expect(res.status).toBe(200);
+    expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { title: "New" });
+  });
+
+  it("DELETE deletes with the signed-in user", async () => {
+    data.recipes.deleteRecipe.mockResolvedValueOnce({ deletedCount: 1 });
+    const res = await deleteRecipe(asNext(getRequest(ID_URL)), idParams());
+    expect(res.status).toBe(200);
+    expect(data.recipes.deleteRecipe).toHaveBeenCalledWith("user@example.com", "r1");
+  });
+
+  it("upload stores the photo under the signed-in user's folder", async () => {
+    const res = await uploadPhoto(uploadRequest(new File(["x"], "a.jpg", { type: "image/jpeg" })));
+    expect(res.status).toBe(201);
+    expect(put).toHaveBeenCalledWith(
+      expect.stringMatching(/^cookbook\/user@example\.com\/\d+\.jpg$/),
+      expect.any(File),
+      { access: "public" }
+    );
+  });
+});
