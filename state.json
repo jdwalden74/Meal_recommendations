@@ -156,13 +156,14 @@
     },
     "T5b": {
       "name": "API route auth + validation tests, part 3",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-13-t5b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-13T01:42:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "cookbook + shopping-list tests done, PR #35 in review; recommendations + login left",
+      "pr": 35
     }
   }
 }
