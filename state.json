@@ -168,13 +168,14 @@
     },
     "SG1": {
       "name": "Setup guide: Instacart Developer Platform",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-13-sg1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-13T01:47:00-05:00",
       "kind": "setup",
-      "notes": ""
+      "notes": "guide written, PR #36 in review",
+      "pr": 36
     }
   }
 }
