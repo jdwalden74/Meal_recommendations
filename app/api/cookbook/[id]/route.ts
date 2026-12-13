@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { RecipeData } from "@/lib/datalayer";
+import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -26,15 +27,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return NextResponse.json({ error: "Body must be a JSON object" }, { status: 400 });
-  }
+  const body = await readJsonObject(req);
+  if (body instanceof NextResponse) return body;
 
   // Only allow known mutable fields
   const allowed = ["title", "photoUrl", "ingredients", "steps", "servings", "macros", "tags", "notes", "isFavorite", "lastCooked"];

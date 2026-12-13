@@ -1,6 +1,8 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { RecipeData } from "@/lib/datalayer";
+import { readJsonObject } from "@/lib/requestBody";
+import { validateNutrition } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -28,15 +30,8 @@ export async function POST(req: NextRequest) {
   const userId = await getAuthenticatedUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return NextResponse.json({ error: "Body must be a JSON object" }, { status: 400 });
-  }
+  const body = await readJsonObject(req);
+  if (body instanceof NextResponse) return body;
   const { title, ingredients, steps, servings, macros, tags, notes, photoUrl, isFavorite } = body;
 
   if (!title || typeof title !== "string" || title.trim() === "") {
@@ -51,8 +46,7 @@ export async function POST(req: NextRequest) {
   if (typeof servings !== "number" || servings < 1) {
     return NextResponse.json({ error: "servings must be a positive number" }, { status: 400 });
   }
-  if (!macros || typeof macros.calories !== "number" || typeof macros.protein !== "number" ||
-      typeof macros.carbs !== "number" || typeof macros.fat !== "number") {
+  if (!validateNutrition(macros)) {
     return NextResponse.json({ error: "macros must include calories, protein, carbs, and fat" }, { status: 400 });
   }
 

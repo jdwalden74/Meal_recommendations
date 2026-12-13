@@ -116,10 +116,10 @@ export const signedOutSessions: [string, FakeSession][] = [
   ["user without email", { user: { email: null } }],
 ];
 
-/** Bodies `request.json()` can't turn into an object, with the cookbook/shopping-list error. */
+/** Bodies `request.json()` can't turn into an object and the error `readJsonObject` returns. */
 export const unparseableBodies: [string, string, string][] = [
-  ["malformed JSON", "{oops", "Invalid JSON"],
-  ["JSON null", "null", "Body must be a JSON object"],
-  ["JSON array", "[]", "Body must be a JSON object"],
-  ["JSON number", "5", "Body must be a JSON object"],
+  ["malformed JSON", "{oops", "Invalid JSON."],
+  ["JSON null", "null", "Body must be a JSON object."],
+  ["JSON array", "[]", "Body must be a JSON object."],
+  ["JSON number", "5", "Body must be a JSON object."],
 ];
