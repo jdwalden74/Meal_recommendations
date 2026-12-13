@@ -144,13 +144,14 @@
     },
     "O0": {
       "name": "Design: leftover-aware meal planning",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-13-o0",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-13T01:40:00-05:00",
       "kind": "design",
-      "notes": ""
+      "notes": "doc written, PR #34 opened, in review",
+      "pr": 34
     }
   }
 }
