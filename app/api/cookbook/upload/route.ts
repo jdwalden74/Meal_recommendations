@@ -12,7 +12,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const formData = await req.formData();
+  let formData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ error: "Body must be multipart form data" }, { status: 400 });
+  }
   const file = formData.get("file");
 
   if (!file || !(file instanceof File)) {

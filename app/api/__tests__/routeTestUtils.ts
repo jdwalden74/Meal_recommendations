@@ -44,6 +44,19 @@ export const data = {
     addMessage: vi.fn(async () => ({ insertedId: "msg-1" })),
     clearHistory: vi.fn(async () => ({ deletedCount: 0 })),
   },
+  recipes: {
+    getRecipes: vi.fn(async () => []),
+    getRecipe: vi.fn(async (): Promise<unknown> => null),
+    createRecipe: vi.fn(async () => ({ insertedId: "recipe-1" })),
+    updateRecipe: vi.fn(async (): Promise<unknown> => null),
+    deleteRecipe: vi.fn(async () => ({ deletedCount: 0 })),
+  },
+  lists: {
+    getLists: vi.fn(async () => []),
+    createList: vi.fn(async () => ({ insertedId: "list-1" })),
+    updateList: vi.fn(async (): Promise<unknown> => null),
+    deleteList: vi.fn(async () => ({ deletedCount: 0 })),
+  },
 };
 
 export const datalayerModule = {
@@ -58,6 +71,12 @@ export const datalayerModule = {
   },
   ChatHistoryData: function ChatHistoryData() {
     return data.chat;
+  },
+  RecipeData: function RecipeData() {
+    return data.recipes;
+  },
+  ShoppingListData: function ShoppingListData() {
+    return data.lists;
   },
 };
 
