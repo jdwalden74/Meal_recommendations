@@ -24,6 +24,10 @@ export const authModule = { authOptions: {} };
 
 // One object of vi.fn()s per data-layer class. `new XData()` returns it.
 export const data = {
+  users: {
+    getUser: vi.fn(async (): Promise<unknown> => null),
+    createUser: vi.fn(async () => ({ insertedId: "user-1" })),
+  },
   meals: {
     getUserMealPlans: vi.fn(async () => []),
     getMealPlan: vi.fn(async () => null),
@@ -60,6 +64,9 @@ export const data = {
 };
 
 export const datalayerModule = {
+  UserData: function UserData() {
+    return data.users;
+  },
   MealPlanData: function MealPlanData() {
     return data.meals;
   },

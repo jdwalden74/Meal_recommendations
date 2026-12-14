@@ -1,4 +1,6 @@
+import { NextResponse } from "next/server";
 import { UserData } from "@/lib/datalayer";
+import { readJsonObject } from "@/lib/requestBody";
 
 // GET /api/login?email=user@example.com
 // Returns the user record for the given email, or 404 if not found.
@@ -35,8 +37,10 @@ export async function GET(request: Request) {
 // callback when they authenticate with Google for the first time.
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { fname, lname, email } = body ?? {};
+    const body = await readJsonObject(request);
+    if (body instanceof NextResponse) return body;
+    // Field types are checked just below.
+    const { fname, lname, email } = body as { fname: string; lname: string; email: string };
 
     // ── Input validation ────────────────────────────────────────────────────
     const missing: string[] = [];
