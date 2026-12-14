@@ -201,6 +201,16 @@
       "notes": "merged after round-1 approve; free plan 3,000/mo 100/day; 3 DNS records + DMARC; onboarding@resend.dev works for James-only until a domain exists; RESEND_API_KEY + EMAIL_FROM (proposed)",
       "pr": 38,
       "finished": "2026-12-14T01:52:00-05:00"
+    },
+    "T6": {
+      "name": "lib/ml.ts client tests",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-14-t6",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-14T01:44:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
