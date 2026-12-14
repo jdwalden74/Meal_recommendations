@@ -17,6 +17,9 @@ export interface RecommendedFood {
 
 const TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+// A hung ML service must not hang the dashboard; on timeout we return [] like any other failure.
+export const ML_TIMEOUT_MS = 5_000;
+
 interface CacheEntry {
   results:   RecommendedFood[];
   expiresAt: number;
@@ -70,6 +73,7 @@ export async function getRecommendations(
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify(payload),
+      signal:  AbortSignal.timeout(ML_TIMEOUT_MS),
     });
 
     if (!response.ok) {
