@@ -192,14 +192,15 @@
     },
     "SG2": {
       "name": "Setup guide: Resend (approval emails)",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-14-sg2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-14T01:42:00-05:00",
       "kind": "setup",
-      "notes": "doc written, PR #38 in review",
-      "pr": 38
+      "notes": "merged after round-1 approve; free plan 3,000/mo 100/day; 3 DNS records + DMARC; onboarding@resend.dev works for James-only until a domain exists; RESEND_API_KEY + EMAIL_FROM (proposed)",
+      "pr": 38,
+      "finished": "2026-12-14T01:52:00-05:00"
     }
   }
 }
