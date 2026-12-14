@@ -189,6 +189,16 @@
       "notes": "recommendations + login tests done; login has no session check: delete / add 401 / keep? (not reviewed until answered); login bad JSON now 400",
       "pr": 37,
       "finished": "2026-12-14T01:45:00-05:00"
+    },
+    "SG2": {
+      "name": "Setup guide: Resend (approval emails)",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-14-sg2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-14T01:42:00-05:00",
+      "kind": "setup",
+      "notes": ""
     }
   }
 }
