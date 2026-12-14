@@ -192,13 +192,14 @@
     },
     "SG2": {
       "name": "Setup guide: Resend (approval emails)",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-14-sg2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-14T01:42:00-05:00",
       "kind": "setup",
-      "notes": ""
+      "notes": "doc written, PR #38 in review",
+      "pr": 38
     }
   }
 }
