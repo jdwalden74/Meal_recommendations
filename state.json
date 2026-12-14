@@ -204,14 +204,15 @@
     },
     "T6": {
       "name": "lib/ml.ts client tests",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-14-t6",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-14T01:44:00-05:00",
       "kind": "code",
-      "notes": "tests + 5 s timeout done, in review",
-      "pr": 39
+      "notes": "merged after round-1 approve; 9 tests; added 5 s fetch timeout (none before); response shape not validated",
+      "pr": 39,
+      "finished": "2026-12-14T01:48:00-05:00"
     }
   }
 }
