@@ -213,6 +213,16 @@
       "notes": "merged after round-1 approve; 9 tests; added 5 s fetch timeout (none before); response shape not validated",
       "pr": 39,
       "finished": "2026-12-14T01:48:00-05:00"
+    },
+    "T7": {
+      "name": "pytest for the ML service",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-15-t7",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-15T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
