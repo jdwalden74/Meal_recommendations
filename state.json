@@ -228,14 +228,25 @@
     },
     "T8": {
       "name": "GitHub Actions CI",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-15-t8",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-15T01:42:00-05:00",
       "kind": "code",
-      "notes": "PR #42 open; CI green on itself (web + ml); in review round 1",
-      "pr": 42
+      "notes": "merged after round-1 approve; web (Node 22) + ml (Python 3.11) jobs green on the PR itself",
+      "pr": 42,
+      "finished": "2026-12-15T01:44:00-05:00"
+    },
+    "T9": {
+      "name": "Coverage reporting + ratchet",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-15-t9",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-15T01:45:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
