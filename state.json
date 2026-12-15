@@ -228,13 +228,14 @@
     },
     "T8": {
       "name": "GitHub Actions CI",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-15-t8",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-15T01:42:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #42 open; CI green on itself (web + ml); in review round 1",
+      "pr": 42
     }
   }
 }
