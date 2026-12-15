@@ -45,3 +45,7 @@ next-env.d.ts
 lib/ml/
 lib/**/*.csv
 lib/**/*.pkl
+
+# python
+__pycache__/
+.pytest_cache/
