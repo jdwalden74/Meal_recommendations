@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:coverage
 
   ml:
     runs-on: ubuntu-latest
@@ -32,4 +32,4 @@ jobs:
           cache: pip
           cache-dependency-path: ml/requirements*.txt
       - run: pip install -r ml/requirements.txt -r ml/requirements-dev.txt
-      - run: pytest ml/tests
+      - run: pytest ml/tests --cov=ml --cov-config=ml/.coveragerc --cov-report=term-missing
