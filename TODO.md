@@ -88,6 +88,26 @@ proposed TODO items (id, title, done-when, depends-on) for James to accept. No t
 - End with a recommendation and proposed A-items.
 - Depends on: —
 
+### R4 · Research: security scanning in CI (SAST, dependencies, DAST)  `[ ]`
+- Deliverable: `docs/research/security-scanning.md`.
+- Goal (James, 2026-12-15): find out which automated security scans are worth adding to the
+  GitHub Actions CI from T8, and which aren't worth it for an app this size.
+- Cover, for the Next.js/TypeScript app and the FastAPI service in `ml/`:
+  - **SAST** (scanning the code): GitHub CodeQL (free on public repos), Semgrep, ESLint security
+    rules, Bandit for Python. What each catches in this codebase (auth checks in API routes,
+    Mongo query injection, unsafe LLM output handling), false-positive rate, CI time, cost.
+  - **Dependency scanning:** Dependabot alerts/updates, `npm audit`, `pip-audit`, OSV-Scanner.
+  - **Secret scanning:** GitHub secret scanning + push protection vs. gitleaks.
+  - **DAST** (scanning the running app): OWASP ZAP baseline/API scan. Be honest about what it
+    needs here: a running app with Google OAuth and MongoDB, which CI can't reach (no real
+    services). Can it run against `next start` with mocks, a preview deploy, or not at all yet?
+- Run the candidate tools locally against the repo where possible (no sign-ups, no accounts),
+  and report real findings counts and run times.
+- For each tool: blocking vs. report-only, and how to avoid a noisy CI that gets ignored.
+- End with a recommendation and ranked proposed TODO items (e.g. `SEC1` CodeQL workflow,
+  `SEC2` dependency audit job), each with done-when and depends-on.
+- Depends on: T8
+
 ### W0 · Design: "Wrapped" + general stats engine  `[x]`
 - Deliverable: `docs/design/wrapped.md`.
 - Concept: a stats engine with pluggable **data sources** (meals, ratings, cookbook now; workouts,
