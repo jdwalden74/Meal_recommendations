@@ -23,5 +23,13 @@ export default defineConfig({
     environment: "node",
     include: ["**/*.test.ts", "**/*.test.tsx"],
     exclude: ["node_modules/**", ".next/**", "ml/**"],
+    coverage: {
+      provider: "v8",
+      include: ["lib/**", "app/api/**"],
+      exclude: ["**/__tests__/**"],
+      reporter: ["text"],
+      // Ratchet: the current coverage, rounded down. Raise these as tests are added; never lower them.
+      thresholds: { lines: 69, statements: 69, branches: 90, functions: 75 },
+    },
   },
 });

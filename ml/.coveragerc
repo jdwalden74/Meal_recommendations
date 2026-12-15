@@ -1,0 +1,6 @@
+[run]
+omit = */tests/*
+
+[report]
+# Ratchet: the current coverage, rounded down. Raise it as tests are added; never lower it.
+fail_under = 53
