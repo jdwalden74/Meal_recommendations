@@ -238,8 +238,10 @@ L1 (provider abstraction, already in TODO.md) comes first. The rest replace the 
 
 ## Decisions (James, 2026-12-11)
 
-1. **Provider: (a) Claude Haiku.** But **not yet**: James wants to oversee the switch directly and
-   answer remaining questions first. The nightly task must not start it.
+1. **Provider: (a) Claude Haiku.** (Until 2026-12-14 the nightly task wasn't allowed to start it;
+   see 5.)
 2. **Open weights: (a).** Pick on quality and cost. It doesn't need to run on his own hardware.
 3. **Local Mac:** probably 16 GB; James to confirm.
-4. **SDK vs. plain `fetch`:** open. James wants more information later.
+4. **SDK vs. plain `fetch`:** plain `fetch` (James, 2026-12-14).
+5. **Who builds it (James, 2026-12-14):** the nightly task may build L2 once L1 is merged, off by
+   default until the Anthropic key exists.

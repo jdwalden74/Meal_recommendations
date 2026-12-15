@@ -379,12 +379,13 @@ flips them to `[ ]` (Claude can rewrite them from the approved doc first).
 - Tests: provider selection, and the Gemini adapter with the SDK mocked.
 - Depends on: S4
 
-### L2 · Switch the chat to Claude Haiku  `[needs-james]`
+### L2 · Switch the chat to Claude Haiku  `[ ]`
 - **Decided (James, 2026-12-11):** Claude Haiku is the target, picked on quality and cost (no need
-  to run it on his own hardware). **Do not start:** James wants to oversee this himself, and how
-  to connect (plain `fetch` vs. Anthropic's SDK) is still open. See
-  `docs/research/llm-alternatives.md` → "Decisions". The research's follow-up items (setup guide,
-  JSON reply format, timeout config, local-model adapter, comparison run) wait on this too.
+  to run it on his own hardware). See `docs/research/llm-alternatives.md` → "Decisions".
+- **Decided (James, 2026-12-14):** the nightly run may build it. Call Anthropic's API with plain
+  `fetch` (no SDK, no new dependency), as a second provider behind L1's interface, **off by default**
+  until `ANTHROPIC_API_KEY` exists. Write `docs/setup/anthropic.md` per the header's account rule.
+- Tests with `fetch` mocked; nothing reaches Anthropic.
 - Depends on: L1, R2
 
 ### Recipes + cook mode (decided 2026-12-12, see `docs/design/recipes-and-cook-mode.md` → "Decisions")
