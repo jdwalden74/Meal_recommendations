@@ -216,14 +216,25 @@
     },
     "T7": {
       "name": "pytest for the ML service",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-15-t7",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-15T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR #41 open, 24 tests pass; in review round 1",
-      "pr": 41
+      "notes": "merged after round-1 approve; 24 tests with in-test 7-food model; httpx TestClient deprecation warning noted",
+      "pr": 41,
+      "finished": "2026-12-15T01:41:00-05:00"
+    },
+    "T8": {
+      "name": "GitHub Actions CI",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-15-t8",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-15T01:42:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
