@@ -180,15 +180,15 @@
     },
     "T5c": {
       "name": "API route auth + validation tests, part 4",
-      "status": "needs_james",
+      "status": "merged",
       "branch": "nightly/2026-12-14-t5c",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-14T01:42:00-05:00",
       "kind": "code",
-      "notes": "recommendations + login tests done; login has no session check: delete / add 401 / keep? (not reviewed until answered); login bad JSON now 400",
+      "notes": "James said delete /api/login; deleted + recommendations tests; merged after round-1 approve; T5 complete; CLAUDE.md API table still lists /api/login",
       "pr": 37,
-      "finished": "2026-12-14T01:45:00-05:00"
+      "finished": "2026-12-14T08:10:00-05:00"
     },
     "SG2": {
       "name": "Setup guide: Resend (approval emails)",
