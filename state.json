@@ -240,13 +240,14 @@
     },
     "T9": {
       "name": "Coverage reporting + ratchet",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-15-t9",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-15T01:45:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #43; ratchet shown failing then green in CI; in review round 1",
+      "pr": 43
     }
   }
 }
