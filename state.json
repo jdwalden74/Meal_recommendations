@@ -264,13 +264,14 @@
     },
     "T10b": {
       "name": "Fill coverage gaps to 80%, batch 2",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-16-t10b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-16T01:44:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR open; preprocess/train refactored into functions + tested; ml 91%",
+      "pr": 46
     }
   }
 }
