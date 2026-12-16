@@ -282,14 +282,15 @@
     },
     "S1": {
       "name": "Remove unused dependencies and dead files",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-16-s1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-16T01:47:00-05:00",
       "kind": "code",
-      "notes": "PR open; 6 deps + mockData.ts removed; build passes with mocked fonts",
-      "pr": 47
+      "notes": "merged after round-1 approve; 6 unused deps + mockData.ts removed; scripts/* and calendar types.ts dupes listed as uncertain",
+      "pr": 47,
+      "finished": "2026-12-16T01:55:00-05:00"
     }
   }
 }
