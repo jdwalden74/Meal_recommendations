@@ -273,6 +273,22 @@
       "notes": "merged after round-1 approve; preprocess/train refactored into functions (output verified identical) + tested; ml ratchet 53->91; web 86; T10 done",
       "pr": 46,
       "finished": "2026-12-16T01:52:00-05:00"
+    },
+    "T10": {
+      "name": "Fill coverage gaps to 80%",
+      "status": "merged",
+      "kind": "code",
+      "notes": "done when met via T10a (#45) + T10b (#46): web ratchet 86% lines, ml 91%, both enforced in CI"
+    },
+    "S1": {
+      "name": "Remove unused dependencies and dead files",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-16-s1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-16T01:47:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
