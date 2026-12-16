@@ -29,7 +29,7 @@ export default defineConfig({
       exclude: ["**/__tests__/**"],
       reporter: ["text"],
       // Ratchet: the current coverage, rounded down. Raise these as tests are added; never lower them.
-      thresholds: { lines: 69, statements: 69, branches: 90, functions: 75 },
+      thresholds: { lines: 86, statements: 86, branches: 92, functions: 80 },
     },
   },
 });
