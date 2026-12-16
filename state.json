@@ -249,6 +249,16 @@
       "notes": "merged after round-1 approve; ratchet web lines/stmts 69, branches 90, funcs 75; ml fail_under 53; drop shown failing in CI",
       "pr": 43,
       "finished": "2026-12-15T01:51:00-05:00"
+    },
+    "T10a": {
+      "name": "Fill coverage gaps to 80%, batch 1",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-16-t10a",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-16T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
