@@ -34,84 +34,83 @@ TARGET_NUTRIENTS = {
 # Collect all three and coalesce so each food gets one calorie value.
 CALORIE_IDS = {1008, 2047, 2048}  # Energy / Atwater General / Atwater Specific
 
-# ---------------------------------------------------------------------------
-# Load
-# ---------------------------------------------------------------------------
-print("Loading CSVs...")
-food = pd.read_csv(DATA_DIR / "food.csv", dtype={"fdc_id": int, "food_category_id": "Int64"})
-food_nutrient = pd.read_csv(
-    DATA_DIR / "food_nutrient.csv",
-    usecols=["fdc_id", "nutrient_id", "amount"],
-    dtype={"fdc_id": int, "nutrient_id": int, "amount": float},
-)
-food_category = pd.read_csv(DATA_DIR / "food_category.csv", dtype={"id": int})
+def load_csvs(data_dir: pathlib.Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    print("Loading CSVs...")
+    food = pd.read_csv(data_dir / "food.csv", dtype={"fdc_id": int, "food_category_id": "Int64"})
+    food_nutrient = pd.read_csv(
+        data_dir / "food_nutrient.csv",
+        usecols=["fdc_id", "nutrient_id", "amount"],
+        dtype={"fdc_id": int, "nutrient_id": int, "amount": float},
+    )
+    food_category = pd.read_csv(data_dir / "food_category.csv", dtype={"id": int})
+    return food, food_nutrient, food_category
 
-# ---------------------------------------------------------------------------
-# Filter foods
-# ---------------------------------------------------------------------------
-food = food[~food["food_category_id"].isin(EXCLUDED_CATEGORIES)].copy()
-print(f"Foods after category filter: {len(food):,}")
 
-# ---------------------------------------------------------------------------
-# Extract target nutrients and pivot
-# ---------------------------------------------------------------------------
-all_target_ids = set(TARGET_NUTRIENTS) | CALORIE_IDS
-nutrients = food_nutrient[food_nutrient["nutrient_id"].isin(all_target_ids)]
-nutrients = nutrients[nutrients["fdc_id"].isin(food["fdc_id"])]
+def build_features(
+    food: pd.DataFrame, food_nutrient: pd.DataFrame, food_category: pd.DataFrame
+) -> pd.DataFrame:
+    """One row per usable food: fdc_id, description, nutrient columns and one-hot `cat_*` columns."""
+    food = food[~food["food_category_id"].isin(EXCLUDED_CATEGORIES)].copy()
+    print(f"Foods after category filter: {len(food):,}")
 
-# Map Atwater IDs to the same "calories" column so they merge with 1008
-calorie_map = {nid: "calories" for nid in CALORIE_IDS}
-nutrient_id_to_col = {**TARGET_NUTRIENTS, **calorie_map}
-nutrients = nutrients.copy()
-nutrients["col"] = nutrients["nutrient_id"].map(nutrient_id_to_col)
+    # Extract target nutrients and pivot
+    all_target_ids = set(TARGET_NUTRIENTS) | CALORIE_IDS
+    nutrients = food_nutrient[food_nutrient["nutrient_id"].isin(all_target_ids)]
+    nutrients = nutrients[nutrients["fdc_id"].isin(food["fdc_id"])]
 
-pivot = (
-    nutrients
-    .pivot_table(index="fdc_id", columns="col", values="amount", aggfunc="mean")
-    .reset_index()
-)
+    # Map Atwater IDs to the same "calories" column so they merge with 1008
+    calorie_map = {nid: "calories" for nid in CALORIE_IDS}
+    nutrient_id_to_col = {**TARGET_NUTRIENTS, **calorie_map}
+    nutrients = nutrients.copy()
+    nutrients["col"] = nutrients["nutrient_id"].map(nutrient_id_to_col)
 
-# Ensure all expected columns exist
-for col in TARGET_NUTRIENTS.values():
-    if col not in pivot.columns:
-        pivot[col] = float("nan")
+    pivot = (
+        nutrients
+        .pivot_table(index="fdc_id", columns="col", values="amount", aggfunc="mean")
+        .reset_index()
+    )
 
-# ---------------------------------------------------------------------------
-# Merge food metadata with nutrient pivot
-# ---------------------------------------------------------------------------
-df = food[["fdc_id", "description", "food_category_id"]].merge(pivot, on="fdc_id", how="left")
+    # Ensure all expected columns exist
+    for col in TARGET_NUTRIENTS.values():
+        if col not in pivot.columns:
+            pivot[col] = float("nan")
 
-# Drop rows without calorie data — unusable for recommendations
-df = df.dropna(subset=["calories"])
-print(f"Foods after dropping missing calories: {len(df):,}")
+    # Merge food metadata with nutrient pivot
+    df = food[["fdc_id", "description", "food_category_id"]].merge(pivot, on="fdc_id", how="left")
 
-# Fill remaining missing nutrient values with 0
-nutrient_cols = list(TARGET_NUTRIENTS.values())
-df[nutrient_cols] = df[nutrient_cols].fillna(0)
+    # Drop rows without calorie data — unusable for recommendations
+    df = df.dropna(subset=["calories"])
+    print(f"Foods after dropping missing calories: {len(df):,}")
 
-# ---------------------------------------------------------------------------
-# One-hot encode food_category_id
-# ---------------------------------------------------------------------------
-category_map = food_category.set_index("id")["description"].to_dict()
-df["food_category_id"] = df["food_category_id"].astype(int)
+    # Fill remaining missing nutrient values with 0
+    nutrient_cols = list(TARGET_NUTRIENTS.values())
+    df[nutrient_cols] = df[nutrient_cols].fillna(0)
 
-category_dummies = pd.get_dummies(
-    df["food_category_id"].map(lambda cid: category_map.get(cid, f"category_{cid}")),
-    prefix="cat",
-)
-df = pd.concat([df.drop(columns=["food_category_id"]), category_dummies], axis=1)
+    # One-hot encode food_category_id
+    category_map = food_category.set_index("id")["description"].to_dict()
+    df["food_category_id"] = df["food_category_id"].astype(int)
 
-# ---------------------------------------------------------------------------
-# Save
-# ---------------------------------------------------------------------------
-OUT_DIR.mkdir(exist_ok=True)
+    category_dummies = pd.get_dummies(
+        df["food_category_id"].map(lambda cid: category_map.get(cid, f"category_{cid}")),
+        prefix="cat",
+    )
+    return pd.concat([df.drop(columns=["food_category_id"]), category_dummies], axis=1)
 
-pkl_path = OUT_DIR / "food_features.pkl"
-csv_path = OUT_DIR / "food_features.csv"
 
-df.to_pickle(pkl_path)
-df.to_csv(csv_path, index=False)
+def main(data_dir: pathlib.Path = DATA_DIR, out_dir: pathlib.Path = OUT_DIR) -> None:
+    df = build_features(*load_csvs(data_dir))
 
-print(f"Saved {len(df):,} rows x {len(df.columns)} columns")
-print(f"  {pkl_path}")
-print(f"  {csv_path}")
+    out_dir.mkdir(exist_ok=True)
+    pkl_path = out_dir / "food_features.pkl"
+    csv_path = out_dir / "food_features.csv"
+
+    df.to_pickle(pkl_path)
+    df.to_csv(csv_path, index=False)
+
+    print(f"Saved {len(df):,} rows x {len(df.columns)} columns")
+    print(f"  {pkl_path}")
+    print(f"  {csv_path}")
+
+
+if __name__ == "__main__":
+    main()
