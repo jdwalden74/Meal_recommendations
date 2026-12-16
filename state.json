@@ -252,14 +252,15 @@
     },
     "T10a": {
       "name": "Fill coverage gaps to 80%, batch 1",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-16-t10a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-16T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR open; llm route + lib/llm tests; web 86% lines, ml still 53%",
-      "pr": 45
+      "notes": "merged after round-1 approve; llm route + lib/llm tests; web ratchet 86/86/92/80; ml still 53% (preprocess/train untested)",
+      "pr": 45,
+      "finished": "2026-12-16T01:43:00-05:00"
     }
   }
 }
