@@ -315,6 +315,16 @@
       "notes": "merged after round-1 approve; DataLayer<T> base with one getCollection; UserData + missing-client tests; ratchet 88/88/92/88",
       "pr": 49,
       "finished": "2026-12-17T01:53:00-05:00"
+    },
+    "S4": {
+      "name": "Split the LLM route",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-17-s4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-17T01:49:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
