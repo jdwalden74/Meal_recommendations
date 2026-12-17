@@ -303,6 +303,16 @@
       "notes": "merged after round-2 approve; getSessionUserId (id or null), each route keeps its own 401 body; ChatHistoryData tests; ratchet 87/87/92/84; 401 text unification left for James",
       "pr": 48,
       "finished": "2026-12-17T01:50:00-05:00"
+    },
+    "S3": {
+      "name": "DataLayer boilerplate",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-17-s3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-17T01:46:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
