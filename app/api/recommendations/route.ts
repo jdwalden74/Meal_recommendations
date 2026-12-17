@@ -1,7 +1,6 @@
 import { UserPreferencesData } from "@/lib/datalayer";
 import { getRecommendations } from "@/lib/ml";
-import { requireUserId } from "@/lib/session";
-import { NextResponse } from "next/server";
+import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/recommendations ──────────────────────────────────────────────────
 // Returns up to 15 personalized food recommendations for the authenticated user.
@@ -10,8 +9,10 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     const prefsData = new UserPreferencesData();
     const preferences = await prefsData.getPreferences(userId);

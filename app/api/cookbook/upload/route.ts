@@ -1,13 +1,15 @@
 import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
-import { requireUserId } from "@/lib/session";
+import { getSessionUserId } from "@/lib/session";
 
 // POST /api/cookbook/upload
 // Expects multipart form data with a "file" field.
 // Returns { url } — the Vercel Blob CDN URL to store in the recipe document.
 export async function POST(req: NextRequest) {
-  const userId = await requireUserId();
-  if (userId instanceof NextResponse) return userId;
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   let formData;
   try {

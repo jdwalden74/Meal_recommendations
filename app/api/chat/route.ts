@@ -1,7 +1,6 @@
 import { ChatHistoryData } from "@/lib/datalayer";
 import { ChatRole } from "@/lib/interfaces";
-import { requireUserId } from "@/lib/session";
-import { NextResponse } from "next/server";
+import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/chat?limit=50 ────────────────────────────────────────────────────
 // Returns the conversation history for the authenticated user.
@@ -9,8 +8,10 @@ import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     const { searchParams } = new URL(request.url);
     const rawLimit = searchParams.get("limit");
@@ -41,8 +42,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     let body;
     try {
@@ -100,8 +103,10 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     const chatData = new ChatHistoryData();
     const result = await chatData.clearHistory(userId);

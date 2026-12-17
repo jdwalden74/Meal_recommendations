@@ -2,13 +2,13 @@ import { ShoppingListData } from "@/lib/datalayer";
 import type { ShoppingListItem } from "@/lib/interfaces";
 import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
-import { requireUserId } from "@/lib/session";
+import { getSessionUserId } from "@/lib/session";
 
 // PUT /api/shopping-list/[id]
 // Body: { name?: string, items?: ShoppingListItem[] }
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId();
-  if (userId instanceof NextResponse) return userId;
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const body = await readJsonObject(req);
@@ -30,8 +30,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 // DELETE /api/shopping-list/[id]
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId();
-  if (userId instanceof NextResponse) return userId;
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const data = new ShoppingListData();

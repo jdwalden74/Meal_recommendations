@@ -1,12 +1,12 @@
 import { ShoppingListData, RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
-import { requireUserId } from "@/lib/session";
+import { getSessionUserId } from "@/lib/session";
 
 // GET /api/shopping-list
 export async function GET() {
-  const userId = await requireUserId();
-  if (userId instanceof NextResponse) return userId;
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const data = new ShoppingListData();
   const lists = await data.getLists(userId);
@@ -17,8 +17,8 @@ export async function GET() {
 // Body: { name: string, recipeId?: string, items?: ShoppingListItem[] }
 // If recipeId is provided, pre-populates items from the recipe's ingredients.
 export async function POST(req: NextRequest) {
-  const userId = await requireUserId();
-  if (userId instanceof NextResponse) return userId;
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await readJsonObject(req);
   if (body instanceof NextResponse) return body;

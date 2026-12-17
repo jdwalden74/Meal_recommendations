@@ -1,7 +1,6 @@
 import { MealPlanData } from "@/lib/datalayer";
 import { isValidIsoDate, validateDayMeals } from "@/lib/validation";
-import { requireUserId } from "@/lib/session";
-import { NextResponse } from "next/server";
+import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/meal-plan?week=YYYY-MM-DD ────────────────────────────────────────
 // Returns the meal plan for the given week start date.
@@ -9,8 +8,11 @@ import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      console.warn("[GET /api/meal-plan] No session — returning 401");
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     const { searchParams } = new URL(request.url);
     const week = searchParams.get("week");
@@ -51,8 +53,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      console.warn("[POST /api/meal-plan] No session — returning 401");
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     let body;
     try {
@@ -116,8 +121,11 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      console.warn("[PUT /api/meal-plan] No session — returning 401");
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     let body;
     try {
@@ -179,8 +187,10 @@ export async function PUT(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     let body;
     try {

@@ -4,8 +4,7 @@ import type { LlmMessage } from "@/lib/llm";
 import { MealPlan, UserPreferences } from "@/lib/interfaces";
 import { parseAndValidateMealActions } from "@/lib/llmActions";
 import { getRecommendations, RecommendedFood } from "@/lib/ml";
-import { requireUserId } from "@/lib/session";
-import { NextResponse } from "next/server";
+import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -258,8 +257,10 @@ class TimeoutError extends Error {}
 
 export async function POST(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     let body: unknown;
     try {
@@ -418,8 +419,10 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const userId = await requireUserId();
-    if (userId instanceof NextResponse) return userId;
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
 
     const { searchParams } = new URL(request.url);
     const rawLimit = searchParams.get("limit");
