@@ -50,6 +50,7 @@ import {
   MealRatingData,
   RecipeData,
   ShoppingListData,
+  UserData,
   UserPreferencesData,
 } from "../datalayer";
 import type { DayMeals, MealRating } from "../interfaces";
@@ -220,6 +221,40 @@ describe("MealPlanData.upsertDay", () => {
     await new MealPlanData().upsertDay(BOB, WEEK, day("2026-12-07"));
     expect(c.findOne.mock.calls[0][0]).toEqual({ userId: BOB, weekStartDate: WEEK });
     expect(c.findOneAndUpdate.mock.calls[0][0]).toEqual({ userId: BOB, weekStartDate: WEEK });
+  });
+});
+
+// ─── Base class ────────────────────────────────────────────────────────────────
+
+describe("DataLayer base", () => {
+  afterEach(() => {
+    vi.doUnmock("../db");
+    vi.resetModules();
+  });
+
+  it("throws before any query when the MongoDB client is missing", async () => {
+    vi.resetModules();
+    vi.doMock("../db", () => ({ default: undefined }));
+    const { UserData: UserDataWithoutClient } = await import("../datalayer");
+
+    await expect(new UserDataWithoutClient().getUser(ALICE)).rejects.toThrow(
+      "MongoDB client is missing"
+    );
+  });
+});
+
+// ─── UserData: looked up by email ──────────────────────────────────────────────
+
+describe("UserData", () => {
+  it("createUser inserts the user as given", async () => {
+    const user = { fname: "Alice", lname: "Smith", email: ALICE };
+    await new UserData().createUser(user);
+    expect(coll("users").insertOne).toHaveBeenCalledWith(user);
+  });
+
+  it("getUser finds the user by email", async () => {
+    await new UserData().getUser(BOB);
+    expect(coll("users").findOne).toHaveBeenCalledWith({ email: BOB });
   });
 });
 

@@ -1,28 +1,29 @@
+import type { Document } from "mongodb";
 import clientPromise from "./db";
 import { User, UserPreferences, MealPlan, DayMeals, ChatMessage, MealRating, Recipe, ShoppingList } from "./interfaces";
 
 // ─── Base ──────────────────────────────────────────────────────────────────────
 
-class DataLayer {
-  private dbName = "meal-recommendation-dev";
+const DB_NAME = "meal-recommendation-dev";
 
-  protected async getDb() {
+/** Base for every data class: each one reads and writes a single collection of `T`. */
+class DataLayer<T extends Document> {
+  constructor(private readonly collectionName: string) {}
+
+  protected async getCollection() {
     if (!clientPromise) {
       throw new Error("MongoDB client is missing");
     }
     const client = await clientPromise;
-    return client.db(this.dbName);
+    return client.db(DB_NAME).collection<T>(this.collectionName);
   }
 }
 
 // ─── Users ─────────────────────────────────────────────────────────────────────
 
-export class UserData extends DataLayer {
-  private collectionName = "users";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<User>(this.collectionName);
+export class UserData extends DataLayer<User> {
+  constructor() {
+    super("users");
   }
 
   public async createUser(user: User) {
@@ -38,12 +39,9 @@ export class UserData extends DataLayer {
 
 // ─── User Preferences ──────────────────────────────────────────────────────────
 
-export class UserPreferencesData extends DataLayer {
-  private collectionName = "userPreferences";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<UserPreferences>(this.collectionName);
+export class UserPreferencesData extends DataLayer<UserPreferences> {
+  constructor() {
+    super("userPreferences");
   }
 
   public async getPreferences(userId: string) {
@@ -76,12 +74,9 @@ export class UserPreferencesData extends DataLayer {
 
 // ─── Meal Plans ────────────────────────────────────────────────────────────────
 
-export class MealPlanData extends DataLayer {
-  private collectionName = "mealPlans";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<MealPlan>(this.collectionName);
+export class MealPlanData extends DataLayer<MealPlan> {
+  constructor() {
+    super("mealPlans");
   }
 
   /** Retrieve the meal plan for a specific week. */
@@ -159,12 +154,9 @@ export class MealPlanData extends DataLayer {
 
 // ─── Chat History ──────────────────────────────────────────────────────────────
 
-export class ChatHistoryData extends DataLayer {
-  private collectionName = "chatHistory";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<ChatMessage>(this.collectionName);
+export class ChatHistoryData extends DataLayer<ChatMessage> {
+  constructor() {
+    super("chatHistory");
   }
 
   /**
@@ -195,12 +187,9 @@ export class ChatHistoryData extends DataLayer {
 
 // ─── Meal Ratings ──────────────────────────────────────────────────────────────
 
-export class MealRatingData extends DataLayer {
-  private collectionName = "mealRatings";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<MealRating>(this.collectionName);
+export class MealRatingData extends DataLayer<MealRating> {
+  constructor() {
+    super("mealRatings");
   }
 
   /** Insert or replace a rating for a (userId, mealId) pair. */
@@ -238,12 +227,9 @@ export class MealRatingData extends DataLayer {
 
 // ─── Recipes ───────────────────────────────────────────────────────────────────
 
-export class RecipeData extends DataLayer {
-  private collectionName = "recipes";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<Recipe>(this.collectionName);
+export class RecipeData extends DataLayer<Recipe> {
+  constructor() {
+    super("recipes");
   }
 
   /** List all recipes for a user with optional search/tag/favorites filtering. */
@@ -299,12 +285,9 @@ export class RecipeData extends DataLayer {
 
 // ─── Shopping Lists ────────────────────────────────────────────────────────────
 
-export class ShoppingListData extends DataLayer {
-  private collectionName = "shoppingLists";
-
-  private async getCollection() {
-    const db = await this.getDb();
-    return db.collection<ShoppingList>(this.collectionName);
+export class ShoppingListData extends DataLayer<ShoppingList> {
+  constructor() {
+    super("shoppingLists");
   }
 
   /** List all shopping lists for a user, newest first. */
