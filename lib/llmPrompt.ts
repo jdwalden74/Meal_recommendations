@@ -1,0 +1,241 @@
+import type { MealPlan, UserPreferences } from "@/lib/interfaces";
+import type { RecommendedFood } from "@/lib/ml";
+
+// ─── System-prompt builder ─────────────────────────────────────────────────────
+
+const ACTION_SCHEMA = `
+Whenever the user asks you to plan, suggest, create, add, change, or remove meals — including
+requests like "make a plan for X", "suggest meals for Y", "what should I eat on Z", or "plan my
+week" — you MUST append one <meal_action> block per meal slot AFTER all human-readable text.
+
+Only skip <meal_action> blocks when the user is asking a general question (e.g. "what's a good
+protein source?") and has NOT asked for specific meals on specific dates.
+
+For a single meal output 1 block. For a full day (breakfast + lunch + dinner) output 3 blocks.
+For a full week of 3 meals per day output up to 21 blocks. Each block must target exactly one meal
+slot on one date.
+
+Set-meal format (add or replace a meal slot):
+<meal_action>
+{
+  "action": "set_meal",
+  "date": "YYYY-MM-DD",
+  "meal": {
+    "id": "PLACEHOLDER_ID",
+    "name": "<meal name>",
+    "type": "breakfast" | "lunch" | "dinner" | "snack",
+    "time": "<e.g. 8:00 AM>",
+    "image": "",
+    "description": "<short description>",
+    "nutrition": {
+      "calories": <number>,
+      "protein": <grams>,
+      "carbs": <grams>,
+      "fat": <grams>
+    },
+    "ingredients": ["<ingredient1>", "<ingredient2>"]
+  }
+}
+</meal_action>
+
+Clear-meal format (remove a meal slot):
+<meal_action>
+{
+  "action": "clear_meal",
+  "date": "YYYY-MM-DD",
+  "mealType": "breakfast" | "lunch" | "dinner" | "snack"
+}
+</meal_action>
+
+Rules:
+- Output one <meal_action> block PER meal being added, modified, or removed.
+- Always respect the user's dietary restrictions, allergies, and preferences.
+- Use ISO date format YYYY-MM-DD for the date field. Never use relative date strings.
+- If the user asks what meals you'd suggest or what they'd like, generate specific meal recommendations with full <meal_action> blocks. Do not respond with empty category headers like "Breakfast:", "Lunch:", "Dinner:" followed by nothing — every meal you mention must have a name, description, and complete nutrition data.
+`.trim();
+
+function summarizePlans(plans: MealPlan[], today: string): string {
+  const todayMs = new Date(today + "T00:00:00Z").getTime();
+  const cap14Date = new Date(todayMs + 14 * 86400000).toISOString().split("T")[0];
+  const next7Date = new Date(todayMs + 7 * 86400000).toISOString().split("T")[0];
+
+  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const lines: string[] = [];
+  let dayCount = 0;
+
+  const sortedPlans = [...plans].sort((a, b) => a.weekStartDate.localeCompare(b.weekStartDate));
+
+  for (const plan of sortedPlans) {
+    if (dayCount >= 14) break;
+    const sortedDays = [...plan.days].sort((a, b) => a.date.localeCompare(b.date));
+    const weekLines: string[] = [];
+
+    for (const day of sortedDays) {
+      if (dayCount >= 14) break;
+      if (day.date < today || day.date > cap14Date) continue;
+
+      const hasMeals = day.meals.length > 0;
+      const withinNext7 = day.date <= next7Date;
+      if (!hasMeals && !withinNext7) continue;
+
+      const d = new Date(day.date + "T00:00:00Z");
+      const label = `${DAY_NAMES[d.getUTCDay()]} ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`;
+
+      if (!hasMeals) {
+        weekLines.push(`- ${label}: no meals planned`);
+      } else {
+        const fmt = (type: string) => {
+          const m = day.meals.find((x) => x.type === type);
+          return m ? `${m.name} (${m.nutrition.calories} kcal)` : "none";
+        };
+        weekLines.push(
+          `- ${label}: Breakfast: ${fmt("breakfast")} | Lunch: ${fmt("lunch")} | Dinner: ${fmt("dinner")}`
+        );
+      }
+      dayCount++;
+    }
+
+    if (weekLines.length > 0) {
+      lines.push(`Week of ${plan.weekStartDate}:`);
+      lines.push(...weekLines);
+    }
+  }
+
+  return lines.join("\n");
+}
+
+export function buildSystemPrompt(
+  preferences: UserPreferences | null,
+  recentPlans: MealPlan[],
+  today: string,
+  recommendations: RecommendedFood[]
+): string {
+  const tomorrowDate = new Date(today + "T00:00:00Z");
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+  const tomorrow = tomorrowDate.toISOString().split("T")[0];
+
+  const lines: string[] = [
+    `TODAY IS ${today}. TOMORROW IS ${tomorrow}. Use these dates for ALL relative date references.`,
+    "",
+    "You are a helpful meal planning assistant.",
+    "You help users plan healthy, personalized meals for their weekly calendar.",
+    "Keep responses concise and practical.",
+    `NEVER start your response with a date prefix like [${today}]. Do not output any date stamps.`,
+    "",
+  ];
+
+  // ── Hard constraints (FIRST — overrides everything else) ──────────────────
+  lines.push("## HARD CONSTRAINTS — READ FIRST");
+  lines.push(
+    "The following are absolute restrictions. They override every other instruction, " +
+    "suggestion, or user request in this conversation. There are no exceptions."
+  );
+  lines.push(
+    "- NEVER ask a clarifying question AND output <meal_action> blocks in the same response. " +
+    "If you are going to add meals, just add them with your best judgment based on the user's preferences. " +
+    "If you genuinely need clarification first, ask ONLY the question — no action blocks. " +
+    "Pick one or the other, never both."
+  );
+  if (preferences?.allergies.length) {
+    for (const allergy of preferences.allergies) {
+      lines.push(`- NEVER include ${allergy} under any circumstances.`);
+    }
+  }
+  lines.push("");
+
+  // ── Action schema ──────────────────────────────────────────────────────────
+  lines.push("## How to Modify Meal Plans (READ THIS FIRST)");
+  lines.push(ACTION_SCHEMA);
+  lines.push("");
+
+  // ── User preferences section ───────────────────────────────────────────────
+  if (preferences) {
+    lines.push("## User Preferences (apply to ALL suggestions)");
+    if (preferences.dietaryRestrictions.length > 0) {
+      lines.push(`- Dietary restrictions: ${preferences.dietaryRestrictions.join(", ")}`);
+    }
+    if (preferences.allergies.length > 0) {
+      lines.push(`- Allergies (never suggest these): ${preferences.allergies.join(", ")}`);
+    }
+    if (preferences.dislikedIngredients.length > 0) {
+      lines.push(`- Disliked ingredients (avoid): ${preferences.dislikedIngredients.join(", ")}`);
+    }
+    if (preferences.cuisinePreferences.length > 0) {
+      lines.push(`- Cuisine preferences: ${preferences.cuisinePreferences.join(", ")}`);
+    }
+    lines.push(`- Daily caloric target: ${preferences.caloricTarget} kcal`);
+    if (preferences.budgetPerWeek) {
+      lines.push(`- Weekly grocery budget: $${preferences.budgetPerWeek}`);
+    }
+    if (preferences.maxCookTimeMinutes) {
+      lines.push(`- Max cook time per meal: ${preferences.maxCookTimeMinutes} minutes`);
+    }
+    lines.push("");
+  } else {
+    lines.push("## User Preferences");
+    lines.push("No preferences saved yet. Ask the user about dietary restrictions if relevant.");
+    lines.push("");
+  }
+
+  // ── Current meal plans section ─────────────────────────────────────────────
+  if (recentPlans.length > 0) {
+    lines.push("## Current Meal Plan");
+    lines.push(summarizePlans(recentPlans, today));
+    lines.push("");
+  } else {
+    lines.push("## Current Meal Plan");
+    lines.push("No meal plans have been created yet.");
+    lines.push("");
+  }
+
+  // ── Personalized ingredient suggestions ───────────────────────────────────
+  lines.push("## Personalized Ingredient Suggestions");
+  if (recommendations.length > 0) {
+    lines.push(
+      "The following foods have been selected by a recommendation model based on this " +
+      "user's caloric target, dietary restrictions, and past meal ratings. " +
+      "Prefer these ingredients when building meals, but you are not limited to them — " +
+      "use your judgement to compose balanced, varied meals."
+    );
+    lines.push(
+      "CRITICAL: Never suggest any food that conflicts with the user's allergies or dietary " +
+      "restrictions, regardless of whether it appears in this list."
+    );
+    lines.push("");
+    for (const food of recommendations.slice(0, 8)) {
+      lines.push(`- ${food.name} (${food.calories} kcal)`);
+    }
+  } else {
+    lines.push("No personalized suggestions available for this session.");
+  }
+  lines.push("");
+
+  // ── Date handling rules ────────────────────────────────────────────────────
+  lines.push("## Date Handling Rules");
+  lines.push(`- "the Nth" → find the next upcoming date with that day number from today`);
+  lines.push(`- "tomorrow" → ${tomorrow}`);
+  lines.push(`- "next [weekday]" → calculate from today, resolve silently, never ask`);
+  lines.push("");
+
+  // ── History handling rules ─────────────────────────────────────────────────
+  lines.push("## Conversation History Rules");
+  lines.push(
+    "Chat history is provided as read-only context. Each historical message is prefixed " +
+    "with a [YYYY-MM-DD] timestamp. Treat these as completed past exchanges — do NOT " +
+    "continue threads from prior conversations or follow up on questions you asked in history."
+  );
+  lines.push(
+    "CRITICAL: Respond ONLY to the user's LATEST message. If the user's latest message is " +
+    "ambiguous, ask for clarification based on THAT message alone — never carry forward " +
+    "unanswered questions from history into your response."
+  );
+  lines.push(
+    "CRITICAL: Do NOT prefix your responses with a date stamp like [2026-04-15]. " +
+    "Date prefixes are only used in history for context — never output them yourself."
+  );
+  lines.push("");
+
+  return lines.join("\n");
+}
