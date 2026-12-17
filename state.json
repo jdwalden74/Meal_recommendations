@@ -318,14 +318,15 @@
     },
     "S4": {
       "name": "Split the LLM route",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-17-s4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-17T01:49:00-05:00",
       "kind": "code",
-      "notes": "PR #50 open, checks green, snapshots recorded from original code; in review",
-      "pr": 50
+      "notes": "merged after round-1 approve; prompt code moved verbatim to lib/llmPrompt.ts; 2 snapshots recorded from original code; route 438 -> 199 lines",
+      "pr": 50,
+      "finished": "2026-12-17T01:55:00-05:00"
     }
   }
 }
