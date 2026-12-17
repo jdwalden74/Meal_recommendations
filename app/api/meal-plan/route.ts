@@ -1,14 +1,6 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { MealPlanData } from "@/lib/datalayer";
 import { isValidIsoDate, validateDayMeals } from "@/lib/validation";
-
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/meal-plan?week=YYYY-MM-DD ────────────────────────────────────────
 // Returns the meal plan for the given week start date.
@@ -16,7 +8,7 @@ async function getAuthenticatedUserId(): Promise<string | null> {
 
 export async function GET(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       console.warn("[GET /api/meal-plan] No session — returning 401");
       return Response.json({ error: "Unauthorized." }, { status: 401 });
@@ -61,7 +53,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       console.warn("[POST /api/meal-plan] No session — returning 401");
       return Response.json({ error: "Unauthorized." }, { status: 401 });
@@ -129,7 +121,7 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       console.warn("[PUT /api/meal-plan] No session — returning 401");
       return Response.json({ error: "Unauthorized." }, { status: 401 });
@@ -195,7 +187,7 @@ export async function PUT(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     }

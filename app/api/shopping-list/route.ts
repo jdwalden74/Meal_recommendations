@@ -1,17 +1,11 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { ShoppingListData, RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import { NextRequest, NextResponse } from "next/server";
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { getSessionUserId } from "@/lib/session";
 
 // GET /api/shopping-list
 export async function GET() {
-  const userId = await getAuthenticatedUserId();
+  const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const data = new ShoppingListData();
@@ -23,7 +17,7 @@ export async function GET() {
 // Body: { name: string, recipeId?: string, items?: ShoppingListItem[] }
 // If recipeId is provided, pre-populates items from the recipe's ingredients.
 export async function POST(req: NextRequest) {
-  const userId = await getAuthenticatedUserId();
+  const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await readJsonObject(req);

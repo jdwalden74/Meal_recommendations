@@ -13,14 +13,17 @@ const mocks = vi.hoisted(() => ({
 
 function makeCollection() {
   const toArray = vi.fn().mockResolvedValue([]);
-  const sort = vi.fn(() => ({ toArray }));
+  const limit = vi.fn(() => ({ toArray }));
+  const sort = vi.fn(() => ({ toArray, limit }));
   return {
     findOne: vi.fn().mockResolvedValue(null),
     findOneAndUpdate: vi.fn().mockResolvedValue({ ok: 1 }),
     insertOne: vi.fn().mockResolvedValue({ acknowledged: true }),
     deleteOne: vi.fn().mockResolvedValue({ deletedCount: 1 }),
+    deleteMany: vi.fn().mockResolvedValue({ deletedCount: 1 }),
     find: vi.fn(() => ({ sort })),
     sort,
+    limit,
     toArray,
   };
 }
@@ -42,6 +45,7 @@ vi.mock("../db", () => ({
 }));
 
 import {
+  ChatHistoryData,
   MealPlanData,
   MealRatingData,
   RecipeData,
@@ -216,6 +220,34 @@ describe("MealPlanData.upsertDay", () => {
     await new MealPlanData().upsertDay(BOB, WEEK, day("2026-12-07"));
     expect(c.findOne.mock.calls[0][0]).toEqual({ userId: BOB, weekStartDate: WEEK });
     expect(c.findOneAndUpdate.mock.calls[0][0]).toEqual({ userId: BOB, weekStartDate: WEEK });
+  });
+});
+
+// ─── ChatHistoryData: always scoped by userId ──────────────────────────────────
+
+describe("ChatHistoryData is always filtered by userId", () => {
+  it("getHistory filters by userId, oldest first, capped at the limit", async () => {
+    const c = coll("chatHistory");
+    await new ChatHistoryData().getHistory(ALICE, 20);
+    expect(c.find).toHaveBeenCalledWith({ userId: ALICE });
+    expect(c.sort).toHaveBeenCalledWith({ timestamp: 1 });
+    expect(c.limit).toHaveBeenCalledWith(20);
+  });
+
+  it("getHistory defaults to the last 50 messages", async () => {
+    await new ChatHistoryData().getHistory(ALICE);
+    expect(coll("chatHistory").limit).toHaveBeenCalledWith(50);
+  });
+
+  it("addMessage stores the given userId with a timestamp", async () => {
+    const message = { userId: ALICE, role: "user" as const, content: "Hi" };
+    await new ChatHistoryData().addMessage(message);
+    expect(coll("chatHistory").insertOne).toHaveBeenCalledWith({ ...message, timestamp: NOW });
+  });
+
+  it("clearHistory deletes only that user's messages", async () => {
+    await new ChatHistoryData().clearHistory(BOB);
+    expect(coll("chatHistory").deleteMany).toHaveBeenCalledWith({ userId: BOB });
   });
 });
 

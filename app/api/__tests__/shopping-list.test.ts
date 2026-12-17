@@ -49,6 +49,12 @@ describe("shopping-list: no session → 401", () => {
         expectNoDataAccess();
       });
     }
+
+    it(`${route} keeps its 401 body`, async () => {
+      setSession(null);
+      const res = await call();
+      expect(await res.json()).toEqual({ error: "Unauthorized" });
+    });
   }
 });
 

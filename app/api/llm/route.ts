@@ -1,11 +1,10 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { ChatHistoryData, MealPlanData, UserPreferencesData } from "@/lib/datalayer";
 import { chatStream } from "@/lib/llm";
 import type { LlmMessage } from "@/lib/llm";
 import { MealPlan, UserPreferences } from "@/lib/interfaces";
 import { parseAndValidateMealActions } from "@/lib/llmActions";
 import { getRecommendations, RecommendedFood } from "@/lib/ml";
+import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -252,20 +251,13 @@ function buildSystemPrompt(
 
 class TimeoutError extends Error {}
 
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
-
 // ─── POST /api/llm ─────────────────────────────────────────────────────────────
 // Sends a user message to Gemini, saves both messages to history, streams reply.
 // Body: { message: string }
 
 export async function POST(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     }
@@ -427,7 +419,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
+    const userId = await getSessionUserId();
     if (!userId) {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     }
