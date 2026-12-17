@@ -1,16 +1,13 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
+import { requireUserId } from "@/lib/session";
 
 // POST /api/cookbook/upload
 // Expects multipart form data with a "file" field.
 // Returns { url } — the Vercel Blob CDN URL to store in the recipe document.
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const userId = await requireUserId();
+  if (userId instanceof NextResponse) return userId;
 
   let formData;
   try {
@@ -35,7 +32,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ext = file.name.split(".").pop() ?? "jpg";
-  const filename = `cookbook/${session.user.email}/${Date.now()}.${ext}`;
+  const filename = `cookbook/${userId}/${Date.now()}.${ext}`;
   const blob = await put(filename, file, { access: "public" });
 
   return NextResponse.json({ url: blob.url }, { status: 201 });

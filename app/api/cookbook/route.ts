@@ -1,19 +1,13 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import { validateNutrition } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { requireUserId } from "@/lib/session";
 
 // GET /api/cookbook?search=&tag=&favorites=true
 export async function GET(req: NextRequest) {
-  const userId = await getAuthenticatedUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const userId = await requireUserId();
+  if (userId instanceof NextResponse) return userId;
 
   const { searchParams } = new URL(req.url);
   const search = searchParams.get("search") ?? undefined;
@@ -27,8 +21,8 @@ export async function GET(req: NextRequest) {
 
 // POST /api/cookbook
 export async function POST(req: NextRequest) {
-  const userId = await getAuthenticatedUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const userId = await requireUserId();
+  if (userId instanceof NextResponse) return userId;
 
   const body = await readJsonObject(req);
   if (body instanceof NextResponse) return body;

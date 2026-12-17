@@ -1,14 +1,7 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { MealPlanData } from "@/lib/datalayer";
 import { isValidIsoDate, validateDayMeals } from "@/lib/validation";
-
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { requireUserId } from "@/lib/session";
+import { NextResponse } from "next/server";
 
 // ─── GET /api/meal-plan?week=YYYY-MM-DD ────────────────────────────────────────
 // Returns the meal plan for the given week start date.
@@ -16,11 +9,8 @@ async function getAuthenticatedUserId(): Promise<string | null> {
 
 export async function GET(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      console.warn("[GET /api/meal-plan] No session — returning 401");
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     const { searchParams } = new URL(request.url);
     const week = searchParams.get("week");
@@ -61,11 +51,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      console.warn("[POST /api/meal-plan] No session — returning 401");
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {
@@ -129,11 +116,8 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      console.warn("[PUT /api/meal-plan] No session — returning 401");
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {
@@ -195,10 +179,8 @@ export async function PUT(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {

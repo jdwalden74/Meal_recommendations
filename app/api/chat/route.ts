@@ -1,14 +1,7 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { ChatHistoryData } from "@/lib/datalayer";
 import { ChatRole } from "@/lib/interfaces";
-
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { requireUserId } from "@/lib/session";
+import { NextResponse } from "next/server";
 
 // ─── GET /api/chat?limit=50 ────────────────────────────────────────────────────
 // Returns the conversation history for the authenticated user.
@@ -16,10 +9,8 @@ async function getAuthenticatedUserId(): Promise<string | null> {
 
 export async function GET(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     const { searchParams } = new URL(request.url);
     const rawLimit = searchParams.get("limit");
@@ -50,10 +41,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {
@@ -111,10 +100,8 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     const chatData = new ChatHistoryData();
     const result = await chatData.clearHistory(userId);

@@ -1,14 +1,7 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { MealRatingData } from "@/lib/datalayer";
 import { NutritionalInfo } from "@/lib/interfaces";
-
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { requireUserId } from "@/lib/session";
+import { NextResponse } from "next/server";
 
 // ─── GET /api/ratings ──────────────────────────────────────────────────────────
 // Returns the authenticated user's 30 most recent ratings (newest first).
@@ -16,10 +9,8 @@ async function getAuthenticatedUserId(): Promise<string | null> {
 
 export async function GET() {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     const ratingsData = new MealRatingData();
     const ratings = await ratingsData.getRecentRatings(userId);
@@ -37,10 +28,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {

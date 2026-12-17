@@ -1,24 +1,15 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { UserPreferencesData } from "@/lib/datalayer";
 import { UserPreferences } from "@/lib/interfaces";
-
-// ─── Auth helper ───────────────────────────────────────────────────────────────
-
-async function getAuthenticatedUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.email ?? null;
-}
+import { requireUserId } from "@/lib/session";
+import { NextResponse } from "next/server";
 
 // ─── GET /api/preferences ──────────────────────────────────────────────────────
 // Returns the stored preferences for the authenticated user.
 
 export async function GET() {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     const prefsData = new UserPreferencesData();
     const preferences = await prefsData.getPreferences(userId);
@@ -40,10 +31,8 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      return Response.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const userId = await requireUserId();
+    if (userId instanceof NextResponse) return userId;
 
     let body;
     try {
