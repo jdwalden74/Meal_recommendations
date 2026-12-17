@@ -306,14 +306,15 @@
     },
     "S3": {
       "name": "DataLayer boilerplate",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-17-s3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-17T01:46:00-05:00",
       "kind": "code",
-      "notes": "PR #49 open, checks green, in review",
-      "pr": 49
+      "notes": "merged after round-1 approve; DataLayer<T> base with one getCollection; UserData + missing-client tests; ratchet 88/88/92/88",
+      "pr": 49,
+      "finished": "2026-12-17T01:53:00-05:00"
     }
   }
 }
