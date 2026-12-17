@@ -294,14 +294,15 @@
     },
     "S2": {
       "name": "Shared auth helper for API routes",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-17-s2",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-17T01:40:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes (401 body) fixed in 5fde11f; awaiting re-review",
-      "pr": 48
+      "notes": "merged after round-2 approve; getSessionUserId (id or null), each route keeps its own 401 body; ChatHistoryData tests; ratchet 87/87/92/84; 401 text unification left for James",
+      "pr": 48,
+      "finished": "2026-12-17T01:50:00-05:00"
     }
   }
 }
