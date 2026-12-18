@@ -342,13 +342,14 @@
     },
     "H2": {
       "name": "Cookbook + shopping-list input validation",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-18-h2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-18T01:43:00-05:00",
       "kind": "code",
-      "notes": "claimed"
+      "notes": "validators + route wiring done, PR #52, round 1 review",
+      "pr": 52
     }
   }
 }
