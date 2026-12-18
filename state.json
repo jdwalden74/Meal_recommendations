@@ -339,6 +339,16 @@
       "notes": "merged after round-1 approve; 6 questions for James; S6a shared day-status/week helpers ranked first; 5 behaviour oddities listed",
       "pr": 51,
       "finished": "2026-12-18T01:42:00-05:00"
+    },
+    "H2": {
+      "name": "Cookbook + shopping-list input validation",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-18-h2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-18T01:43:00-05:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
