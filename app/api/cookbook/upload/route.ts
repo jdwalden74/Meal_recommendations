@@ -2,6 +2,17 @@ import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 
+// The stored extension comes from the checked MIME type, never the client's file
+// name: Vercel Blob serves files with a content type inferred from the extension.
+const EXTENSION_BY_TYPE = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/heic", "heic"],
+  ["image/heif", "heif"],
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
 // POST /api/cookbook/upload
 // Expects multipart form data with a "file" field.
 // Returns { url } — the Vercel Blob CDN URL to store in the recipe document.
@@ -23,17 +34,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
-  if (!allowedTypes.includes(file.type)) {
+  const ext = EXTENSION_BY_TYPE.get(file.type);
+  if (!ext) {
     return NextResponse.json({ error: "File must be an image (jpeg, png, webp, heic)" }, { status: 400 });
   }
 
-  const maxBytes = 10 * 1024 * 1024; // 10 MB
-  if (file.size > maxBytes) {
+  if (file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json({ error: "File must be under 10 MB" }, { status: 400 });
   }
 
-  const ext = file.name.split(".").pop() ?? "jpg";
   const filename = `cookbook/${userId}/${Date.now()}.${ext}`;
   const blob = await put(filename, file, { access: "public" });
 
