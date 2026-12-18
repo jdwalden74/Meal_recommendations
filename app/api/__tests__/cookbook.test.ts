@@ -102,6 +102,9 @@ describe("cookbook: POST invalid body → 400", () => {
     ["servings as string", { ...valid, servings: "2" }, "servings must be a positive number"],
     ["missing macros", { ...valid, macros: undefined }, "macros must include calories, protein, carbs, and fat"],
     ["macros missing fat", { ...valid, macros: { ...macros, fat: undefined } }, "macros must include calories, protein, carbs, and fat"],
+    ["negative ingredient amount", { ...valid, ingredients: [{ name: "beans", amount: -1, unit: "can" }] }, "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["title over 200 characters", { ...valid, title: "x".repeat(201) }, "title must be at most 200 characters"],
+    ["tags not an array", { ...valid, tags: "dinner" }, "tags must be an array"],
   ];
 
   for (const [label, body, message] of bodies) {
@@ -122,6 +125,13 @@ describe("cookbook: PUT invalid body → 400", () => {
     );
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("No valid fields to update");
+    expectNoDataAccess();
+  });
+
+  it("an invalid known field", async () => {
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { servings: 0 })), idParams());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("servings must be a positive number");
     expectNoDataAccess();
   });
 });

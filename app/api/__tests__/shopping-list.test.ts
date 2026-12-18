@@ -68,6 +68,12 @@ describe("shopping-list: invalid body → 400", () => {
       () => updateList(asNext(jsonRequest(ID_URL, "PUT", { items: "beans", userId: "x" })), idParams()),
       "No valid fields to update",
     ],
+    [
+      "POST item without checked",
+      () => createList(asNext(jsonRequest(URL, "POST", { name: "Week", items: [{ name: "beans", amount: 1, unit: "can" }] }))),
+      "each of items must be { name, amount ≥ 0, unit, checked }",
+    ],
+    ["PUT blank name", () => updateList(asNext(jsonRequest(ID_URL, "PUT", { name: "  " })), idParams()), "name is required"],
   ];
 
   for (const [label, call, message] of cases) {

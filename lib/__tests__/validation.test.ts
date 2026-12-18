@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   isValidIsoDate,
+  MAX_LABEL_LENGTH,
+  MAX_LIST_ITEMS,
+  MAX_NAME_LENGTH,
+  MAX_TEXT_LENGTH,
+  MAX_URL_LENGTH,
   validateDayMeals,
   validateMeal,
+  validateNewRecipe,
   validateNutrition,
+  validateRecipeUpdate,
+  validateShoppingList,
+  validateShoppingListUpdate,
 } from "@/lib/validation";
 
 const nutrition = () => ({ calories: 500, protein: 30, carbs: 50, fat: 15 });
@@ -194,5 +203,113 @@ describe("validateDayMeals", () => {
 
   it("rejects the day if any meal is invalid", () => {
     expect(validateDayMeals(day({ meals: [meal(), meal({ type: "brunch" })] }))).toBe(false);
+  });
+});
+
+const ingredient = (overrides: Record<string, unknown> = {}) => ({ name: "beans", amount: 1, unit: "can", ...overrides });
+const listItem = (overrides: Record<string, unknown> = {}) => ({ ...ingredient(), checked: false, ...overrides });
+const tooLong = (length: number) => "x".repeat(length + 1);
+const tooMany = (item: unknown) => Array(MAX_LIST_ITEMS + 1).fill(item);
+
+const recipe = (overrides: Record<string, unknown> = {}) => ({
+  title: "Chili",
+  ingredients: [ingredient()],
+  steps: ["Simmer"],
+  servings: 2,
+  macros: nutrition(),
+  ...overrides,
+});
+
+describe("validateNewRecipe", () => {
+  it("accepts a minimal recipe and one with every optional field", () => {
+    expect(validateNewRecipe(recipe())).toBeNull();
+    expect(
+      validateNewRecipe(recipe({ tags: ["dinner"], notes: "Spicy", photoUrl: "https://x/y.jpg", isFavorite: true }))
+    ).toBeNull();
+  });
+
+  it("accepts what the recipe form sends for a new, untouched recipe", () => {
+    const blankForm = recipe({ title: "Soup", ingredients: [ingredient({ name: "", unit: "" })], steps: [""] });
+    expect(validateNewRecipe(blankForm)).toBeNull();
+  });
+
+  it("accepts values exactly at each limit", () => {
+    const atLimits = recipe({
+      title: "x".repeat(MAX_NAME_LENGTH),
+      ingredients: Array(MAX_LIST_ITEMS).fill(ingredient({ amount: 0 })),
+      steps: ["x".repeat(MAX_TEXT_LENGTH)],
+      tags: ["x".repeat(MAX_LABEL_LENGTH)],
+      notes: "x".repeat(MAX_TEXT_LENGTH),
+      photoUrl: "x".repeat(MAX_URL_LENGTH),
+    });
+    expect(validateNewRecipe(atLimits)).toBeNull();
+  });
+
+  const invalid: [string, Record<string, unknown>, string][] = [
+    ["missing title", recipe({ title: undefined }), "title is required"],
+    ["title too long", recipe({ title: tooLong(MAX_NAME_LENGTH) }), `title must be at most ${MAX_NAME_LENGTH} characters`],
+    ["missing ingredients", recipe({ ingredients: undefined }), "ingredients must be an array"],
+    ["too many ingredients", recipe({ ingredients: tooMany(ingredient()) }), `ingredients must have at most ${MAX_LIST_ITEMS} items`],
+    ["ingredient not an object", recipe({ ingredients: ["beans"] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["ingredient negative amount", recipe({ ingredients: [ingredient({ amount: -1 })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["ingredient amount as string", recipe({ ingredients: [ingredient({ amount: "1" })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["ingredient name too long", recipe({ ingredients: [ingredient({ name: tooLong(MAX_NAME_LENGTH) })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["ingredient unit too long", recipe({ ingredients: [ingredient({ unit: tooLong(MAX_LABEL_LENGTH) })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
+    ["too many steps", recipe({ steps: tooMany("Stir") }), `steps must have at most ${MAX_LIST_ITEMS} items`],
+    ["step too long", recipe({ steps: [tooLong(MAX_TEXT_LENGTH)] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
+    ["step not text", recipe({ steps: [1] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
+    ["servings 0", recipe({ servings: 0 }), "servings must be a positive number"],
+    ["missing macros", recipe({ macros: undefined }), "macros must include calories, protein, carbs, and fat"],
+    ["tags not an array", recipe({ tags: "dinner" }), "tags must be an array"],
+    ["tag too long", recipe({ tags: [tooLong(MAX_LABEL_LENGTH)] }), `each of tags must be text of at most ${MAX_LABEL_LENGTH} characters`],
+    ["notes too long", recipe({ notes: tooLong(MAX_TEXT_LENGTH) }), `notes must be text of at most ${MAX_TEXT_LENGTH} characters`],
+    ["photoUrl not text", recipe({ photoUrl: 7 }), `photoUrl must be text of at most ${MAX_URL_LENGTH} characters`],
+    ["isFavorite not boolean", recipe({ isFavorite: "yes" }), "isFavorite must be true or false"],
+  ];
+
+  for (const [label, body, message] of invalid) {
+    it(`rejects ${label}`, () => {
+      expect(validateNewRecipe(body)).toBe(message);
+    });
+  }
+});
+
+describe("validateRecipeUpdate", () => {
+  it("checks only the fields present", () => {
+    expect(validateRecipeUpdate({ isFavorite: true })).toBeNull();
+    expect(validateRecipeUpdate({ lastCooked: "2026-12-18" })).toBeNull();
+  });
+
+  it("rejects an invalid field that is present", () => {
+    expect(validateRecipeUpdate({ title: "  " })).toBe("title is required");
+    expect(validateRecipeUpdate({ servings: -2 })).toBe("servings must be a positive number");
+  });
+});
+
+describe("validateShoppingList", () => {
+  it("accepts a list with or without items", () => {
+    expect(validateShoppingList({ name: "Week" })).toBeNull();
+    expect(validateShoppingList({ name: "Week", items: [listItem(), listItem({ recipeId: "r1" })] })).toBeNull();
+  });
+
+  const invalid: [string, Record<string, unknown>, string][] = [
+    ["missing name", { items: [] }, "name is required"],
+    ["name too long", { name: tooLong(MAX_NAME_LENGTH) }, `name must be at most ${MAX_NAME_LENGTH} characters`],
+    ["too many items", { name: "Week", items: tooMany(listItem()) }, `items must have at most ${MAX_LIST_ITEMS} items`],
+    ["item missing checked", { name: "Week", items: [ingredient()] }, "each of items must be { name, amount ≥ 0, unit, checked }"],
+    ["item numeric recipeId", { name: "Week", items: [listItem({ recipeId: 1 })] }, "each of items must be { name, amount ≥ 0, unit, checked }"],
+  ];
+
+  for (const [label, body, message] of invalid) {
+    it(`rejects ${label}`, () => {
+      expect(validateShoppingList(body)).toBe(message);
+    });
+  }
+});
+
+describe("validateShoppingListUpdate", () => {
+  it("checks only the fields present", () => {
+    expect(validateShoppingListUpdate({ items: [listItem({ checked: true })] })).toBeNull();
+    expect(validateShoppingListUpdate({ name: "" })).toBe("name is required");
   });
 });

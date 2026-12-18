@@ -1,5 +1,6 @@
 import { RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
+import { validateRecipeUpdate } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 
@@ -34,6 +35,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
   }
+  const error = validateRecipeUpdate(updates);
+  if (error) return NextResponse.json({ error }, { status: 400 });
 
   const data = new RecipeData();
   const updated = await data.updateRecipe(userId, id, updates);
