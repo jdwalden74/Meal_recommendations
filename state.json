@@ -327,6 +327,16 @@
       "notes": "merged after round-1 approve; prompt code moved verbatim to lib/llmPrompt.ts; 2 snapshots recorded from original code; route 438 -> 199 lines",
       "pr": 50,
       "finished": "2026-12-17T01:55:00-05:00"
+    },
+    "S5": {
+      "name": "Simplification audit of the large UI files",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-18-s5",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-18T01:40:00-05:00",
+      "kind": "research",
+      "notes": "claimed"
     }
   }
 }
