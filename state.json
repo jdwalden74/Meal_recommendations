@@ -342,14 +342,15 @@
     },
     "H2": {
       "name": "Cookbook + shopping-list input validation",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-18-h2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-18T01:43:00-05:00",
       "kind": "code",
-      "notes": "validators + route wiring done, PR #52, round 1 review",
-      "pr": 52
+      "notes": "merged after round-1 approve; 4 validators in lib/validation.ts, caps 200/5000/50, list limit 200; lastCooked left to F3; H3 appears already done on main",
+      "pr": 52,
+      "finished": "2026-12-18T01:56:00-05:00"
     }
   }
 }
