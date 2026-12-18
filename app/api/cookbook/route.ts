@@ -1,8 +1,12 @@
 import { RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
-import { validateNutrition } from "@/lib/validation";
+import type { Recipe } from "@/lib/interfaces";
+import { validateNewRecipe } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
+
+type NewRecipeBody = Pick<Recipe, "title" | "ingredients" | "steps" | "servings" | "macros"> &
+  Partial<Pick<Recipe, "tags" | "notes" | "photoUrl" | "isFavorite">>;
 
 // GET /api/cookbook?search=&tag=&favorites=true
 export async function GET(req: NextRequest) {
@@ -26,23 +30,9 @@ export async function POST(req: NextRequest) {
 
   const body = await readJsonObject(req);
   if (body instanceof NextResponse) return body;
-  const { title, ingredients, steps, servings, macros, tags, notes, photoUrl, isFavorite } = body;
-
-  if (!title || typeof title !== "string" || title.trim() === "") {
-    return NextResponse.json({ error: "title is required" }, { status: 400 });
-  }
-  if (!Array.isArray(ingredients)) {
-    return NextResponse.json({ error: "ingredients must be an array" }, { status: 400 });
-  }
-  if (!Array.isArray(steps)) {
-    return NextResponse.json({ error: "steps must be an array" }, { status: 400 });
-  }
-  if (typeof servings !== "number" || servings < 1) {
-    return NextResponse.json({ error: "servings must be a positive number" }, { status: 400 });
-  }
-  if (!validateNutrition(macros)) {
-    return NextResponse.json({ error: "macros must include calories, protein, carbs, and fat" }, { status: 400 });
-  }
+  const error = validateNewRecipe(body);
+  if (error) return NextResponse.json({ error }, { status: 400 });
+  const { title, ingredients, steps, servings, macros, tags, notes, photoUrl, isFavorite } = body as NewRecipeBody;
 
   const data = new RecipeData();
   const result = await data.createRecipe({
@@ -52,10 +42,10 @@ export async function POST(req: NextRequest) {
     steps,
     servings,
     macros,
-    tags: Array.isArray(tags) ? tags : [],
-    notes: typeof notes === "string" ? notes : undefined,
-    photoUrl: typeof photoUrl === "string" ? photoUrl : undefined,
-    isFavorite: isFavorite === true,
+    tags: tags ?? [],
+    notes,
+    photoUrl,
+    isFavorite: isFavorite ?? false,
   });
 
   return NextResponse.json({ insertedId: result.insertedId }, { status: 201 });

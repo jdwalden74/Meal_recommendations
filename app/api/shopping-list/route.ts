@@ -1,5 +1,6 @@
 import { ShoppingListData, RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
+import { validateShoppingList } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 
@@ -24,11 +25,9 @@ export async function POST(req: NextRequest) {
   if (body instanceof NextResponse) return body;
   const { name, recipeId, items } = body;
 
-  if (!name || typeof name !== "string" || name.trim() === "") {
-    return NextResponse.json({ error: "name is required" }, { status: 400 });
-  }
-
   let listItems = Array.isArray(items) ? items : [];
+  const error = validateShoppingList({ name, items: listItems });
+  if (error) return NextResponse.json({ error }, { status: 400 });
 
   if (recipeId && typeof recipeId === "string") {
     const recipeData = new RecipeData();
@@ -45,6 +44,6 @@ export async function POST(req: NextRequest) {
   }
 
   const data = new ShoppingListData();
-  const result = await data.createList({ userId, name: name.trim(), items: listItems });
+  const result = await data.createList({ userId, name: (name as string).trim(), items: listItems });
   return NextResponse.json({ insertedId: result.insertedId }, { status: 201 });
 }
