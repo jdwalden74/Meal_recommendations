@@ -330,13 +330,14 @@
     },
     "S5": {
       "name": "Simplification audit of the large UI files",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-18-s5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-18T01:40:00-05:00",
       "kind": "research",
-      "notes": "claimed"
+      "notes": "doc written, PR #51 open, round 1 review",
+      "pr": 51
     }
   }
 }
