@@ -350,7 +350,17 @@
       "kind": "code",
       "notes": "merged after round-1 approve; 4 validators in lib/validation.ts, caps 200/5000/50, list limit 200; lastCooked left to F3; H3 appears already done on main",
       "pr": 52,
-      "finished": "2026-12-18T01:56:00-05:00"
+      "finished": "2026-12-18T01:45:00-05:00"
+    },
+    "H3": {
+      "name": "Upload route limits",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-18-h3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-18T01:47:00-05:00",
+      "kind": "code",
+      "notes": "claimed; type/size already enforced on main; fixing extension taken from client filename"
     }
   }
 }
