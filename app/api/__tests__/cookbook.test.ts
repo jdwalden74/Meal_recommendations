@@ -166,6 +166,17 @@ describe("cookbook: upload invalid file → 400", () => {
       () => uploadRequest(new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "a.jpg", { type: "image/jpeg" })),
       "File must be under 10 MB",
     ],
+    [
+      "SVG (can carry script)",
+      () => uploadRequest(new File(["<svg/>"], "a.svg", { type: "image/svg+xml" })),
+      "File must be an image (jpeg, png, webp, heic)",
+    ],
+    ["empty type", () => uploadRequest(new File(["x"], "a.jpg", { type: "" })), "File must be an image (jpeg, png, webp, heic)"],
+    [
+      "type naming an object property",
+      () => uploadRequest(new File(["x"], "a.jpg", { type: "constructor" })),
+      "File must be an image (jpeg, png, webp, heic)",
+    ],
     ["JSON instead of form data", () => asNext(jsonRequest(UPLOAD_URL, "POST", {})), "Body must be multipart form data"],
   ];
 
@@ -175,6 +186,28 @@ describe("cookbook: upload invalid file → 400", () => {
       expect(res.status).toBe(400);
       expect((await res.json()).error).toBe(message);
       expectNoUpload();
+    });
+  }
+});
+
+describe("cookbook: upload names the stored file from its type", () => {
+  const cases: [string, File, string][] = [
+    ["HTML name sent as JPEG", new File(["x"], "evil.html", { type: "image/jpeg" }), "jpg"],
+    ["no extension, PNG", new File(["x"], "photo", { type: "image/png" }), "png"],
+    ["upper-case JPEG name", new File(["x"], "IMG.JPEG", { type: "image/jpeg" }), "jpg"],
+    ["HEIF", new File(["x"], "a.heif", { type: "image/heif" }), "heif"],
+    ["exactly 10 MB", new File([new Uint8Array(MAX_UPLOAD_BYTES)], "a.webp", { type: "image/webp" }), "webp"],
+  ];
+
+  for (const [label, file, ext] of cases) {
+    it(label, async () => {
+      const res = await uploadPhoto(uploadRequest(file));
+      expect(res.status).toBe(201);
+      expect(put).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^cookbook/user@example\\.com/\\d+\\.${ext}$`)),
+        expect.any(File),
+        { access: "public" }
+      );
     });
   }
 });
