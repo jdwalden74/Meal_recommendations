@@ -330,14 +330,15 @@
     },
     "S5": {
       "name": "Simplification audit of the large UI files",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-18-s5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-18T01:40:00-05:00",
       "kind": "research",
-      "notes": "doc written, PR #51 open, round 1 review",
-      "pr": 51
+      "notes": "merged after round-1 approve; 6 questions for James; S6a shared day-status/week helpers ranked first; 5 behaviour oddities listed",
+      "pr": 51,
+      "finished": "2026-12-18T01:42:00-05:00"
     }
   }
 }
