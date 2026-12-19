@@ -375,6 +375,16 @@
       "notes": "merged after round-1 approve; real calendar dates, finite >=0 macros (also recipe macros), unknown meal-plan fields dropped on save, unknown LLM action fields rejected",
       "pr": 54,
       "finished": "2026-12-19T01:46:00-05:00"
+    },
+    "F1": {
+      "name": "Replace next-pwa with Serwist (Turbopack)",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-19-f1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-19T01:47:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
