@@ -390,13 +390,14 @@
     },
     "F2": {
       "name": "Real PWA icons",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-19-f2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-19T01:55:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR opened, checks green, review round 1",
+      "pr": 56
     }
   }
 }
