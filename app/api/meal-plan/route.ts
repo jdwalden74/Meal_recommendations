@@ -1,5 +1,5 @@
 import { MealPlanData } from "@/lib/datalayer";
-import { isValidIsoDate, validateDayMeals } from "@/lib/validation";
+import { isValidIsoDate, validateDayMeals, withKnownFields } from "@/lib/validation";
 import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/meal-plan?week=YYYY-MM-DD ────────────────────────────────────────
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await mealPlanData.createMealPlan({ userId, weekStartDate, days });
+    const result = await mealPlanData.createMealPlan({ userId, weekStartDate, days: days.map(withKnownFields) });
     return Response.json({ insertedId: result.insertedId }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/meal-plan]", err);
@@ -164,7 +164,7 @@ export async function PUT(request: Request) {
 
     // ── Update ──────────────────────────────────────────────────────────────
     const mealPlanData = new MealPlanData();
-    const updated = await mealPlanData.updateMealPlanDays(userId, weekStartDate, days);
+    const updated = await mealPlanData.updateMealPlanDays(userId, weekStartDate, days.map(withKnownFields));
 
     if (!updated) {
       return Response.json(
@@ -212,7 +212,7 @@ export async function PATCH(request: Request) {
     }
 
     const mealPlanData = new MealPlanData();
-    const result = await mealPlanData.upsertDay(userId, weekStartDate, day);
+    const result = await mealPlanData.upsertDay(userId, weekStartDate, withKnownFields(day));
     return Response.json(result, { status: 200 });
   } catch (err) {
     console.error("[PATCH /api/meal-plan]", err);

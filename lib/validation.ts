@@ -1,24 +1,34 @@
 import { DayMeals, Meal, MealStatus, MealType, NutritionalInfo } from "@/lib/interfaces";
 
 // ─── Meal-plan validators ──────────────────────────────────────────────────────
-// Moved unchanged from app/api/meal-plan/route.ts.
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const VALID_MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
+export const VALID_MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 const VALID_STATUSES: MealStatus[] = ["planned", "in-progress", "none"];
+const REQUIRED_MACROS = ["calories", "protein", "carbs", "fat"] as const;
+const OPTIONAL_MACROS = ["fiber", "sodium"] as const;
+const MEAL_FIELDS: (keyof Meal)[] = [
+  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating",
+];
 
+/** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-45 are rejected). */
 export function isValidIsoDate(value: unknown): value is string {
-  return typeof value === "string" && ISO_DATE_REGEX.test(value);
+  if (typeof value !== "string" || !ISO_DATE_REGEX.test(value)) return false;
+  const time = Date.parse(value);
+  // Date.parse rolls impossible days over (02-30 → 03-02), so compare the round trip.
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+function isAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 export function validateNutrition(n: unknown): n is NutritionalInfo {
   if (typeof n !== "object" || n === null) return false;
   const obj = n as Record<string, unknown>;
   return (
-    typeof obj.calories === "number" &&
-    typeof obj.protein === "number" &&
-    typeof obj.carbs === "number" &&
-    typeof obj.fat === "number"
+    REQUIRED_MACROS.every((macro) => isAmount(obj[macro])) &&
+    OPTIONAL_MACROS.every((macro) => obj[macro] === undefined || isAmount(obj[macro]))
   );
 }
 
@@ -46,6 +56,26 @@ export function validateDayMeals(d: unknown): d is DayMeals {
   );
 }
 
+function pickPresent<T extends object>(obj: T, keys: readonly (keyof T)[]): Partial<T> {
+  return Object.fromEntries(keys.filter((key) => key in obj).map((key) => [key, obj[key]])) as Partial<T>;
+}
+
+/**
+ * Copies a validated day, keeping only the fields in DayMeals, Meal and NutritionalInfo.
+ * Unknown fields are dropped rather than rejected so that weeks already saved with
+ * extra fields can still be loaded, edited and saved again.
+ */
+export function withKnownFields(day: DayMeals): DayMeals {
+  return {
+    date: day.date,
+    status: day.status,
+    meals: day.meals.map((meal) => ({
+      ...(pickPresent(meal, MEAL_FIELDS) as Meal),
+      nutrition: pickPresent(meal.nutrition, [...REQUIRED_MACROS, ...OPTIONAL_MACROS]) as NutritionalInfo,
+    })),
+  };
+}
+
 // ─── Cookbook + shopping-list validators ───────────────────────────────────────
 // Each returns the first error message, or null when the body is valid.
 
@@ -66,9 +96,7 @@ function isIngredient(value: unknown): boolean {
   const { name, amount, unit } = value as Record<string, unknown>;
   return (
     isText(name, MAX_NAME_LENGTH) &&
-    typeof amount === "number" &&
-    Number.isFinite(amount) &&
-    amount >= 0 &&
+    isAmount(amount) &&
     isText(unit, MAX_LABEL_LENGTH)
   );
 }
@@ -104,7 +132,7 @@ const RECIPE_RULES: Record<string, FieldRule> = {
   steps: listRule("steps", (step) => isText(step, MAX_TEXT_LENGTH), `text of at most ${MAX_TEXT_LENGTH} characters`),
   servings: (value) => (typeof value === "number" && value >= 1 ? null : "servings must be a positive number"),
   macros: (value) =>
-    validateNutrition(value) ? null : "macros must include calories, protein, carbs, and fat",
+    validateNutrition(value) ? null : "macros must include calories, protein, carbs, and fat, each a number ≥ 0",
   tags: listRule("tags", (tag) => isText(tag, MAX_LABEL_LENGTH), `text of at most ${MAX_LABEL_LENGTH} characters`),
   notes: textRule("notes", MAX_TEXT_LENGTH),
   photoUrl: textRule("photoUrl", MAX_URL_LENGTH),

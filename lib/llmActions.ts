@@ -1,37 +1,28 @@
 import type { LlmAction, MealType } from "@/lib/interfaces";
+import { isValidIsoDate, VALID_MEAL_TYPES, validateMeal } from "@/lib/validation";
 
 // ─── Meal-action validator ─────────────────────────────────────────────────────
-// Moved unchanged from app/api/llm/route.ts.
 
-const MEAL_TYPES = new Set<MealType>(["breakfast", "lunch", "dinner", "snack"]);
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SET_MEAL_FIELDS = new Set(["action", "date", "meal"]);
+const CLEAR_MEAL_FIELDS = new Set(["action", "date", "mealType"]);
 
+function hasOnlyFields(obj: object, allowed: Set<string>): boolean {
+  return Object.keys(obj).every((key) => allowed.has(key));
+}
+
+/** Rejects actions with fields outside the LlmAction contract (e.g. an injected userId). */
 export function isValidLlmAction(value: unknown): value is LlmAction {
   if (!value || typeof value !== "object") return false;
   const obj = value as Record<string, unknown>;
 
-  if (!ISO_DATE_RE.test(obj.date as string)) return false;
+  if (!isValidIsoDate(obj.date)) return false;
 
   if (obj.action === "clear_meal") {
-    return MEAL_TYPES.has(obj.mealType as MealType);
+    return hasOnlyFields(obj, CLEAR_MEAL_FIELDS) && VALID_MEAL_TYPES.includes(obj.mealType as MealType);
   }
 
   if (obj.action === "set_meal") {
-    const meal = obj.meal as Record<string, unknown> | undefined;
-    if (!meal || typeof meal !== "object") return false;
-    return (
-      typeof meal.id === "string" &&
-      typeof meal.name === "string" && meal.name.trim() !== "" &&
-      MEAL_TYPES.has(meal.type as MealType) &&
-      typeof meal.time === "string" &&
-      typeof meal.image === "string" &&
-      meal.nutrition !== null &&
-      typeof meal.nutrition === "object" &&
-      typeof (meal.nutrition as Record<string, unknown>).calories === "number" &&
-      typeof (meal.nutrition as Record<string, unknown>).protein === "number" &&
-      typeof (meal.nutrition as Record<string, unknown>).carbs === "number" &&
-      typeof (meal.nutrition as Record<string, unknown>).fat === "number"
-    );
+    return hasOnlyFields(obj, SET_MEAL_FIELDS) && validateMeal(obj.meal) && obj.meal.name.trim() !== "";
   }
 
   return false;
