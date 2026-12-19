@@ -366,14 +366,15 @@
     },
     "H4": {
       "name": "Tighten meal and chat validation",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-19-h4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-19T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR #54 opened, checks green, in review round 1",
-      "pr": 54
+      "notes": "merged after round-1 approve; real calendar dates, finite >=0 macros (also recipe macros), unknown meal-plan fields dropped on save, unknown LLM action fields rejected",
+      "pr": 54,
+      "finished": "2026-12-19T01:46:00-05:00"
     }
   }
 }
