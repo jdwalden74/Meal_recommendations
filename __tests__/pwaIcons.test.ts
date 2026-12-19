@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const publicPath = (src: string) => new URL(`../public${src}`, import.meta.url);
-const manifest = JSON.parse(readFileSync(publicPath("/manifest.json"), "utf8"));
+type ManifestIcon = { src: string; sizes: string; purpose: string };
+const manifest: { icons: ManifestIcon[] } = JSON.parse(readFileSync(publicPath("/manifest.json"), "utf8"));
 
 /** Width and height from a PNG's IHDR chunk, which always starts at byte 16. */
 function pngSize(src: string): string {
@@ -11,11 +12,11 @@ function pngSize(src: string): string {
 }
 
 describe("PWA icons", () => {
-  it.each(manifest.icons.map((icon: { src: string }) => [icon.src, icon]))(
-    "manifest icon %s exists in public/ at its declared size",
-    (src, icon) => {
+  it.each(manifest.icons.map((icon) => [icon.src, icon.sizes]))(
+    "manifest icon %s exists in public/ at %s",
+    (src, sizes) => {
       expect(existsSync(publicPath(src))).toBe(true);
-      expect(pngSize(src)).toBe(icon.sizes);
+      expect(pngSize(src)).toBe(sizes);
     }
   );
 

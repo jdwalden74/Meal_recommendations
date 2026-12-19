@@ -4,7 +4,6 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { ThemeProvider } from "next-themes";
 import { Navbar } from "@/components/NavBar";
-import { html } from "motion/react-client";
 
 
 
