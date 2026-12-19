@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   title: "NutriPlan",
   description: "AI-powered personalized meal planning",
   manifest: "/manifest.json",
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export default function RootLayout({
