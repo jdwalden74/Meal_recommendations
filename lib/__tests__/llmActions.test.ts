@@ -49,13 +49,9 @@ describe("isValidLlmAction", () => {
     },
   );
 
-  it("only checks the date shape, not calendar validity (current behavior)", () => {
-    expect(isValidLlmAction({ ...clearMeal, date: "2026-13-45" })).toBe(true);
-  });
-
-  it("coerces a non-string date before the regex test (current behavior)", () => {
-    // RegExp.test stringifies its argument, so a one-element array passes.
-    expect(isValidLlmAction({ ...clearMeal, date: ["2026-12-10"] })).toBe(true);
+  it.each([["2026-13-45"], ["2026-02-30"], [["2026-12-10"]]])("rejects impossible or non-string date %p", (date) => {
+    expect(isValidLlmAction({ ...setMeal, date })).toBe(false);
+    expect(isValidLlmAction({ ...clearMeal, date })).toBe(false);
   });
 
   it("rejects clear_meal with a missing or unknown mealType", () => {
@@ -105,17 +101,27 @@ describe("isValidLlmAction", () => {
     },
   );
 
-  it("accepts negative and NaN macros (current behavior, only typeof is checked)", () => {
-    const nutrition = { calories: -1, protein: NaN, carbs: 0, fat: 0 };
-    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, nutrition } })).toBe(true);
+  it.each([
+    ["negative", -1],
+    ["NaN", NaN],
+    ["Infinity", Infinity],
+  ])("rejects a %s macro", (_label, value) => {
+    const nutrition = { ...validMeal.nutrition, protein: value };
+    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, nutrition } })).toBe(false);
   });
 
-  it("accepts actions with injected extra fields (they are not stripped or rejected)", () => {
-    expect(isValidLlmAction({ ...setMeal, userId: "someone-else", $set: { admin: true } })).toBe(true);
-    expect(
-      isValidLlmAction({ ...setMeal, meal: { ...validMeal, rating: 5, extra: "x" } }),
-    ).toBe(true);
-    expect(isValidLlmAction({ ...clearMeal, meal: "ignored" })).toBe(true);
+  it.each([
+    ["set_meal with userId", { ...setMeal, userId: "someone-else" }],
+    ["set_meal with $set", { ...setMeal, $set: { admin: true } }],
+    ["set_meal with mealType", { ...setMeal, mealType: "dinner" }],
+    ["clear_meal with meal", { ...clearMeal, meal: validMeal }],
+  ])("rejects %s (fields outside the action contract)", (_label, action) => {
+    expect(isValidLlmAction(action)).toBe(false);
+  });
+
+  it("accepts optional and unknown meal fields (the meal-plan route drops unknown ones on save)", () => {
+    const meal = { ...validMeal, description: "warm", ingredients: ["oats"], rating: 5, extra: "x" };
+    expect(isValidLlmAction({ ...setMeal, meal })).toBe(true);
   });
 });
 
@@ -174,8 +180,10 @@ describe("parseAndValidateMealActions", () => {
     expect(warn.mock.calls[0][0]).toContain("failed LlmAction validation");
   });
 
-  it("counts blocks with injected extra fields as valid", () => {
-    expect(parseAndValidateMealActions(block({ ...setMeal, userId: "other" }))).toBe(1);
+  it("skips blocks with injected extra fields and warns", () => {
+    expect(parseAndValidateMealActions(block({ ...setMeal, userId: "other" }))).toBe(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("failed LlmAction validation");
   });
 
   it("ignores an unclosed block", () => {

@@ -83,8 +83,11 @@ const invalidWeekBodies: [string, unknown][] = [
   ["empty days", { weekStartDate: "2026-12-07", days: [] }],
   ["day with bad status", { weekStartDate: "2026-12-07", days: [{ ...validDay, status: "done" }] }],
   ["day with bad date", { weekStartDate: "2026-12-07", days: [{ ...validDay, date: "tomorrow" }] }],
+  ["day with impossible date", { weekStartDate: "2026-12-07", days: [{ ...validDay, date: "2026-02-30" }] }],
+  ["impossible weekStartDate", { weekStartDate: "2026-13-45", days: [validDay] }],
   ["meal with wrong-typed calories", week({ ...validMeal, nutrition: { ...validMeal.nutrition, calories: "300" } })],
   ["meal with unknown type", week({ ...validMeal, type: "brunch" })],
+  ["meal with negative calories", week({ ...validMeal, nutrition: { ...validMeal.nutrition, calories: -300 } })],
 ];
 
 for (const [method, handler] of [
@@ -138,6 +141,29 @@ describe("meal-plan: valid bodies reach the data layer", () => {
   it("PATCH upserts one day for the signed-in user", async () => {
     const res = await PATCH(jsonRequest(URL, "PATCH", { weekStartDate: "2026-12-07", day: validDay }));
     expect(res.status).toBe(200);
+    expect(data.meals.upsertDay).toHaveBeenCalledWith("user@example.com", "2026-12-07", validDay);
+  });
+});
+
+describe("meal-plan: unknown fields are dropped before saving", () => {
+  const dayWithExtras = {
+    ...validDay,
+    userId: "someone-else",
+    meals: [{ ...validMeal, $set: { admin: true }, nutrition: { ...validMeal.nutrition, sugar: 9 } }],
+  };
+
+  it("POST", async () => {
+    await POST(jsonRequest(URL, "POST", { weekStartDate: "2026-12-07", days: [dayWithExtras] }));
+    expect(data.meals.createMealPlan).toHaveBeenCalledWith(expect.objectContaining({ days: [validDay] }));
+  });
+
+  it("PUT", async () => {
+    await PUT(jsonRequest(URL, "PUT", { weekStartDate: "2026-12-07", days: [dayWithExtras] }));
+    expect(data.meals.updateMealPlanDays).toHaveBeenCalledWith("user@example.com", "2026-12-07", [validDay]);
+  });
+
+  it("PATCH", async () => {
+    await PATCH(jsonRequest(URL, "PATCH", { weekStartDate: "2026-12-07", day: dayWithExtras }));
     expect(data.meals.upsertDay).toHaveBeenCalledWith("user@example.com", "2026-12-07", validDay);
   });
 });

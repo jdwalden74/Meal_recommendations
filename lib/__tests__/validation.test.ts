@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DayMeals } from "@/lib/interfaces";
 import {
   isValidIsoDate,
   MAX_LABEL_LENGTH,
@@ -13,6 +14,7 @@ import {
   validateRecipeUpdate,
   validateShoppingList,
   validateShoppingListUpdate,
+  withKnownFields,
 } from "@/lib/validation";
 
 const nutrition = () => ({ calories: 500, protein: 30, carbs: 50, fat: 15 });
@@ -56,9 +58,15 @@ describe("isValidIsoDate", () => {
     expect(isValidIsoDate(value)).toBe(false);
   });
 
-  it("checks format only, not calendar validity (current behavior)", () => {
-    expect(isValidIsoDate("2026-13-45")).toBe(true);
-    expect(isValidIsoDate("2026-02-30")).toBe(true);
+  it.each(["2026-13-45", "2026-00-10", "2026-12-00", "2026-02-30", "2026-02-29", "2026-04-31"])(
+    "rejects impossible calendar date %s",
+    (value) => {
+      expect(isValidIsoDate(value)).toBe(false);
+    }
+  );
+
+  it("accepts a leap day in a leap year", () => {
+    expect(isValidIsoDate("2024-02-29")).toBe(true);
   });
 });
 
@@ -98,16 +106,20 @@ describe("validateNutrition", () => {
     expect(validateNutrition({ ...nutrition(), [field]: null })).toBe(false);
   });
 
-  // Documents current behavior: only the type is checked, not the range.
-  // The item says "No behavior change", so these are pinned rather than fixed.
-  it("accepts negative macros (current behavior)", () => {
-    expect(validateNutrition({ ...nutrition(), calories: -100 })).toBe(true);
-    expect(validateNutrition({ ...nutrition(), fat: -1 })).toBe(true);
+  it.each([
+    ["negative", -1],
+    ["NaN", NaN],
+    ["Infinity", Infinity],
+  ])("rejects a %s macro", (_label, value) => {
+    for (const field of ["calories", "protein", "carbs", "fat", "fiber", "sodium"]) {
+      expect(validateNutrition({ ...nutrition(), [field]: value })).toBe(false);
+    }
   });
 
-  it("accepts NaN and Infinity macros (current behavior)", () => {
-    expect(validateNutrition({ ...nutrition(), protein: NaN })).toBe(true);
-    expect(validateNutrition({ ...nutrition(), carbs: Infinity })).toBe(true);
+  it("accepts optional fiber and sodium, and rejects them when not a number", () => {
+    expect(validateNutrition({ ...nutrition(), fiber: 4, sodium: 0 })).toBe(true);
+    expect(validateNutrition({ ...nutrition(), fiber: "4" })).toBe(false);
+    expect(validateNutrition({ ...nutrition(), sodium: null })).toBe(false);
   });
 });
 
@@ -184,6 +196,8 @@ describe("validateDayMeals", () => {
 
   it("rejects a bad date", () => {
     expect(validateDayMeals(day({ date: "12/07/2026" }))).toBe(false);
+    expect(validateDayMeals(day({ date: "2026-02-30" }))).toBe(false);
+    expect(validateDayMeals(day({ date: ["2026-12-07"] }))).toBe(false);
     const d: Record<string, unknown> = day();
     delete d.date;
     expect(validateDayMeals(d)).toBe(false);
@@ -203,6 +217,34 @@ describe("validateDayMeals", () => {
 
   it("rejects the day if any meal is invalid", () => {
     expect(validateDayMeals(day({ meals: [meal(), meal({ type: "brunch" })] }))).toBe(false);
+  });
+});
+
+describe("withKnownFields", () => {
+  it("keeps every DayMeals, Meal and NutritionalInfo field that is present", () => {
+    const full = day({
+      meals: [
+        meal({
+          description: "warm",
+          ingredients: ["oats"],
+          rating: 4,
+          nutrition: { ...nutrition(), fiber: 5, sodium: 100 },
+        }),
+      ],
+    });
+    expect(withKnownFields(full as DayMeals)).toEqual(full);
+  });
+
+  it("does not add optional fields that were absent", () => {
+    expect(withKnownFields(day() as DayMeals).meals[0]).toEqual(meal());
+  });
+
+  it("drops unknown fields at every level", () => {
+    const withExtras = day({
+      userId: "someone-else",
+      meals: [meal({ $set: { admin: true }, nutrition: { ...nutrition(), sugar: 9 } })],
+    });
+    expect(withKnownFields(withExtras as DayMeals)).toEqual(day());
   });
 });
 
@@ -259,7 +301,8 @@ describe("validateNewRecipe", () => {
     ["step too long", recipe({ steps: [tooLong(MAX_TEXT_LENGTH)] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
     ["step not text", recipe({ steps: [1] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
     ["servings 0", recipe({ servings: 0 }), "servings must be a positive number"],
-    ["missing macros", recipe({ macros: undefined }), "macros must include calories, protein, carbs, and fat"],
+    ["negative macros", recipe({ macros: { ...nutrition(), calories: -5 } }), "macros must include calories, protein, carbs, and fat, each a number ≥ 0"],
+    ["missing macros", recipe({ macros: undefined }), "macros must include calories, protein, carbs, and fat, each a number ≥ 0"],
     ["tags not an array", recipe({ tags: "dinner" }), "tags must be an array"],
     ["tag too long", recipe({ tags: [tooLong(MAX_LABEL_LENGTH)] }), `each of tags must be text of at most ${MAX_LABEL_LENGTH} characters`],
     ["notes too long", recipe({ notes: tooLong(MAX_TEXT_LENGTH) }), `notes must be text of at most ${MAX_TEXT_LENGTH} characters`],
