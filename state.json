@@ -366,13 +366,14 @@
     },
     "H4": {
       "name": "Tighten meal and chat validation",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-19-h4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-19T01:40:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #54 opened, checks green, in review round 1",
+      "pr": 54
     }
   }
 }
