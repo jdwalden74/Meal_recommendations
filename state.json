@@ -363,6 +363,16 @@
       "notes": "merged after round-1 approve; type/size were already enforced; stored extension now from checked MIME type (evil.html-as-jpeg hole closed); no byte sniffing",
       "pr": 53,
       "finished": "2026-12-18T01:53:00-05:00"
+    },
+    "H4": {
+      "name": "Tighten meal and chat validation",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-19-h4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-19T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
