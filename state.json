@@ -378,13 +378,14 @@
     },
     "F1": {
       "name": "Replace next-pwa with Serwist (Turbopack)",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-19-f1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-19T01:47:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR opened, checks + build green, review round 1",
+      "pr": 55
     }
   }
 }
