@@ -390,14 +390,15 @@
     },
     "F2": {
       "name": "Real PWA icons",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-19-f2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-19T01:55:00-05:00",
       "kind": "code",
-      "notes": "PR opened, checks green, review round 1",
-      "pr": 56
+      "notes": "merged after round-1 approve; 192/512/maskable-512 + 180 apple-touch PNGs from app/icon.svg; test checks files exist at declared sizes",
+      "pr": 56,
+      "finished": "2026-12-19T02:03:00-05:00"
     }
   }
 }
