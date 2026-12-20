@@ -402,13 +402,14 @@
     },
     "F3": {
       "name": "Mark as cooked sets lastCooked",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-20-f3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-20T01:41:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #57 open, in review round 1",
+      "pr": 57
     }
   }
 }
