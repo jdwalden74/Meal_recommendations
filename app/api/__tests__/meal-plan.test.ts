@@ -15,8 +15,10 @@ vi.mock("@/lib/auth", async () => (await import("./routeTestUtils")).authModule)
 vi.mock("@/lib/datalayer", async () => (await import("./routeTestUtils")).datalayerModule);
 
 import { GET, PATCH, POST, PUT } from "@/app/api/meal-plan/route";
+import { POST as placeRecipe } from "@/app/api/meal-plan/recipe/route";
 
 const URL = "/api/meal-plan";
+const RECIPE_URL = "/api/meal-plan/recipe";
 
 const validMeal = {
   id: "m1",
@@ -66,7 +68,7 @@ describe("meal-plan: GET validation", () => {
   });
 
   it("reads the signed-in user's plan for a valid week", async () => {
-    data.meals.getMealPlan.mockResolvedValueOnce({ weekStartDate: "2026-12-07" } as never);
+    data.meals.getMealPlan.mockResolvedValueOnce({ weekStartDate: "2026-12-07", days: [] } as never);
     const res = await GET(getRequest(`${URL}?week=2026-12-07`));
     expect(res.status).toBe(200);
     expect(data.meals.getMealPlan).toHaveBeenCalledWith("user@example.com", "2026-12-07");
@@ -192,5 +194,113 @@ describe("meal-plan: PATCH invalid body → 400", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid JSON." });
     expectNoDataAccess();
+  });
+});
+
+// ─── Meals linked to cookbook recipes ──────────────────────────────────────────
+
+const CHILI_ID = "64b7f0c2a1b2c3d4e5f60718";
+const chiliMacros = { calories: 550, protein: 35, carbs: 45, fat: 18 };
+const chili = { _id: CHILI_ID, title: "Chili", photoUrl: "https://abc.public.blob.vercel-storage.com/c.jpg", macros: chiliMacros };
+const linkedDinner = { ...validMeal, id: "m2", type: "dinner", name: "Old chili name", recipeId: CHILI_ID };
+const planWith = (meal: unknown) => ({ weekStartDate: "2026-12-07", days: [{ ...validDay, meals: [meal] }] });
+
+describe("meal-plan: GET shows linked recipes", () => {
+  it("shows a linked meal with its recipe's current name and macros, read for the signed-in user", async () => {
+    data.meals.getMealPlan.mockResolvedValueOnce(planWith(linkedDinner) as never);
+    data.recipes.getRecipesByIds.mockResolvedValueOnce([chili]);
+    const res = await GET(getRequest(`${URL}?week=2026-12-07`));
+    expect(res.status).toBe(200);
+    expect(data.recipes.getRecipesByIds).toHaveBeenCalledWith("user@example.com", [CHILI_ID]);
+    expect((await res.json()).days[0].meals[0]).toEqual({ ...linkedDinner, name: "Chili", nutrition: chiliMacros });
+  });
+
+  it("keeps the copied values and drops the link when the recipe was deleted", async () => {
+    data.meals.getMealPlan.mockResolvedValueOnce(planWith(linkedDinner) as never);
+    const res = await GET(getRequest(`${URL}?week=2026-12-07`));
+    expect((await res.json()).days[0].meals[0]).toStrictEqual({ ...validMeal, id: "m2", type: "dinner", name: "Old chili name" });
+  });
+
+  it("links meals in every plan when listing all weeks", async () => {
+    data.meals.getUserMealPlans.mockResolvedValueOnce([planWith(linkedDinner), planWith(validMeal)] as never);
+    data.recipes.getRecipesByIds.mockResolvedValueOnce([chili]);
+    const res = await GET(getRequest(URL));
+    const plans = await res.json();
+    expect(plans[0].days[0].meals[0].name).toBe("Chili");
+    expect(plans[1].days[0].meals[0]).toEqual(validMeal);
+  });
+
+  it("does not look up recipes when no meal is linked", async () => {
+    data.meals.getMealPlan.mockResolvedValueOnce(planWith(validMeal) as never);
+    await GET(getRequest(`${URL}?week=2026-12-07`));
+    expect(data.recipes.getRecipesByIds).not.toHaveBeenCalled();
+  });
+});
+
+const placement = { recipeId: CHILI_ID, weekStartDate: "2026-12-07", date: "2026-12-07", mealType: "dinner" };
+
+describe("meal-plan/recipe: no session → 401", () => {
+  for (const [label, session] of signedOutSessions) {
+    it(`POST with ${label}`, async () => {
+      setSession(session);
+      const res = await placeRecipe(jsonRequest(RECIPE_URL, "POST", placement));
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "Unauthorized." });
+      expectNoDataAccess();
+    });
+  }
+});
+
+describe("meal-plan/recipe: invalid body → 400", () => {
+  const invalid: [string, () => Request][] = [
+    ["malformed JSON", () => rawRequest(RECIPE_URL, "POST", "{x")],
+    ["null body", () => jsonRequest(RECIPE_URL, "POST", null)],
+    ["recipeId not an id", () => jsonRequest(RECIPE_URL, "POST", { ...placement, recipeId: "chili" })],
+    ["bad weekStartDate", () => jsonRequest(RECIPE_URL, "POST", { ...placement, weekStartDate: "Dec 7" })],
+    ["date outside the week", () => jsonRequest(RECIPE_URL, "POST", { ...placement, date: "2026-12-14" })],
+    ["unknown meal type", () => jsonRequest(RECIPE_URL, "POST", { ...placement, mealType: "brunch" })],
+  ];
+
+  it.each(invalid)("%s", async (_label, request) => {
+    const res = await placeRecipe(request());
+    expect(res.status).toBe(400);
+    expectNoDataAccess();
+  });
+});
+
+describe("meal-plan/recipe: placing a recipe", () => {
+  it("404s when the recipe isn't the signed-in user's, without touching the plan", async () => {
+    const res = await placeRecipe(jsonRequest(RECIPE_URL, "POST", placement));
+    expect(res.status).toBe(404);
+    expect(data.recipes.getRecipe).toHaveBeenCalledWith("user@example.com", CHILI_ID);
+    expect(data.meals.upsertDay).not.toHaveBeenCalled();
+  });
+
+  it("puts the recipe in the slot for the signed-in user, ignoring a body userId", async () => {
+    data.recipes.getRecipe.mockResolvedValueOnce(chili);
+    data.meals.getMealPlan.mockResolvedValueOnce(planWith({ ...validMeal, type: "dinner" }) as never);
+    const res = await placeRecipe(
+      jsonRequest(RECIPE_URL, "POST", { ...placement, userId: "someone-else@example.com" })
+    );
+
+    const expectedDay = {
+      ...validDay,
+      meals: [{ ...validMeal, type: "dinner", name: "Chili", image: chili.photoUrl, nutrition: chiliMacros, recipeId: CHILI_ID }],
+    };
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(expectedDay);
+    expect(data.meals.getMealPlan).toHaveBeenCalledWith("user@example.com", "2026-12-07");
+    expect(data.meals.upsertDay).toHaveBeenCalledWith("user@example.com", "2026-12-07", expectedDay);
+  });
+
+  it("creates the day when the week has no plan yet", async () => {
+    data.recipes.getRecipe.mockResolvedValueOnce(chili);
+    const res = await placeRecipe(jsonRequest(RECIPE_URL, "POST", { ...placement, date: "2026-12-10" }));
+    expect(res.status).toBe(200);
+    expect(data.meals.upsertDay).toHaveBeenCalledWith(
+      "user@example.com",
+      "2026-12-07",
+      expect.objectContaining({ date: "2026-12-10", status: "planned", meals: [expect.objectContaining({ recipeId: CHILI_ID })] })
+    );
   });
 });
