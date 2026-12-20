@@ -426,14 +426,15 @@
     },
     "F5a": {
       "name": "Add a cookbook recipe to the meal-plan calendar, part 1 (server)",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-20-f5a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-20T01:50:00-05:00",
       "kind": "code",
-      "notes": "PR #59 open, review round 1; F5b = picker UI",
-      "pr": 59
+      "notes": "merged after round-1 approve; Meal.recipeId, GET shows current recipe name/macros (one getRecipesByIds query), deleted fallback, POST /api/meal-plan/recipe; F5b picker UI left",
+      "pr": 59,
+      "finished": "2026-12-20T01:58:00-05:00"
     }
   }
 }
