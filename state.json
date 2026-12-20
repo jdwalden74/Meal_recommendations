@@ -414,13 +414,14 @@
     },
     "F4": {
       "name": "Offline caching for recipes",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-20-f4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-20T01:44:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #58 open, review round 1",
+      "pr": 58
     }
   }
 }
