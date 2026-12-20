@@ -402,14 +402,15 @@
     },
     "F3": {
       "name": "Mark as cooked sets lastCooked",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-20-f3",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-20T01:41:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes fixed; re-review",
-      "pr": 57
+      "notes": "merged after round-2 approve; cook-mode Mark as cooked PUTs lastCooked then router.refresh; lastCooked validated as ISO date and stored as Date; no header button",
+      "pr": 57,
+      "finished": "2026-12-20T01:58:00-05:00"
     }
   }
 }
