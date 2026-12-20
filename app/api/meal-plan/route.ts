@@ -1,6 +1,16 @@
-import { MealPlanData } from "@/lib/datalayer";
+import { MealPlanData, RecipeData } from "@/lib/datalayer";
+import { MealPlan } from "@/lib/interfaces";
+import { linkedRecipeIds, withLinkedRecipes } from "@/lib/mealPlanRecipes";
 import { isValidIsoDate, validateDayMeals, withKnownFields } from "@/lib/validation";
 import { getSessionUserId } from "@/lib/session";
+
+/** Shows linked meals with their recipe's current name and macros (see lib/mealPlanRecipes). */
+async function withRecipes(userId: string, plans: MealPlan[]): Promise<MealPlan[]> {
+  const ids = linkedRecipeIds(plans);
+  if (ids.length === 0) return plans;
+  const recipes = await new RecipeData().getRecipesByIds(userId, ids);
+  return plans.map((plan) => withLinkedRecipes(plan, recipes));
+}
 
 // ─── GET /api/meal-plan?week=YYYY-MM-DD ────────────────────────────────────────
 // Returns the meal plan for the given week start date.
@@ -22,7 +32,7 @@ export async function GET(request: Request) {
     // No week param → return all plans (e.g. for a history view)
     if (!week) {
       const plans = await mealPlanData.getUserMealPlans(userId);
-      return Response.json(plans);
+      return Response.json(await withRecipes(userId, plans));
     }
 
     if (!isValidIsoDate(week)) {
@@ -40,7 +50,8 @@ export async function GET(request: Request) {
       );
     }
 
-    return Response.json(plan);
+    const [linkedPlan] = await withRecipes(userId, [plan]);
+    return Response.json(linkedPlan);
   } catch (err) {
     console.error("[GET /api/meal-plan]", err);
     return Response.json({ error: "Internal server error." }, { status: 500 });

@@ -33,6 +33,7 @@ export interface Meal {
   nutrition: NutritionalInfo;
   ingredients?: string[];
   rating?: number;
+  recipeId?: string; // linked cookbook recipe: its current name and macros are shown
 }
 
 // DayMeals uses an ISO date string so it serializes cleanly to/from MongoDB

@@ -8,7 +8,7 @@ const VALID_STATUSES: MealStatus[] = ["planned", "in-progress", "none"];
 const REQUIRED_MACROS = ["calories", "protein", "carbs", "fat"] as const;
 const OPTIONAL_MACROS = ["fiber", "sodium"] as const;
 const MEAL_FIELDS: (keyof Meal)[] = [
-  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating",
+  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating", "recipeId",
 ];
 
 /** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-45 are rejected). */
@@ -46,7 +46,8 @@ export function validateMeal(m: unknown): m is Meal {
     VALID_MEAL_TYPES.includes(obj.type as MealType) &&
     typeof obj.time === "string" &&
     typeof obj.image === "string" &&
-    validateNutrition(obj.nutrition)
+    validateNutrition(obj.nutrition) &&
+    (obj.recipeId === undefined || typeof obj.recipeId === "string")
   );
 }
 
@@ -59,6 +60,22 @@ export function validateDayMeals(d: unknown): d is DayMeals {
     Array.isArray(obj.meals) &&
     obj.meals.every(validateMeal)
   );
+}
+
+const OBJECT_ID_REGEX = /^[0-9a-f]{24}$/i;
+const DAYS_PER_WEEK = 7;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Body of POST /api/meal-plan/recipe. Returns the first error message, or null when valid. */
+export function validateRecipePlacement(body: Record<string, unknown>): string | null {
+  const { recipeId, weekStartDate, date, mealType } = body;
+  if (typeof recipeId !== "string" || !OBJECT_ID_REGEX.test(recipeId)) return "recipeId must be a recipe id.";
+  if (!isValidIsoDate(weekStartDate)) return "weekStartDate must be a valid ISO date string (YYYY-MM-DD).";
+  if (!isValidIsoDate(date)) return "date must be a valid ISO date string (YYYY-MM-DD).";
+  const dayOfWeek = (Date.parse(date) - Date.parse(weekStartDate)) / MS_PER_DAY;
+  if (dayOfWeek < 0 || dayOfWeek >= DAYS_PER_WEEK) return "date must fall in the week starting weekStartDate.";
+  if (!VALID_MEAL_TYPES.includes(mealType as MealType)) return `mealType must be one of ${VALID_MEAL_TYPES.join(", ")}.`;
+  return null;
 }
 
 function pickPresent<T extends object>(obj: T, keys: readonly (keyof T)[]): Partial<T> {

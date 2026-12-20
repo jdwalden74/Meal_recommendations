@@ -47,6 +47,7 @@ export const data = {
   recipes: {
     getRecipes: vi.fn(async () => []),
     getRecipe: vi.fn(async (): Promise<unknown> => null),
+    getRecipesByIds: vi.fn(async (): Promise<unknown[]> => []),
     createRecipe: vi.fn(async () => ({ insertedId: "recipe-1" })),
     updateRecipe: vi.fn(async (): Promise<unknown> => null),
     deleteRecipe: vi.fn(async () => ({ deletedCount: 0 })),

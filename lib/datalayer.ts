@@ -253,6 +253,14 @@ export class RecipeData extends DataLayer<Recipe> {
     return collection.findOne({ userId, _id: new ObjectId(id) });
   }
 
+  /** Fetch the user's recipes with the given ids; ids that aren't valid ObjectIds are skipped. */
+  public async getRecipesByIds(userId: string, ids: string[]) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    const objectIds = ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
+    return collection.find({ userId, _id: { $in: objectIds } }).toArray();
+  }
+
   /** Create a new recipe. */
   public async createRecipe(recipe: Omit<Recipe, "_id" | "createdAt" | "updatedAt">) {
     const collection = await this.getCollection();
