@@ -52,11 +52,17 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
   }
 
   async function markCooked() {
-    await fetch(`/api/cookbook/${String(recipe._id)}`, {
+    const res = await fetch(`/api/cookbook/${String(recipe._id)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lastCooked: new Date().toISOString() }),
     });
+    if (!res.ok) {
+      alert("Couldn't save that you cooked this. Please try again.");
+      return;
+    }
+    // Re-fetch the server-rendered recipes so the cookbook cards show the new date.
+    router.refresh();
   }
 
   const variants = {
