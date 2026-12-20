@@ -134,6 +134,13 @@ describe("cookbook: PUT invalid body → 400", () => {
     expect((await res.json()).error).toBe("servings must be a positive number");
     expectNoDataAccess();
   });
+
+  it("lastCooked that is not a valid date", async () => {
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { lastCooked: "2026-13-01" })), idParams());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("lastCooked must be an ISO date");
+    expectNoDataAccess();
+  });
 });
 
 describe("cookbook: unparseable JSON → 400", () => {
@@ -254,6 +261,16 @@ describe("cookbook: valid requests are scoped to the signed-in user", () => {
     );
     expect(res.status).toBe(200);
     expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { title: "New" });
+  });
+
+  it("PUT stores lastCooked as a Date (Mark as cooked)", async () => {
+    const cookedAt = "2026-12-18T19:30:00.000Z";
+    data.recipes.updateRecipe.mockResolvedValueOnce({ title: "Chili", lastCooked: cookedAt });
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { lastCooked: cookedAt })), idParams());
+    expect(res.status).toBe(200);
+    expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", {
+      lastCooked: new Date(cookedAt),
+    });
   });
 
   it("DELETE deletes with the signed-in user", async () => {

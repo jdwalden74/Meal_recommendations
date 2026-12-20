@@ -51,6 +51,14 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
     });
   }
 
+  async function markCooked() {
+    await fetch(`/api/cookbook/${String(recipe._id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lastCooked: new Date().toISOString() }),
+    });
+  }
+
   const variants = {
     enter: (d: number) => ({ x: d > 0 ? "100%" : "-100%", opacity: 0 }),
     center: { x: 0, opacity: 1 },
@@ -203,7 +211,12 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
       </div>
 
       {cookMode && (
-        <CookMode title={recipe.title} steps={recipe.steps} onClose={() => setCookMode(false)} />
+        <CookMode
+          title={recipe.title}
+          steps={recipe.steps}
+          onClose={() => setCookMode(false)}
+          onMarkCooked={markCooked}
+        />
       )}
       {shoppingOpen && (
         <ShoppingListPanel

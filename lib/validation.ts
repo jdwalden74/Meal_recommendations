@@ -19,6 +19,11 @@ export function isValidIsoDate(value: unknown): value is string {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
+/** A date or date-time in ISO form, e.g. "2026-12-18" or `new Date().toISOString()`. */
+function isIsoDateTime(value: unknown): value is string {
+  return typeof value === "string" && isValidIsoDate(value.slice(0, 10)) && !Number.isNaN(Date.parse(value));
+}
+
 function isAmount(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
@@ -137,6 +142,7 @@ const RECIPE_RULES: Record<string, FieldRule> = {
   notes: textRule("notes", MAX_TEXT_LENGTH),
   photoUrl: textRule("photoUrl", MAX_URL_LENGTH),
   isFavorite: (value) => (typeof value === "boolean" ? null : "isFavorite must be true or false"),
+  lastCooked: (value) => (isIsoDateTime(value) ? null : "lastCooked must be an ISO date"),
 };
 const REQUIRED_RECIPE_FIELDS = ["title", "ingredients", "steps", "servings", "macros"];
 

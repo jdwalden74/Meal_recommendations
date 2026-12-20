@@ -327,6 +327,25 @@ describe("validateRecipeUpdate", () => {
     expect(validateRecipeUpdate({ title: "  " })).toBe("title is required");
     expect(validateRecipeUpdate({ servings: -2 })).toBe("servings must be a positive number");
   });
+
+  it("accepts lastCooked as an ISO date-time", () => {
+    expect(validateRecipeUpdate({ lastCooked: "2026-12-18T19:30:00.000Z" })).toBeNull();
+  });
+
+  const invalidLastCooked: [string, unknown][] = [
+    ["impossible date", "2026-02-30"],
+    ["impossible time", "2026-12-18T25:00:00Z"],
+    ["not a date", "yesterday"],
+    ["US format", "12/18/2026"],
+    ["a number", 1766000000000],
+    ["null", null],
+  ];
+
+  for (const [label, lastCooked] of invalidLastCooked) {
+    it(`rejects lastCooked: ${label}`, () => {
+      expect(validateRecipeUpdate({ lastCooked })).toBe("lastCooked must be an ISO date");
+    });
+  }
 });
 
 describe("validateShoppingList", () => {
