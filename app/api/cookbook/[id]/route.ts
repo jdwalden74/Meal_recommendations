@@ -37,6 +37,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
   const error = validateRecipeUpdate(updates);
   if (error) return NextResponse.json({ error }, { status: 400 });
+  // Stored as a Date, matching Recipe.lastCooked, so it sorts and compares as a date.
+  if (typeof updates.lastCooked === "string") updates.lastCooked = new Date(updates.lastCooked);
 
   const data = new RecipeData();
   const updated = await data.updateRecipe(userId, id, updates);

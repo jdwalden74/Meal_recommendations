@@ -7,9 +7,10 @@ interface CookModeProps {
   title: string;
   steps: string[];
   onClose: () => void;
+  onMarkCooked: () => void;
 }
 
-export function CookMode({ title, steps, onClose }: CookModeProps) {
+export function CookMode({ title, steps, onClose, onMarkCooked }: CookModeProps) {
   const [stepIndex, setStepIndex] = useState(0);
 
   // Request wake lock so the screen stays on during cooking
@@ -85,12 +86,23 @@ export function CookMode({ title, steps, onClose }: CookModeProps) {
           Previous
         </button>
         {isLast ? (
-          <button
-            onClick={onClose}
-            className="flex-1 py-3 rounded-xl font-medium text-sm bg-emerald-500 hover:bg-emerald-600 text-white transition-colors"
-          >
-            Done!
-          </button>
+          <>
+            <button
+              onClick={onClose}
+              className="flex-1 py-3 rounded-xl font-medium text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            >
+              Done!
+            </button>
+            <button
+              onClick={() => {
+                onMarkCooked();
+                onClose();
+              }}
+              className="flex-1 py-3 rounded-xl font-medium text-sm bg-emerald-500 hover:bg-emerald-600 text-white transition-colors"
+            >
+              Mark as cooked
+            </button>
+          </>
         ) : (
           <button
             onClick={() => setStepIndex((s) => s + 1)}
