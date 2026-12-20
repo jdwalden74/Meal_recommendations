@@ -414,14 +414,15 @@
     },
     "F4": {
       "name": "Offline caching for recipes",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-20-f4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-20T01:44:00-05:00",
       "kind": "code",
-      "notes": "PR #58 open, review round 1",
-      "pr": 58
+      "notes": "merged after round-1 approve; SWR recipes-api + recipe-photos (direct and via /_next/image); pages are server-rendered so offline pages rely on defaultCache; recipes-api not cleared on sign-out; build not run (fonts blocked)",
+      "pr": 58,
+      "finished": "2026-12-20T01:52:00-05:00"
     }
   }
 }
