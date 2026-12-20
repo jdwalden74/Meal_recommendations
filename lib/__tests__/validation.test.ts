@@ -11,6 +11,7 @@ import {
   validateMeal,
   validateNewRecipe,
   validateNutrition,
+  validateRecipePlacement,
   validateRecipeUpdate,
   validateShoppingList,
   validateShoppingListUpdate,
@@ -134,8 +135,12 @@ describe("validateMeal", () => {
 
   it("accepts optional fields being present", () => {
     expect(
-      validateMeal(meal({ description: "warm", ingredients: ["oats"], rating: 4 }))
+      validateMeal(meal({ description: "warm", ingredients: ["oats"], rating: 4, recipeId: "r1" }))
     ).toBe(true);
+  });
+
+  it("rejects a non-string recipeId", () => {
+    expect(validateMeal(meal({ recipeId: 7 }))).toBe(false);
   });
 
   it.each([
@@ -228,6 +233,7 @@ describe("withKnownFields", () => {
           description: "warm",
           ingredients: ["oats"],
           rating: 4,
+          recipeId: "r1",
           nutrition: { ...nutrition(), fiber: 5, sodium: 100 },
         }),
       ],
@@ -245,6 +251,35 @@ describe("withKnownFields", () => {
       meals: [meal({ $set: { admin: true }, nutrition: { ...nutrition(), sugar: 9 } })],
     });
     expect(withKnownFields(withExtras as DayMeals)).toEqual(day());
+  });
+});
+
+describe("validateRecipePlacement", () => {
+  const RECIPE_ID = "64b7f0c2a1b2c3d4e5f60718";
+  const placement = (overrides: Record<string, unknown> = {}) => ({
+    recipeId: RECIPE_ID,
+    weekStartDate: "2026-12-07",
+    date: "2026-12-09",
+    mealType: "dinner",
+    ...overrides,
+  });
+
+  it.each(["2026-12-07", "2026-12-13"])("accepts the first and last day of the week (%s)", (date) => {
+    expect(validateRecipePlacement(placement({ date }))).toBeNull();
+  });
+
+  const invalid: [string, Record<string, unknown>, string][] = [
+    ["missing recipeId", placement({ recipeId: undefined }), "recipeId must be a recipe id."],
+    ["recipeId not an ObjectId", placement({ recipeId: "r1" }), "recipeId must be a recipe id."],
+    ["bad weekStartDate", placement({ weekStartDate: "Dec 7" }), "weekStartDate must be a valid ISO date string (YYYY-MM-DD)."],
+    ["impossible date", placement({ date: "2026-02-30" }), "date must be a valid ISO date string (YYYY-MM-DD)."],
+    ["date before the week", placement({ date: "2026-12-06" }), "date must fall in the week starting weekStartDate."],
+    ["date after the week", placement({ date: "2026-12-14" }), "date must fall in the week starting weekStartDate."],
+    ["unknown meal type", placement({ mealType: "brunch" }), "mealType must be one of breakfast, lunch, dinner, snack."],
+  ];
+
+  it.each(invalid)("rejects %s", (_label, body, message) => {
+    expect(validateRecipePlacement(body)).toBe(message);
   });
 });
 

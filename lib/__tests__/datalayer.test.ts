@@ -21,7 +21,7 @@ function makeCollection() {
     insertOne: vi.fn().mockResolvedValue({ acknowledged: true }),
     deleteOne: vi.fn().mockResolvedValue({ deletedCount: 1 }),
     deleteMany: vi.fn().mockResolvedValue({ deletedCount: 1 }),
-    find: vi.fn(() => ({ sort })),
+    find: vi.fn(() => ({ sort, toArray })),
     sort,
     limit,
     toArray,
@@ -309,6 +309,20 @@ describe("RecipeData is always filtered by userId", () => {
   it("getRecipe filters by userId and _id", async () => {
     await new RecipeData().getRecipe(ALICE, ID);
     expect(coll("recipes").findOne).toHaveBeenCalledWith({ userId: ALICE, _id: new ObjectId(ID) });
+  });
+
+  it("getRecipesByIds filters by userId and the ids, skipping ids that aren't ObjectIds", async () => {
+    const OTHER_ID = "64b7f0c2a1b2c3d4e5f60719";
+    await new RecipeData().getRecipesByIds(ALICE, [ID, "not-an-id", OTHER_ID]);
+    expect(coll("recipes").find).toHaveBeenCalledWith({
+      userId: ALICE,
+      _id: { $in: [new ObjectId(ID), new ObjectId(OTHER_ID)] },
+    });
+  });
+
+  it("getRecipesByIds for another user filters by that user", async () => {
+    await new RecipeData().getRecipesByIds(BOB, [ID]);
+    expect(coll("recipes").find).toHaveBeenCalledWith({ userId: BOB, _id: { $in: [new ObjectId(ID)] } });
   });
 
   it("updateRecipe filters by userId and _id and sets updatedAt", async () => {
