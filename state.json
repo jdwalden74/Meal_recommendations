@@ -453,6 +453,16 @@
       "status": "merged",
       "kind": "code",
       "notes": "done via F5a (#59) + F5b (#60)"
+    },
+    "L1": {
+      "name": "LLM provider abstraction",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-21-l1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-21T01:43:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
