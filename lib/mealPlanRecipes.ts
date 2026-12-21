@@ -1,3 +1,4 @@
+import { format, parseISO, startOfWeek } from "date-fns";
 import { DayMeals, Meal, MealPlan, MealType, Recipe } from "@/lib/interfaces";
 
 // Meals linked to a cookbook recipe by `recipeId` (decided by James, 2026-12-11): the plan
@@ -55,4 +56,13 @@ function mealFromRecipe(recipe: Recipe, type: MealType, replacing?: Meal): Meal 
     nutrition: recipe.macros,
     recipeId: String(recipe._id),
   };
+}
+
+/**
+ * The POST /api/meal-plan/recipe body that puts a recipe into a day's meal slot. Weeks start on
+ * Sunday, like the calendar's (date-fns `startOfWeek` default).
+ */
+export function recipePlacement(recipeId: string, date: string, mealType: MealType) {
+  const weekStartDate = format(startOfWeek(parseISO(date)), "yyyy-MM-dd");
+  return { recipeId, weekStartDate, date, mealType };
 }

@@ -3,12 +3,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronLeft, ChevronRight, Heart, Pencil, UtensilsCrossed, ShoppingCart } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Heart, Pencil, UtensilsCrossed, ShoppingCart } from "lucide-react";
 import { Recipe } from "@/lib/interfaces";
 import { ServingsScaler } from "./ServingsScaler";
 import { IngredientList } from "./IngredientList";
 import { CookMode } from "./CookMode";
 import { ShoppingListPanel } from "./ShoppingListPanel";
+import { AddToPlanPanel } from "./AddToPlanPanel";
 import { cn } from "@/lib/utils";
 
 interface RecipeBookProps {
@@ -23,6 +24,7 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
   const [servings, setServings] = useState(recipes[initialIndex]?.servings ?? 4);
   const [cookMode, setCookMode] = useState(false);
   const [shoppingOpen, setShoppingOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(recipes[initialIndex]?.isFavorite ?? false);
 
   const recipe = recipes[index];
@@ -190,6 +192,13 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
                   <ShoppingCart className="w-4 h-4" />
                   Shopping list
                 </button>
+                <button
+                  onClick={() => setPlanOpen(true)}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <CalendarPlus className="w-4 h-4" />
+                  Add to plan
+                </button>
               </div>
             </div>
           </motion.div>
@@ -229,6 +238,13 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
           recipeId={String(recipe._id)}
           recipeTitle={recipe.title}
           onClose={() => setShoppingOpen(false)}
+        />
+      )}
+      {planOpen && (
+        <AddToPlanPanel
+          recipeId={String(recipe._id)}
+          recipeTitle={recipe.title}
+          onClose={() => setPlanOpen(false)}
         />
       )}
     </>

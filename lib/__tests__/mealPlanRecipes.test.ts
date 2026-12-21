@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DayMeals, Meal, MealPlan, Recipe } from "@/lib/interfaces";
-import { linkedRecipeIds, placeRecipe, withLinkedRecipes } from "@/lib/mealPlanRecipes";
+import { linkedRecipeIds, placeRecipe, recipePlacement, withLinkedRecipes } from "@/lib/mealPlanRecipes";
+import { validateRecipePlacement } from "@/lib/validation";
 
 const CHILI_ID = "64b7f0c2a1b2c3d4e5f60718";
 const chiliMacros = { calories: 550, protein: 35, carbs: 45, fat: 18 };
@@ -87,5 +88,21 @@ describe("placeRecipe", () => {
   it("uses an empty image when the recipe has no photo", () => {
     const placed = placeRecipe(undefined, "2026-12-09", "lunch", { ...recipe(), photoUrl: undefined });
     expect(placed.meals[0].image).toBe("");
+  });
+});
+
+describe("recipePlacement", () => {
+  // 2026-12-06 is a Sunday.
+  it.each([
+    { date: "2026-12-06", weekStartDate: "2026-12-06", when: "a Sunday starts its own week" },
+    { date: "2026-12-09", weekStartDate: "2026-12-06", when: "a Wednesday" },
+    { date: "2026-12-12", weekStartDate: "2026-12-06", when: "a Saturday ends the week" },
+    { date: "2027-01-01", weekStartDate: "2026-12-27", when: "the week crosses a year" },
+  ])("puts $date in the week starting $weekStartDate ($when)", ({ date, weekStartDate }) => {
+    expect(recipePlacement(CHILI_ID, date, "dinner")).toEqual({ recipeId: CHILI_ID, weekStartDate, date, mealType: "dinner" });
+  });
+
+  it("builds a body the placement route accepts", () => {
+    expect(validateRecipePlacement(recipePlacement(CHILI_ID, "2026-12-09", "lunch"))).toBeNull();
   });
 });
