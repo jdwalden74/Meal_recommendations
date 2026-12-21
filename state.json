@@ -468,13 +468,14 @@
     },
     "L2": {
       "name": "Switch the chat to Claude Haiku",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-21-l2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-21T01:45:00-05:00",
       "kind": "code",
-      "notes": "provider + tests pushed; setup guide next"
+      "notes": "PR #62 open at da871ec; in review round 1",
+      "pr": 62
     }
   }
 }
