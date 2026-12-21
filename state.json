@@ -435,6 +435,16 @@
       "notes": "merged after round-1 approve; Meal.recipeId, GET shows current recipe name/macros (one getRecipesByIds query), deleted fallback, POST /api/meal-plan/recipe; F5b picker UI left",
       "pr": 59,
       "finished": "2026-12-20T01:58:00-05:00"
+    },
+    "F5b": {
+      "name": "Add a cookbook recipe to the meal-plan calendar, part 2 (picker UI)",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-21-f5b",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-21T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
