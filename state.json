@@ -468,14 +468,15 @@
     },
     "L2": {
       "name": "Switch the chat to Claude Haiku",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-21-l2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-21T01:45:00-05:00",
       "kind": "code",
-      "notes": "PR #62 open at da871ec; in review round 1",
-      "pr": 62
+      "notes": "merged after round-1 approve; lib/anthropicProvider.ts (fetch, SSE, claude-haiku-5-5, version 2026-10-21, max_tokens 8192), off unless LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY; docs/setup/anthropic.md; system prompt still a user turn",
+      "pr": 62,
+      "finished": "2026-12-21T01:52:00-05:00"
     }
   }
 }
