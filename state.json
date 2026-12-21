@@ -438,14 +438,21 @@
     },
     "F5b": {
       "name": "Add a cookbook recipe to the meal-plan calendar, part 2 (picker UI)",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-21-f5b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-21T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR #60 open at 9719aab; in review round 1",
-      "pr": 60
+      "notes": "merged after round-1 approve; Add to plan side panel on recipe pages (day + meal pickers) + recipePlacement helper; F5 complete; no component test (no RTL)",
+      "pr": 60,
+      "finished": "2026-12-21T01:42:00-05:00"
+    },
+    "F5": {
+      "name": "Add a cookbook recipe to the meal-plan calendar",
+      "status": "merged",
+      "kind": "code",
+      "notes": "done via F5a (#59) + F5b (#60)"
     }
   }
 }
