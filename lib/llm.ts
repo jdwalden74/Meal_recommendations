@@ -1,3 +1,4 @@
+import { anthropicProvider } from "@/lib/anthropicProvider";
 import { geminiProvider } from "@/lib/geminiProvider";
 
 export type LlmMessage = {
@@ -12,7 +13,10 @@ export interface LlmProvider {
 }
 
 const DEFAULT_PROVIDER = "gemini";
-const PROVIDERS = new Map<string, LlmProvider>([["gemini", geminiProvider]]);
+const PROVIDERS = new Map<string, LlmProvider>([
+  ["gemini", geminiProvider],
+  ["anthropic", anthropicProvider],
+]);
 
 /** The provider named by the `LLM_PROVIDER` env var (default `gemini`). */
 export function getLlmProvider(): LlmProvider {
