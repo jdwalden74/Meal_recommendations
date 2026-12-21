@@ -17,6 +17,7 @@ vi.mock("@google/generative-ai", () => ({
 }));
 
 import { chat, chatStream, getLlmProvider } from "@/lib/llm";
+import { anthropicProvider } from "@/lib/anthropicProvider";
 import { geminiProvider } from "@/lib/geminiProvider";
 
 const DEFAULT_MODEL = "gemini-2.5-flash-lite";
@@ -92,9 +93,14 @@ describe("getLlmProvider", () => {
     expect(getLlmProvider()).toBe(geminiProvider);
   });
 
+  it("uses Claude when LLM_PROVIDER is anthropic", () => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    expect(getLlmProvider()).toBe(anthropicProvider);
+  });
+
   it("rejects an unknown provider, naming the ones it knows", async () => {
     vi.stubEnv("LLM_PROVIDER", "toString");
-    const unknown = 'Unknown LLM_PROVIDER "toString". Expected one of: gemini.';
+    const unknown = 'Unknown LLM_PROVIDER "toString". Expected one of: gemini, anthropic.';
 
     expect(() => getLlmProvider()).toThrow(unknown);
     await expect(chat(conversation)).rejects.toThrow(unknown);
