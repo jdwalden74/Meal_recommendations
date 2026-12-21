@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LlmMessage } from "@/lib/llm";
 
 // The Gemini SDK is mocked: no request ever leaves the test.
@@ -16,7 +16,8 @@ vi.mock("@google/generative-ai", () => ({
   },
 }));
 
-import { chat, chatStream } from "@/lib/llm";
+import { chat, chatStream, getLlmProvider } from "@/lib/llm";
+import { geminiProvider } from "@/lib/geminiProvider";
 
 const DEFAULT_MODEL = "gemini-2.5-flash-lite";
 
@@ -73,5 +74,31 @@ describe("chatStream", () => {
     expect(gemini.getGenerativeModel).toHaveBeenCalledWith({ model: DEFAULT_MODEL });
     expect(gemini.startChat).toHaveBeenCalledWith({ history: expectedHistory });
     expect(gemini.sendMessageStream).toHaveBeenCalledWith("plan dinner");
+  });
+});
+
+describe("getLlmProvider", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("uses Gemini when LLM_PROVIDER is not set", () => {
+    vi.stubEnv("LLM_PROVIDER", undefined);
+    expect(getLlmProvider()).toBe(geminiProvider);
+  });
+
+  it("uses Gemini when LLM_PROVIDER is gemini", () => {
+    vi.stubEnv("LLM_PROVIDER", "gemini");
+    expect(getLlmProvider()).toBe(geminiProvider);
+  });
+
+  it("rejects an unknown provider, naming the ones it knows", async () => {
+    vi.stubEnv("LLM_PROVIDER", "toString");
+    const unknown = 'Unknown LLM_PROVIDER "toString". Expected one of: gemini.';
+
+    expect(() => getLlmProvider()).toThrow(unknown);
+    await expect(chat(conversation)).rejects.toThrow(unknown);
+    await expect(chatStream(conversation).next()).rejects.toThrow(unknown);
+    expect(gemini.getGenerativeModel).not.toHaveBeenCalled();
   });
 });

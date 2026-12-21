@@ -1,57 +1,35 @@
-import { GoogleGenerativeAI, Content } from "@google/generative-ai";
-
-const genAI = new GoogleGenerativeAI(process.env.LLM_TOKEN!);
-
-const DEFAULT_MODEL = process.env.LLM_MODEL ?? "gemini-2.5-flash-lite";
+import { geminiProvider } from "@/lib/geminiProvider";
 
 export type LlmMessage = {
   role: "user" | "model";
   content: string;
 };
 
-function toGeminiHistory(messages: LlmMessage[]): Content[] {
-  return messages.map((m) => ({
-    role: m.role,
-    parts: [{ text: m.content }],
-  }));
+/** A chat model backend. `model` overrides the provider's default model. */
+export interface LlmProvider {
+  chat(messages: LlmMessage[], model?: string): Promise<string>;
+  chatStream(messages: LlmMessage[], model?: string): AsyncGenerator<string>;
 }
 
-/**
- * Send a chat-style prompt to a Gemini model.
- * Returns the assistant's reply as a plain string.
- */
-export async function chat(
-  messages: LlmMessage[],
-  model: string = DEFAULT_MODEL
-): Promise<string> {
-  const gemini = genAI.getGenerativeModel({ model });
+const DEFAULT_PROVIDER = "gemini";
+const PROVIDERS = new Map<string, LlmProvider>([["gemini", geminiProvider]]);
 
-  const history = toGeminiHistory(messages.slice(0, -1));
-  const lastMessage = messages[messages.length - 1];
-
-  const chatSession = gemini.startChat({ history });
-  const result = await chatSession.sendMessage(lastMessage.content);
-
-  return result.response.text();
-}
-
-/**
- * Stream a chat completion, yielding text chunks as they arrive.
- */
-export async function* chatStream(
-  messages: LlmMessage[],
-  model: string = DEFAULT_MODEL
-): AsyncGenerator<string> {
-  const gemini = genAI.getGenerativeModel({ model });
-
-  const history = toGeminiHistory(messages.slice(0, -1));
-  const lastMessage = messages[messages.length - 1];
-
-  const chatSession = gemini.startChat({ history });
-  const result = await chatSession.sendMessageStream(lastMessage.content);
-
-  for await (const chunk of result.stream) {
-    const text = chunk.text();
-    if (text) yield text;
+/** The provider named by the `LLM_PROVIDER` env var (default `gemini`). */
+export function getLlmProvider(): LlmProvider {
+  const name = process.env.LLM_PROVIDER ?? DEFAULT_PROVIDER;
+  const provider = PROVIDERS.get(name);
+  if (!provider) {
+    throw new Error(`Unknown LLM_PROVIDER "${name}". Expected one of: ${[...PROVIDERS.keys()].join(", ")}.`);
   }
+  return provider;
+}
+
+/** Send a chat-style prompt to the configured provider. Returns the reply as a plain string. */
+export async function chat(messages: LlmMessage[], model?: string): Promise<string> {
+  return getLlmProvider().chat(messages, model);
+}
+
+/** Stream a chat completion from the configured provider, yielding text chunks as they arrive. */
+export async function* chatStream(messages: LlmMessage[], model?: string): AsyncGenerator<string> {
+  yield* getLlmProvider().chatStream(messages, model);
 }
