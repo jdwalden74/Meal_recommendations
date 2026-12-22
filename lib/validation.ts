@@ -102,7 +102,11 @@ export function withKnownFields(day: DayMeals): DayMeals {
 // Each returns the first error message, or null when the body is valid.
 
 export const MAX_NAME_LENGTH = 200; // titles, list names, ingredient and item names
-export const MAX_TEXT_LENGTH = 5_000; // notes, each step
+export const MAX_TEXT_LENGTH = 5_000; // notes
+export const MAX_STEP_LENGTH = 500;
+export const MIN_TIMER_SECONDS = 5;
+export const MAX_TIMER_SECONDS = 6 * 60 * 60; // 6 hours
+export const MAX_TIMER_LABEL_LENGTH = 40;
 export const MAX_LABEL_LENGTH = 50; // units, tags
 export const MAX_URL_LENGTH = 2_000;
 export const MAX_LIST_ITEMS = 200; // ingredients, steps, tags, shopping-list items
@@ -120,6 +124,21 @@ function isIngredient(value: unknown): boolean {
     isText(name, MAX_NAME_LENGTH) &&
     isAmount(amount) &&
     isText(unit, MAX_LABEL_LENGTH)
+  );
+}
+
+function isTimerSeconds(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_TIMER_SECONDS && value <= MAX_TIMER_SECONDS;
+}
+
+function isRecipeStep(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const { text, timerSeconds, timerLabel, ...unknownFields } = value as Record<string, unknown>;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    isText(text, MAX_STEP_LENGTH) &&
+    (timerSeconds === undefined || isTimerSeconds(timerSeconds)) &&
+    (timerLabel === undefined || isText(timerLabel, MAX_TIMER_LABEL_LENGTH))
   );
 }
 
@@ -151,7 +170,11 @@ function textRule(field: string, maxLength: number): FieldRule {
 const RECIPE_RULES: Record<string, FieldRule> = {
   title: nameRule("title"),
   ingredients: listRule("ingredients", isIngredient, "{ name, amount ≥ 0, unit }"),
-  steps: listRule("steps", (step) => isText(step, MAX_TEXT_LENGTH), `text of at most ${MAX_TEXT_LENGTH} characters`),
+  steps: listRule(
+    "steps",
+    isRecipeStep,
+    `{ text ≤ ${MAX_STEP_LENGTH} chars, timerSeconds? whole ${MIN_TIMER_SECONDS}–${MAX_TIMER_SECONDS}, timerLabel? ≤ ${MAX_TIMER_LABEL_LENGTH} chars }`
+  ),
   servings: (value) => (typeof value === "number" && value >= 1 ? null : "servings must be a positive number"),
   macros: (value) =>
     validateNutrition(value) ? null : "macros must include calories, protein, carbs, and fat, each a number ≥ 0",

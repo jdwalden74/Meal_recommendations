@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Heart, Pencil, UtensilsCrossed, ShoppingCart } from "lucide-react";
 import { Recipe } from "@/lib/interfaces";
+import { formatTimer, normalizeSteps } from "@/lib/recipeSteps";
 import { ServingsScaler } from "./ServingsScaler";
 import { IngredientList } from "./IngredientList";
 import { CookMode } from "./CookMode";
@@ -29,6 +30,7 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
 
   const recipe = recipes[index];
   if (!recipe) return null;
+  const steps = normalizeSteps(recipe.steps);
 
   const scale = servings / recipe.servings;
 
@@ -157,12 +159,19 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
               <section>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-3">Steps</h2>
                 <ol className="flex flex-col gap-4">
-                  {recipe.steps.map((step, i) => (
+                  {steps.map((step, i) => (
                     <li key={i} className="flex gap-3">
                       <span className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center justify-center mt-0.5">
                         {i + 1}
                       </span>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{step}</p>
+                      <div>
+                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{step.text}</p>
+                        {step.timerSeconds ? (
+                          <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                            ⏱ {step.timerLabel || "Timer"} · {formatTimer(step.timerSeconds)}
+                          </p>
+                        ) : null}
+                      </div>
                     </li>
                   ))}
                 </ol>
@@ -228,7 +237,7 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
       {cookMode && (
         <CookMode
           title={recipe.title}
-          steps={recipe.steps}
+          steps={steps}
           onClose={() => setCookMode(false)}
           onMarkCooked={markCooked}
         />

@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, GripVertical } from "lucide-react";
-import { RecipeIngredient, NutritionalInfo } from "@/lib/interfaces";
+import { RecipeIngredient, RecipeStep, NutritionalInfo } from "@/lib/interfaces";
+import { MAX_TIMER_LABEL_LENGTH } from "@/lib/validation";
 import { PhotoUpload } from "./PhotoUpload";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ type RecipeFormData = {
   title: string;
   photoUrl?: string;
   ingredients: RecipeIngredient[];
-  steps: string[];
+  steps: RecipeStep[];
   servings: number;
   macros: NutritionalInfo;
   tags: string[];
@@ -26,12 +27,15 @@ const EMPTY: RecipeFormData = {
   title: "",
   photoUrl: undefined,
   ingredients: [{ name: "", amount: 1, unit: "" }],
-  steps: [""],
+  steps: [{ text: "" }],
   servings: 4,
   macros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
   tags: [],
   notes: "",
 };
+
+const TIMER_INPUT_CLASS =
+  "px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400";
 
 export function RecipeForm({ initialData, recipeId }: RecipeFormProps) {
   const router = useRouter();
@@ -59,10 +63,14 @@ export function RecipeForm({ initialData, recipeId }: RecipeFormProps) {
   }
 
   // Steps
-  function updateStep(i: number, value: string) {
-    setField("steps", form.steps.map((s, idx) => (idx === i ? value : s)));
+  function updateStep(i: number, changes: Partial<RecipeStep>) {
+    setField("steps", form.steps.map((s, idx) => (idx === i ? { ...s, ...changes } : s)));
   }
-  function addStep() { setField("steps", [...form.steps, ""]); }
+  function setStepTimer(i: number, minutes: number, seconds: number) {
+    const total = Math.round(minutes * 60 + seconds);
+    updateStep(i, total > 0 ? { timerSeconds: total } : { timerSeconds: undefined, timerLabel: undefined });
+  }
+  function addStep() { setField("steps", [...form.steps, { text: "" }]); }
   function removeStep(i: number) { setField("steps", form.steps.filter((_, idx) => idx !== i)); }
 
   // Tags
@@ -183,23 +191,64 @@ export function RecipeForm({ initialData, recipeId }: RecipeFormProps) {
       <section>
         <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Steps</label>
         <div className="flex flex-col gap-2">
-          {form.steps.map((step, i) => (
-            <div key={i} className="flex items-start gap-2">
-              <span className="mt-2.5 text-sm font-bold text-emerald-500 w-5 text-right flex-shrink-0">{i + 1}.</span>
-              <textarea
-                value={step}
-                onChange={(e) => updateStep(i, e.target.value)}
-                rows={2}
-                placeholder={`Step ${i + 1}…`}
-                className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none"
-              />
-              {form.steps.length > 1 && (
-                <button type="button" onClick={() => removeStep(i)} className="mt-2 p-1 text-slate-400 hover:text-red-400 transition-colors">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          ))}
+          {form.steps.map((step, i) => {
+            const minutes = Math.floor((step.timerSeconds ?? 0) / 60);
+            const seconds = (step.timerSeconds ?? 0) % 60;
+            return (
+              <div key={i} className="flex items-start gap-2">
+                <span className="mt-2.5 text-sm font-bold text-emerald-500 w-5 text-right flex-shrink-0">{i + 1}.</span>
+                <div className="flex-1 flex flex-col gap-1.5">
+                  <textarea
+                    value={step.text}
+                    onChange={(e) => updateStep(i, { text: e.target.value })}
+                    rows={2}
+                    placeholder={`Step ${i + 1}…`}
+                    className="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none"
+                  />
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span aria-hidden>⏱</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={step.timerSeconds ? minutes : ""}
+                      onChange={(e) => setStepTimer(i, Number(e.target.value), seconds)}
+                      aria-label={`Step ${i + 1} timer minutes`}
+                      placeholder="min"
+                      className={cn(TIMER_INPUT_CLASS, "w-14")}
+                    />
+                    min
+                    <input
+                      type="number"
+                      min={0}
+                      max={59}
+                      value={step.timerSeconds ? seconds : ""}
+                      onChange={(e) => setStepTimer(i, minutes, Number(e.target.value))}
+                      aria-label={`Step ${i + 1} timer seconds`}
+                      placeholder="sec"
+                      className={cn(TIMER_INPUT_CLASS, "w-14")}
+                    />
+                    sec
+                    {step.timerSeconds ? (
+                      <input
+                        type="text"
+                        value={step.timerLabel ?? ""}
+                        onChange={(e) => updateStep(i, { timerLabel: e.target.value || undefined })}
+                        maxLength={MAX_TIMER_LABEL_LENGTH}
+                        aria-label={`Step ${i + 1} timer label`}
+                        placeholder="Timer label (optional)"
+                        className={cn(TIMER_INPUT_CLASS, "flex-1 min-w-0")}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+                {form.steps.length > 1 && (
+                  <button type="button" onClick={() => removeStep(i)} className="mt-2 p-1 text-slate-400 hover:text-red-400 transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
           <button type="button" onClick={addStep} className="flex items-center gap-1.5 text-sm text-emerald-500 hover:text-emerald-600 font-medium transition-colors mt-1">
             <Plus className="w-4 h-4" />
             Add step

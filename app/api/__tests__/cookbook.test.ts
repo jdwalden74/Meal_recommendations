@@ -38,10 +38,12 @@ const macros = { calories: 500, protein: 30, carbs: 40, fat: 20 };
 const valid = {
   title: "Chili",
   ingredients: [{ name: "beans", amount: 1, unit: "can" }],
-  steps: ["Simmer"],
+  steps: [{ text: "Simmer", timerSeconds: 600, timerLabel: "Sauce" }],
   servings: 2,
   macros,
 };
+
+const STEP_ERROR = "each of steps must be { text ≤ 500 chars, timerSeconds? whole 5–21600, timerLabel? ≤ 40 chars }";
 
 const asNext = (request: Request) => new NextRequest(request);
 const idParams = () => ({ params: Promise.resolve({ id: "r1" }) });
@@ -105,6 +107,9 @@ describe("cookbook: POST invalid body → 400", () => {
     ["negative ingredient amount", { ...valid, ingredients: [{ name: "beans", amount: -1, unit: "can" }] }, "each of ingredients must be { name, amount ≥ 0, unit }"],
     ["title over 200 characters", { ...valid, title: "x".repeat(201) }, "title must be at most 200 characters"],
     ["tags not an array", { ...valid, tags: "dinner" }, "tags must be an array"],
+    ["step as plain text (old format)", { ...valid, steps: ["Simmer"] }, STEP_ERROR],
+    ["step timer over 6 hours", { ...valid, steps: [{ text: "Smoke", timerSeconds: 21601 }] }, STEP_ERROR],
+    ["step text over 500 characters", { ...valid, steps: [{ text: "x".repeat(501) }] }, STEP_ERROR],
   ];
 
   for (const [label, body, message] of bodies) {
@@ -132,6 +137,14 @@ describe("cookbook: PUT invalid body → 400", () => {
     const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { servings: 0 })), idParams());
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("servings must be a positive number");
+    expectNoDataAccess();
+  });
+
+  it("a step with a timer label over 40 characters", async () => {
+    const steps = [{ text: "Bake", timerSeconds: 1500, timerLabel: "x".repeat(41) }];
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { steps })), idParams());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe(STEP_ERROR);
     expectNoDataAccess();
   });
 
@@ -261,6 +274,14 @@ describe("cookbook: valid requests are scoped to the signed-in user", () => {
     );
     expect(res.status).toBe(200);
     expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { title: "New" });
+  });
+
+  it("PUT stores structured steps as sent", async () => {
+    const steps = [{ text: "Chop" }, { text: "Bake", timerSeconds: 1500, timerLabel: "Oven" }];
+    data.recipes.updateRecipe.mockResolvedValueOnce({ title: "Chili", steps });
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { steps })), idParams());
+    expect(res.status).toBe(200);
+    expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { steps });
   });
 
   it("PUT stores lastCooked as a Date (Mark as cooked)", async () => {

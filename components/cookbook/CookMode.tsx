@@ -2,11 +2,12 @@
 import { useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { RecipeStep } from "@/lib/interfaces";
 import { useWakeLock } from "@/hooks/useWakeLock";
 
 interface CookModeProps {
   title: string;
-  steps: string[];
+  steps: RecipeStep[];
   onClose: () => void;
   onMarkCooked: () => void;
 }
@@ -40,7 +41,7 @@ export function CookMode({ title, steps, onClose, onMarkCooked }: CookModeProps)
       {/* Step content */}
       <div className="flex-1 overflow-y-auto px-6 py-4 flex items-center">
         <p className="text-2xl leading-relaxed font-medium text-slate-900 dark:text-white">
-          {steps[stepIndex]}
+          {steps[stepIndex].text}
         </p>
       </div>
 

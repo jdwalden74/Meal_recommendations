@@ -119,13 +119,19 @@ export interface RecipeIngredient {
   unit: string;
 }
 
+export interface RecipeStep {
+  text: string;
+  timerSeconds?: number;
+  timerLabel?: string;
+}
+
 export interface Recipe {
   _id?: ObjectId;
   userId: string;             // matches session user email
   title: string;
   photoUrl?: string;          // Vercel Blob URL
   ingredients: RecipeIngredient[];
-  steps: string[];
+  steps: (string | RecipeStep)[]; // older recipes hold plain strings; read through normalizeSteps()
   servings: number;           // base serving count
   macros: NutritionalInfo;    // per-serving macros
   tags: string[];
