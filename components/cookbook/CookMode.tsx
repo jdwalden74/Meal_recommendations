@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useWakeLock } from "@/hooks/useWakeLock";
 
 interface CookModeProps {
   title: string;
@@ -12,19 +13,7 @@ interface CookModeProps {
 
 export function CookMode({ title, steps, onClose, onMarkCooked }: CookModeProps) {
   const [stepIndex, setStepIndex] = useState(0);
-
-  // Request wake lock so the screen stays on during cooking
-  useEffect(() => {
-    let wakeLock: WakeLockSentinel | null = null;
-    if ("wakeLock" in navigator) {
-      navigator.wakeLock.request("screen").then((lock) => {
-        wakeLock = lock;
-      }).catch(() => {
-        // Wake lock not available — silently ignore
-      });
-    }
-    return () => { wakeLock?.release(); };
-  }, []);
+  useWakeLock();
 
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === steps.length - 1;
