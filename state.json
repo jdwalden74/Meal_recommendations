@@ -502,16 +502,27 @@
       "pr": 64,
       "finished": "2026-12-22T01:49:00-05:00"
     },
-    "K2": {
-      "name": "Cook mode timers",
-      "status": "in_review",
+    "K2a": {
+      "name": "Cook mode timers, part 1: timer logic",
+      "status": "merged",
       "branch": "nightly/2026-12-22-k2",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-22T01:50:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes (size 480, mark-cooked before confirm, sound unlock only on Start, stale stepIndex crash, UI untested); splitting: K2 PR = reducer only, UI kept on nightly/2026-12-22-k2b for K2b",
-      "pr": 65
+      "notes": "merged after round-2 approve; split after round 1 (480 lines): reducer + restoreTimers(saved, stepCount, now) only; UI drafted on nightly/2026-12-22-k2b",
+      "pr": 65,
+      "finished": "2026-12-22T01:57:00-05:00"
+    },
+    "K2b": {
+      "name": "Cook mode timers, part 2: cook-mode UI",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-22-k2b",
+      "attempts": 0,
+      "review_rounds": 0,
+      "started": "2026-12-22T01:57:00-05:00",
+      "kind": "code",
+      "notes": "drafted, not reviewed: branch has TimerTray, useCookTimers, useTimerAlarm, CookMode wiring on top of old K2 head (bbdbe20); rebase/merge onto main (K2a merged as 404feac, restoreTimers now takes stepCount). To fix from K2 round 1: confirm before onMarkCooked; unlockSound on any tap in cook mode (root onClick); pass steps.length to restoreTimers; tests for TimerTray (renderToStaticMarkup), close/confirm (pull into pure fn), restore wiring; nits: now up to 1 s stale, confirm counts paused as running, long JSX lines"
     }
   }
 }
