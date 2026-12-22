@@ -507,10 +507,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-22-k2",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-22T01:50:00-05:00",
       "kind": "code",
-      "notes": "PR #65 opened, in review; ~480 lines",
+      "notes": "round 1 changes (size 480, mark-cooked before confirm, sound unlock only on Start, stale stepIndex crash, UI untested); splitting: K2 PR = reducer only, UI kept on nightly/2026-12-22-k2b for K2b",
       "pr": 65
     }
   }
