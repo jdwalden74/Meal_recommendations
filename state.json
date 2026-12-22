@@ -504,13 +504,14 @@
     },
     "K2": {
       "name": "Cook mode timers",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-22-k2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-22T01:50:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #65 opened, in review; ~480 lines",
+      "pr": 65
     }
   }
 }
