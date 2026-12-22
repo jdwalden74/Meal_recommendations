@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  type CookTimer,
+  type CookTimerAction,
+  cookTimersReducer,
+  restoreTimers,
+  timeLeftMs,
+  timersStorageKey,
+} from "@/lib/cookTimers";
+
+const T0 = 1_000_000; // an arbitrary "now" in epoch ms
+const TEN_MIN = 10 * 60_000;
+
+const start = (stepIndex: number, durationMs = TEN_MIN, now = T0): CookTimerAction => ({
+  type: "start",
+  stepIndex,
+  label: `Step ${stepIndex + 1}`,
+  durationMs,
+  now,
+});
+
+const run = (actions: CookTimerAction[], from: CookTimer[] = []) => actions.reduce(cookTimersReducer, from);
+
+describe("cookTimersReducer", () => {
+  it("starts a running timer that ends after its duration", () => {
+    const [timer] = run([start(0)]);
+
+    expect(timer).toEqual({
+      stepIndex: 0,
+      label: "Step 1",
+      durationMs: TEN_MIN,
+      status: "running",
+      endsAt: T0 + TEN_MIN,
+      remainingMs: TEN_MIN,
+    });
+    expect(timeLeftMs(timer, T0 + 60_000)).toBe(TEN_MIN - 60_000);
+  });
+
+  it("keeps several timers at once, one per step", () => {
+    const timers = run([start(0), start(2, 5 * 60_000), start(0, 60_000, T0 + 1)]);
+
+    expect(timers.map((t) => [t.stepIndex, t.durationMs])).toEqual([
+      [2, 5 * 60_000],
+      [0, 60_000],
+    ]);
+  });
+
+  it("pauses with the time left, and resumes from it", () => {
+    const paused = run([start(0), { type: "pause", stepIndex: 0, now: T0 + 4 * 60_000 }]);
+    expect(paused[0]).toMatchObject({ status: "paused", endsAt: null, remainingMs: 6 * 60_000 });
+    expect(timeLeftMs(paused[0], T0 + 99 * 60_000)).toBe(6 * 60_000);
+
+    const resumed = run([{ type: "resume", stepIndex: 0, now: T0 + 20 * 60_000 }], paused);
+    expect(resumed[0]).toMatchObject({ status: "running", endsAt: T0 + 26 * 60_000 });
+  });
+
+  it("only changes the timer for the given step", () => {
+    const timers = run([start(0), start(1), { type: "pause", stepIndex: 1, now: T0 + 1_000 }]);
+
+    expect(timers.map((t) => t.status)).toEqual(["running", "paused"]);
+  });
+
+  it("resets a timer to its full duration, stopped", () => {
+    const timers = run([start(0), { type: "reset", stepIndex: 0 }]);
+
+    expect(timers[0]).toMatchObject({ status: "paused", endsAt: null, remainingMs: TEN_MIN });
+  });
+
+  it("dismiss removes the timer", () => {
+    expect(run([start(0), start(1), { type: "dismiss", stepIndex: 0 }]).map((t) => t.stepIndex)).toEqual([1]);
+  });
+
+  it("tick marks a timer done once now reaches endsAt, and not before", () => {
+    const before = run([start(0), { type: "tick", now: T0 + TEN_MIN - 1 }]);
+    expect(before[0].status).toBe("running");
+
+    const after = run([{ type: "tick", now: T0 + TEN_MIN }], before);
+    expect(after[0]).toMatchObject({ status: "done", endsAt: null, remainingMs: 0 });
+    expect(timeLeftMs(after[0], T0 + TEN_MIN)).toBe(0);
+  });
+
+  it("tick leaves paused timers alone", () => {
+    const timers = run([start(0), { type: "pause", stepIndex: 0, now: T0 }, { type: "tick", now: T0 + 2 * TEN_MIN }]);
+
+    expect(timers[0].status).toBe("paused");
+  });
+
+  it("+1 min restarts a finished timer for one minute", () => {
+    const timers = run([start(0), { type: "tick", now: T0 + TEN_MIN }, { type: "addMinute", stepIndex: 0, now: T0 + TEN_MIN + 5_000 }]);
+
+    expect(timers[0]).toMatchObject({ status: "running", endsAt: T0 + TEN_MIN + 65_000 });
+  });
+
+  const ignored: [string, CookTimerAction[]][] = [
+    ["pausing a paused timer", [{ type: "pause", stepIndex: 0, now: T0 }, { type: "pause", stepIndex: 0, now: T0 + 1 }]],
+    ["resuming a running timer", [{ type: "resume", stepIndex: 0, now: T0 + 1 }]],
+    ["+1 min on a running timer", [{ type: "addMinute", stepIndex: 0, now: T0 + 1 }]],
+    ["an action for a step without a timer", [{ type: "pause", stepIndex: 5, now: T0 + 1 }]],
+  ];
+
+  it.each(ignored)("ignores %s", (_label, actions) => {
+    const before = run([start(0), ...actions.slice(0, -1)]);
+
+    expect(run(actions.slice(-1), before)).toEqual(before);
+  });
+});
+
+describe("restoreTimers", () => {
+  const saved = (timers: unknown) => JSON.stringify(timers);
+
+  it("restores saved timers and marks the ones that ended meanwhile as done", () => {
+    const timers = run([start(0, 60_000), start(1, TEN_MIN), { type: "pause", stepIndex: 1, now: T0 }]);
+
+    const restored = restoreTimers(saved(timers), T0 + 2 * 60_000);
+
+    expect(restored.map((t) => [t.stepIndex, t.status])).toEqual([
+      [0, "done"],
+      [1, "paused"],
+    ]);
+  });
+
+  it("keeps a still-running timer running with its original end time", () => {
+    const restored = restoreTimers(saved(run([start(0)])), T0 + 60_000);
+
+    expect(restored[0]).toMatchObject({ status: "running", endsAt: T0 + TEN_MIN });
+  });
+
+  it.each([
+    ["nothing saved", null],
+    ["broken JSON", "{not json"],
+    ["not a list", saved({ stepIndex: 0 })],
+  ])("returns no timers for %s", (_label, value) => {
+    expect(restoreTimers(value, T0)).toEqual([]);
+  });
+
+  it("drops entries that aren't timers", () => {
+    const [valid] = run([start(0)]);
+    const entries = [valid, null, "timer", { ...valid, stepIndex: 1.5 }, { ...valid, status: "idle" }, { ...valid, label: 3 }];
+
+    expect(restoreTimers(saved(entries), T0)).toEqual([valid]);
+  });
+});
+
+describe("timersStorageKey", () => {
+  it("is per recipe", () => {
+    expect(timersStorageKey("r1")).toBe("cook-timers:r1");
+  });
+});

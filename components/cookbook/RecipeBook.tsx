@@ -236,6 +236,7 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
 
       {cookMode && (
         <CookMode
+          recipeId={String(recipe._id)}
           title={recipe.title}
           steps={steps}
           onClose={() => setCookMode(false)}
