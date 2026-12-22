@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { RecipeIngredient, RecipeStep, NutritionalInfo } from "@/lib/interfaces";
-import { MAX_TIMER_LABEL_LENGTH } from "@/lib/validation";
+import { toTimerSeconds } from "@/lib/recipeSteps";
+import { MAX_STEP_LENGTH, MAX_TIMER_LABEL_LENGTH } from "@/lib/validation";
 import { PhotoUpload } from "./PhotoUpload";
 import { cn } from "@/lib/utils";
 
@@ -66,9 +67,9 @@ export function RecipeForm({ initialData, recipeId }: RecipeFormProps) {
   function updateStep(i: number, changes: Partial<RecipeStep>) {
     setField("steps", form.steps.map((s, idx) => (idx === i ? { ...s, ...changes } : s)));
   }
+  // Keeps the label while the time is cleared mid-edit; a label without a timer is never shown.
   function setStepTimer(i: number, minutes: number, seconds: number) {
-    const total = Math.round(minutes * 60 + seconds);
-    updateStep(i, total > 0 ? { timerSeconds: total } : { timerSeconds: undefined, timerLabel: undefined });
+    updateStep(i, { timerSeconds: toTimerSeconds(minutes, seconds) });
   }
   function addStep() { setField("steps", [...form.steps, { text: "" }]); }
   function removeStep(i: number) { setField("steps", form.steps.filter((_, idx) => idx !== i)); }
@@ -201,6 +202,7 @@ export function RecipeForm({ initialData, recipeId }: RecipeFormProps) {
                   <textarea
                     value={step.text}
                     onChange={(e) => updateStep(i, { text: e.target.value })}
+                    maxLength={MAX_STEP_LENGTH}
                     rows={2}
                     placeholder={`Step ${i + 1}…`}
                     className="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none"

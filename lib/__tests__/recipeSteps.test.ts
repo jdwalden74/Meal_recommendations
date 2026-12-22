@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimer, normalizeSteps } from "@/lib/recipeSteps";
+import { formatTimer, normalizeSteps, toTimerSeconds } from "@/lib/recipeSteps";
 
 describe("normalizeSteps", () => {
   it.each([
@@ -13,6 +13,19 @@ describe("normalizeSteps", () => {
     ["no steps", [], []],
   ])("reads %s", (_label, stored, expected) => {
     expect(normalizeSteps(stored)).toEqual(expected);
+  });
+});
+
+describe("toTimerSeconds", () => {
+  it.each([
+    [0, 0, undefined],
+    [1, 30, 90],
+    [0, 90, 90],
+    [10, 0, 600],
+    [0, 4.6, 5],
+    [-1, 30, undefined],
+  ])("%s min %s sec → %s", (minutes, seconds, expected) => {
+    expect(toTimerSeconds(minutes, seconds)).toBe(expected);
   });
 });
 
