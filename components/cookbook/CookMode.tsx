@@ -1,44 +1,20 @@
 "use client";
 import { useState } from "react";
-import { X, ChevronLeft, ChevronRight, Timer } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RecipeStep } from "@/lib/interfaces";
-import { formatTimer } from "@/lib/recipeSteps";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { useCookTimers } from "@/hooks/useCookTimers";
-import { useTimerAlarm } from "@/hooks/useTimerAlarm";
-import { TimerTray } from "./TimerTray";
 
 interface CookModeProps {
-  recipeId: string;
   title: string;
   steps: RecipeStep[];
   onClose: () => void;
   onMarkCooked: () => void;
 }
 
-export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: CookModeProps) {
+export function CookMode({ title, steps, onClose, onMarkCooked }: CookModeProps) {
   const [stepIndex, setStepIndex] = useState(0);
   useWakeLock();
-  const { timers, now, dispatch, clearSaved } = useCookTimers(recipeId);
-  const unlockSound = useTimerAlarm(timers.some((t) => t.status === "done"));
-
-  const step = steps[stepIndex];
-  // Offered until this step's timer has been started (it then lives in the tray).
-  const startableSeconds = timers.some((t) => t.stepIndex === stepIndex) ? undefined : step.timerSeconds;
-
-  function startTimer(timerSeconds: number) {
-    unlockSound();
-    const label = step.timerLabel || `Step ${stepIndex + 1}`;
-    dispatch({ type: "start", stepIndex, label, durationMs: timerSeconds * 1000, now: Date.now() });
-  }
-
-  function close() {
-    const active = timers.filter((t) => t.status !== "done").length;
-    if (active > 0 && !window.confirm(`Stop ${active} running timer${active === 1 ? "" : "s"}?`)) return;
-    clearSaved();
-    onClose();
-  }
 
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === steps.length - 1;
@@ -49,7 +25,7 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate pr-4">{title}</h2>
         <button
-          onClick={close}
+          onClick={onClose}
           className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           aria-label="Exit cook mode"
         >
@@ -63,20 +39,11 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
       </div>
 
       {/* Step content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 flex flex-col justify-center gap-6">
-        <p className="text-2xl leading-relaxed font-medium text-slate-900 dark:text-white">{step.text}</p>
-        {startableSeconds ? (
-          <button
-            onClick={() => startTimer(startableSeconds)}
-            className="self-start flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
-          >
-            <Timer className="w-4 h-4" />
-            Start {formatTimer(startableSeconds)} timer
-          </button>
-        ) : null}
+      <div className="flex-1 overflow-y-auto px-6 py-4 flex items-center">
+        <p className="text-2xl leading-relaxed font-medium text-slate-900 dark:text-white">
+          {steps[stepIndex].text}
+        </p>
       </div>
-
-      <TimerTray timers={timers} now={now} dispatch={dispatch} onJumpToStep={setStepIndex} />
 
       {/* Progress dots */}
       <div className="flex justify-center gap-1.5 py-3">
@@ -111,7 +78,7 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
         {isLast ? (
           <>
             <button
-              onClick={close}
+              onClick={onClose}
               className="flex-1 py-3 rounded-xl font-medium text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
             >
               Done!
@@ -119,7 +86,7 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
             <button
               onClick={() => {
                 onMarkCooked();
-                close();
+                onClose();
               }}
               className="flex-1 py-3 rounded-xl font-medium text-sm bg-emerald-500 hover:bg-emerald-600 text-white transition-colors"
             >

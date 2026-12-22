@@ -9,6 +9,7 @@ import {
 } from "@/lib/cookTimers";
 
 const T0 = 1_000_000; // an arbitrary "now" in epoch ms
+const STEP_COUNT = 5;
 const TEN_MIN = 10 * 60_000;
 
 const start = (stepIndex: number, durationMs = TEN_MIN, now = T0): CookTimerAction => ({
@@ -79,6 +80,12 @@ describe("cookTimersReducer", () => {
     expect(timeLeftMs(after[0], T0 + TEN_MIN)).toBe(0);
   });
 
+  it("tick returns the same array when no timer ended", () => {
+    const timers = run([start(0)]);
+
+    expect(cookTimersReducer(timers, { type: "tick", now: T0 + 1 })).toBe(timers);
+  });
+
   it("tick leaves paused timers alone", () => {
     const timers = run([start(0), { type: "pause", stepIndex: 0, now: T0 }, { type: "tick", now: T0 + 2 * TEN_MIN }]);
 
@@ -111,7 +118,7 @@ describe("restoreTimers", () => {
   it("restores saved timers and marks the ones that ended meanwhile as done", () => {
     const timers = run([start(0, 60_000), start(1, TEN_MIN), { type: "pause", stepIndex: 1, now: T0 }]);
 
-    const restored = restoreTimers(saved(timers), T0 + 2 * 60_000);
+    const restored = restoreTimers(saved(timers), STEP_COUNT, T0 + 2 * 60_000);
 
     expect(restored.map((t) => [t.stepIndex, t.status])).toEqual([
       [0, "done"],
@@ -120,7 +127,7 @@ describe("restoreTimers", () => {
   });
 
   it("keeps a still-running timer running with its original end time", () => {
-    const restored = restoreTimers(saved(run([start(0)])), T0 + 60_000);
+    const restored = restoreTimers(saved(run([start(0)])), STEP_COUNT, T0 + 60_000);
 
     expect(restored[0]).toMatchObject({ status: "running", endsAt: T0 + TEN_MIN });
   });
@@ -130,14 +137,23 @@ describe("restoreTimers", () => {
     ["broken JSON", "{not json"],
     ["not a list", saved({ stepIndex: 0 })],
   ])("returns no timers for %s", (_label, value) => {
-    expect(restoreTimers(value, T0)).toEqual([]);
+    expect(restoreTimers(value, STEP_COUNT, T0)).toEqual([]);
   });
 
   it("drops entries that aren't timers", () => {
     const [valid] = run([start(0)]);
     const entries = [valid, null, "timer", { ...valid, stepIndex: 1.5 }, { ...valid, status: "idle" }, { ...valid, label: 3 }];
 
-    expect(restoreTimers(saved(entries), T0)).toEqual([valid]);
+    expect(restoreTimers(saved(entries), STEP_COUNT, T0)).toEqual([valid]);
+  });
+
+  it("drops timers for steps the recipe no longer has", () => {
+    const timers = run([start(0), start(STEP_COUNT - 1), start(STEP_COUNT)]);
+    const negative = { ...timers[0], stepIndex: -1 };
+
+    const restored = restoreTimers(saved([...timers, negative]), STEP_COUNT, T0);
+
+    expect(restored.map((t) => t.stepIndex)).toEqual([0, STEP_COUNT - 1]);
   });
 });
 

@@ -55,10 +55,12 @@ export function cookTimersReducer(timers: CookTimer[], action: CookTimerAction):
     }
     case "dismiss":
       return timers.filter((t) => t.stepIndex !== action.stepIndex);
-    case "tick":
-      return timers.map((t) =>
-        t.status === "running" && t.endsAt !== null && t.endsAt <= action.now ? { ...t, status: "done", endsAt: null, remainingMs: 0 } : t
-      );
+    case "tick": {
+      const hasEnded = (t: CookTimer) => t.status === "running" && t.endsAt !== null && t.endsAt <= action.now;
+      // Same array when nothing ended, so a once-a-second tick doesn't trigger re-renders or saves.
+      if (!timers.some(hasEnded)) return timers;
+      return timers.map((t) => (hasEnded(t) ? { ...t, status: "done", endsAt: null, remainingMs: 0 } : t));
+    }
     default:
       return timers.map((t) => (t.stepIndex === action.stepIndex ? updateTimer(t, action) : t));
   }
@@ -79,8 +81,11 @@ function isCookTimer(value: unknown): value is CookTimer {
   );
 }
 
-/** Timers saved by an earlier visit; anything unreadable is dropped, and timers that ended meanwhile are done. */
-export function restoreTimers(saved: string | null, now: number): CookTimer[] {
+/**
+ * Timers saved by an earlier visit. Anything unreadable, or for a step the recipe no longer has (it was
+ * edited since), is dropped; timers that ended meanwhile come back as done.
+ */
+export function restoreTimers(saved: string | null, stepCount: number, now: number): CookTimer[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(saved ?? "[]");
@@ -88,5 +93,6 @@ export function restoreTimers(saved: string | null, now: number): CookTimer[] {
     return [];
   }
   if (!Array.isArray(parsed)) return [];
-  return cookTimersReducer(parsed.filter(isCookTimer), { type: "tick", now });
+  const timers = parsed.filter((t) => isCookTimer(t) && t.stepIndex >= 0 && t.stepIndex < stepCount);
+  return cookTimersReducer(timers, { type: "tick", now });
 }
