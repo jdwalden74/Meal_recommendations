@@ -480,14 +480,25 @@
     },
     "K5": {
       "name": "Keep cook mode's screen awake",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-22-k5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-22T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR #63 opened, in review",
-      "pr": 63
+      "notes": "merged after round-1 approve; keepScreenAwake() in lib/wakeLock.ts + hooks/useWakeLock.ts; re-requests on visible; hook wiring untested (no RTL)",
+      "pr": 63,
+      "finished": "2026-12-22T01:42:00-05:00"
+    },
+    "K1": {
+      "name": "Structured recipe steps",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-22-k1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-22T01:43:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
