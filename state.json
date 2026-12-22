@@ -495,10 +495,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-22-k1",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-22T01:43:00-05:00",
       "kind": "code",
-      "notes": "PR #64 opened, in review",
+      "notes": "round 1 changes: timer edit drops label, no render test, timer conversion untested; fixing",
       "pr": 64
     }
   }
