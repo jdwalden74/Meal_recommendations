@@ -5,6 +5,10 @@ import {
   MAX_LABEL_LENGTH,
   MAX_LIST_ITEMS,
   MAX_NAME_LENGTH,
+  MAX_STEP_LENGTH,
+  MAX_TIMER_LABEL_LENGTH,
+  MAX_TIMER_SECONDS,
+  MIN_TIMER_SECONDS,
   MAX_TEXT_LENGTH,
   MAX_URL_LENGTH,
   validateDayMeals,
@@ -291,11 +295,26 @@ const tooMany = (item: unknown) => Array(MAX_LIST_ITEMS + 1).fill(item);
 const recipe = (overrides: Record<string, unknown> = {}) => ({
   title: "Chili",
   ingredients: [ingredient()],
-  steps: ["Simmer"],
+  steps: [{ text: "Simmer" }],
   servings: 2,
   macros: nutrition(),
   ...overrides,
 });
+
+const STEP_ERROR = "each of steps must be { text ≤ 500 chars, timerSeconds? whole 5–21600, timerLabel? ≤ 40 chars }";
+const step = (overrides: Record<string, unknown> = {}) => ({ text: "Simmer", timerSeconds: 600, ...overrides });
+const stepCases: [string, unknown][] = [
+  ["step as plain text (old format)", "Simmer"],
+  ["step not an object", 1],
+  ["step without text", { timerSeconds: 600 }],
+  ["step text too long", step({ text: tooLong(MAX_STEP_LENGTH) })],
+  ["timer under the minimum", step({ timerSeconds: MIN_TIMER_SECONDS - 1 })],
+  ["timer over the maximum", step({ timerSeconds: MAX_TIMER_SECONDS + 1 })],
+  ["timer not a whole number", step({ timerSeconds: 90.5 })],
+  ["timer as text", step({ timerSeconds: "600" })],
+  ["timer label too long", step({ timerLabel: tooLong(MAX_TIMER_LABEL_LENGTH) })],
+  ["step with an unknown field", step({ done: true })],
+];
 
 describe("validateNewRecipe", () => {
   it("accepts a minimal recipe and one with every optional field", () => {
@@ -306,7 +325,7 @@ describe("validateNewRecipe", () => {
   });
 
   it("accepts what the recipe form sends for a new, untouched recipe", () => {
-    const blankForm = recipe({ title: "Soup", ingredients: [ingredient({ name: "", unit: "" })], steps: [""] });
+    const blankForm = recipe({ title: "Soup", ingredients: [ingredient({ name: "", unit: "" })], steps: [{ text: "" }] });
     expect(validateNewRecipe(blankForm)).toBeNull();
   });
 
@@ -314,7 +333,10 @@ describe("validateNewRecipe", () => {
     const atLimits = recipe({
       title: "x".repeat(MAX_NAME_LENGTH),
       ingredients: Array(MAX_LIST_ITEMS).fill(ingredient({ amount: 0 })),
-      steps: ["x".repeat(MAX_TEXT_LENGTH)],
+      steps: [
+        { text: "x".repeat(MAX_STEP_LENGTH), timerSeconds: MIN_TIMER_SECONDS },
+        { text: "Bake", timerSeconds: MAX_TIMER_SECONDS, timerLabel: "x".repeat(MAX_TIMER_LABEL_LENGTH) },
+      ],
       tags: ["x".repeat(MAX_LABEL_LENGTH)],
       notes: "x".repeat(MAX_TEXT_LENGTH),
       photoUrl: "x".repeat(MAX_URL_LENGTH),
@@ -332,9 +354,8 @@ describe("validateNewRecipe", () => {
     ["ingredient amount as string", recipe({ ingredients: [ingredient({ amount: "1" })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
     ["ingredient name too long", recipe({ ingredients: [ingredient({ name: tooLong(MAX_NAME_LENGTH) })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
     ["ingredient unit too long", recipe({ ingredients: [ingredient({ unit: tooLong(MAX_LABEL_LENGTH) })] }), "each of ingredients must be { name, amount ≥ 0, unit }"],
-    ["too many steps", recipe({ steps: tooMany("Stir") }), `steps must have at most ${MAX_LIST_ITEMS} items`],
-    ["step too long", recipe({ steps: [tooLong(MAX_TEXT_LENGTH)] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
-    ["step not text", recipe({ steps: [1] }), `each of steps must be text of at most ${MAX_TEXT_LENGTH} characters`],
+    ["too many steps", recipe({ steps: tooMany({ text: "Stir" }) }), `steps must have at most ${MAX_LIST_ITEMS} items`],
+    ...stepCases.map(([label, step]): [string, Record<string, unknown>, string] => [label, recipe({ steps: [step] }), STEP_ERROR]),
     ["servings 0", recipe({ servings: 0 }), "servings must be a positive number"],
     ["negative macros", recipe({ macros: { ...nutrition(), calories: -5 } }), "macros must include calories, protein, carbs, and fat, each a number ≥ 0"],
     ["missing macros", recipe({ macros: undefined }), "macros must include calories, protein, carbs, and fat, each a number ≥ 0"],

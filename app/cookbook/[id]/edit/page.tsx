@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { RecipeData } from "@/lib/datalayer";
 import { RecipeForm } from "@/components/cookbook/RecipeForm";
+import { normalizeSteps } from "@/lib/recipeSteps";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -34,7 +35,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
             title: recipe.title,
             photoUrl: recipe.photoUrl,
             ingredients: recipe.ingredients,
-            steps: recipe.steps,
+            steps: normalizeSteps(recipe.steps),
             servings: recipe.servings,
             macros: recipe.macros,
             tags: recipe.tags,
