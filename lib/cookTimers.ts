@@ -66,6 +66,13 @@ export function cookTimersReducer(timers: CookTimer[], action: CookTimerAction):
   }
 }
 
+/** What to ask before leaving cook mode, or null when no timer is still counting down or paused. */
+export function stopTimersQuestion(timers: CookTimer[]): string | null {
+  const unfinished = timers.filter((t) => t.status !== "done").length;
+  if (unfinished === 0) return null;
+  return `Stop ${unfinished} timer${unfinished === 1 ? "" : "s"}?`;
+}
+
 export const timersStorageKey = (recipeId: string) => `cook-timers:${recipeId}`;
 
 function isCookTimer(value: unknown): value is CookTimer {

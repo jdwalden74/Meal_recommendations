@@ -4,6 +4,7 @@ import {
   type CookTimerAction,
   cookTimersReducer,
   restoreTimers,
+  stopTimersQuestion,
   timeLeftMs,
   timersStorageKey,
 } from "@/lib/cookTimers";
@@ -154,6 +155,20 @@ describe("restoreTimers", () => {
     const restored = restoreTimers(saved([...timers, negative]), STEP_COUNT, T0);
 
     expect(restored.map((t) => t.stepIndex)).toEqual([0, STEP_COUNT - 1]);
+  });
+});
+
+describe("stopTimersQuestion", () => {
+  const twoRunningOnePaused = run([start(0), start(1), start(2), { type: "pause", stepIndex: 2, now: T0 }]);
+  const oneDone = run([start(0, 60_000), { type: "tick", now: T0 + 60_000 }]);
+
+  it.each([
+    ["no timers", [], null],
+    ["only finished timers", oneDone, null],
+    ["one unfinished timer", run([start(0)]), "Stop 1 timer?"],
+    ["running and paused timers, not finished ones", [...twoRunningOnePaused, ...oneDone], "Stop 3 timers?"],
+  ])("asks about %s", (_label, timers, question) => {
+    expect(stopTimersQuestion(timers)).toBe(question);
   });
 });
 
