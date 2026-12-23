@@ -534,7 +534,7 @@
       "review_rounds": 0,
       "started": "2026-12-23T01:50:00-05:00",
       "kind": "code",
-      "notes": "PR opened at 0e21a53; in review"
+      "pr": 67, "notes": "PR #67 opened at 0e21a53; in review"
     }
   }
 }
