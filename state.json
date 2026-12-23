@@ -528,13 +528,21 @@
     },
     "K2c": {
       "name": "Cook mode timers, part 3: alarm sound + vibration",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-23-k2c",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-23T01:50:00-05:00",
       "kind": "code",
-      "pr": 67, "notes": "PR #67 opened at 0e21a53; in review"
+      "pr": 67,
+      "notes": "merged after round-1 approve; ringAlarm/unlockAudio in lib/timerAlarm.ts; storage getter fix; iPhone silent switch may mute beeps (banner only)",
+      "finished": "2026-12-23T01:56:00-05:00"
+    },
+    "K2": {
+      "name": "Cook mode timers",
+      "status": "merged",
+      "kind": "code",
+      "notes": "done via K2a (#65) + K2b (#66) + K2c (#67)"
     }
   }
 }
