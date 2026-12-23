@@ -66,6 +66,15 @@ export function cookTimersReducer(timers: CookTimer[], action: CookTimerAction):
   }
 }
 
+/**
+ * Whether cook mode may close: yes when no timer is left counting down or paused, otherwise what
+ * the user answers to `confirm`.
+ */
+export function confirmStopTimers(timers: CookTimer[], confirm: (question: string) => boolean): boolean {
+  const unfinished = timers.filter((t) => t.status !== "done").length;
+  return unfinished === 0 || confirm(`Stop ${unfinished} timer${unfinished === 1 ? "" : "s"}?`);
+}
+
 export const timersStorageKey = (recipeId: string) => `cook-timers:${recipeId}`;
 
 function isCookTimer(value: unknown): value is CookTimer {
@@ -95,4 +104,28 @@ export function restoreTimers(saved: string | null, stepCount: number, now: numb
   if (!Array.isArray(parsed)) return [];
   const timers = parsed.filter((t) => isCookTimer(t) && t.stepIndex >= 0 && t.stepIndex < stepCount);
   return cookTimersReducer(timers, { type: "tick", now });
+}
+
+type TimerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+// Storage can throw (private mode, storage full, or none at all): timers then just aren't kept.
+
+/** The recipe's timers saved by an earlier visit (see restoreTimers). */
+export function loadTimers(storage: TimerStorage, recipeId: string, stepCount: number, now: number): CookTimer[] {
+  try {
+    return restoreTimers(storage.getItem(timersStorageKey(recipeId)), stepCount, now);
+  } catch {
+    return [];
+  }
+}
+
+/** Saves the recipe's timers; saving none removes the entry. */
+export function saveTimers(storage: TimerStorage, recipeId: string, timers: CookTimer[]) {
+  const key = timersStorageKey(recipeId);
+  try {
+    if (timers.length === 0) storage.removeItem(key);
+    else storage.setItem(key, JSON.stringify(timers));
+  } catch {
+    // See above.
+  }
 }
