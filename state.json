@@ -519,10 +519,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-22-k2b",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-23T01:40:00-05:00",
       "kind": "code",
-      "notes": "PR #66 opened at f054275; round-1 fixes applied; in review",
+      "notes": "round 1 CHANGES: tests for alarm, saving/tick, clicks; fixing",
       "pr": 66
     }
   }
