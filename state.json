@@ -525,6 +525,16 @@
       "notes": "merged after round-2 approve; tray + start button + exit question + per-recipe storage; alarm split off to K2c (lib/timerAlarm.ts drafted, not pushed yet); RTL question still open",
       "pr": 66,
       "finished": "2026-12-23T01:49:00-05:00"
+    },
+    "K2c": {
+      "name": "Cook mode timers, part 3: alarm sound + vibration",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-23-k2c",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-23T01:50:00-05:00",
+      "kind": "code",
+      "notes": "starting from main with the lib/timerAlarm.ts draft from K2b round 1"
     }
   }
 }
