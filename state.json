@@ -516,14 +516,15 @@
     },
     "K2b": {
       "name": "Cook mode timers, part 2: cook-mode UI",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-22-k2b",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-23T01:40:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES: tests for alarm, saving/tick, clicks; fixing",
-      "pr": 66
+      "notes": "merged after round-2 approve; tray + start button + exit question + per-recipe storage; alarm split off to K2c (lib/timerAlarm.ts drafted, not pushed yet); RTL question still open",
+      "pr": 66,
+      "finished": "2026-12-23T01:49:00-05:00"
     }
   }
 }
