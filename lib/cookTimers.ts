@@ -108,23 +108,24 @@ export function restoreTimers(saved: string | null, stepCount: number, now: numb
 
 type TimerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-// Storage can throw (private mode, storage full, or none at all): timers then just aren't kept.
+// Storage is passed as a getter because even reaching it can throw (none on the server, blocked site
+// data), as can using it (private mode, storage full): timers then just aren't kept.
 
 /** The recipe's timers saved by an earlier visit (see restoreTimers). */
-export function loadTimers(storage: TimerStorage, recipeId: string, stepCount: number, now: number): CookTimer[] {
+export function loadTimers(storage: () => TimerStorage, recipeId: string, stepCount: number, now: number): CookTimer[] {
   try {
-    return restoreTimers(storage.getItem(timersStorageKey(recipeId)), stepCount, now);
+    return restoreTimers(storage().getItem(timersStorageKey(recipeId)), stepCount, now);
   } catch {
     return [];
   }
 }
 
 /** Saves the recipe's timers; saving none removes the entry. */
-export function saveTimers(storage: TimerStorage, recipeId: string, timers: CookTimer[]) {
+export function saveTimers(storage: () => TimerStorage, recipeId: string, timers: CookTimer[]) {
   const key = timersStorageKey(recipeId);
   try {
-    if (timers.length === 0) storage.removeItem(key);
-    else storage.setItem(key, JSON.stringify(timers));
+    if (timers.length === 0) storage().removeItem(key);
+    else storage().setItem(key, JSON.stringify(timers));
   } catch {
     // See above.
   }
