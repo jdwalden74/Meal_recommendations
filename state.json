@@ -549,10 +549,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-23-k6",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-23T01:53:00-05:00",
       "kind": "code",
-      "notes": "PR #68 at e43438b; in review",
+      "notes": "round 1 CHANGES: fractions, \"between X and Y\"; fixing",
       "pr": 68
     }
   }
