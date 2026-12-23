@@ -22,10 +22,28 @@ export function formatTimer(totalSeconds: number): string {
 
 const SECONDS_PER_UNIT: Record<string, number> = { h: 3600, m: 60, s: 1 };
 
-// "10 minutes", "25–30 min" (the range's second number is skipped), "1.5 hrs", "a 10-minute rest".
-const DURATION = /(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*\d+(?:\.\d+)?)?[\s-]*(h(?:ours?|rs?)?|m(?:inutes?|ins?)|s(?:econds?|ecs?))\b/gi;
-// What may sit between the parts of one duration, as in "1 hour and 15 minutes".
-const COMPOUND_GAP = /^\s*(?:and\s*)?$/i;
+// A number as recipes write it: "10", "1.5", ".5", "1/2", "1 1/2".
+const NUMBER = String.raw`(?:\d+\s+)?\d+\/\d+|\d*\.?\d+`;
+const UNIT = String.raw`h(?:ours?|rs?)?|m(?:inutes?|ins?)|s(?:econds?|ecs?)`;
+// "10 minutes", "a 10-minute rest", and ranges, of which only the lower bound is kept: "25–30 min",
+// "1 to 2 hours", "between 25 and 30 minutes". The lookbehind stops a match starting mid-number.
+const DURATION = new RegExp(
+  String.raw`(?<![\d./])(?:between\s+(${NUMBER})\s+and\s+(?:${NUMBER})|(${NUMBER})(?:\s*(?:-|–|—|to)\s*(?:${NUMBER}))?)[\s-]*(${UNIT})\b`,
+  "gi"
+);
+// What may sit between the parts of one duration, as in "1 hour and 15 minutes" or "1 hour, 15 minutes".
+const COMPOUND_GAP = /^\s*,?\s*(?:and\s*)?$/i;
+
+/** "1 1/2" → 1.5, "1/2" → 0.5, "2.5" → 2.5. */
+function parseNumber(text: string): number {
+  return text
+    .trim()
+    .split(/\s+/)
+    .reduce((sum, part) => {
+      const [numerator, denominator] = part.split("/").map(Number);
+      return sum + (denominator === undefined ? numerator : numerator / denominator);
+    }, 0);
+}
 
 /**
  * Timer lengths in seconds mentioned in a step's text, in order, for suggesting a timer. A range
@@ -36,7 +54,8 @@ export function findDurations(text: string): number[] {
   const durations: number[] = [];
   let previousEnd = -1;
   for (const match of text.matchAll(DURATION)) {
-    const seconds = Number(match[1]) * SECONDS_PER_UNIT[match[2][0].toLowerCase()];
+    const [, betweenLower, lower, unit] = match;
+    const seconds = parseNumber(betweenLower ?? lower) * SECONDS_PER_UNIT[unit[0].toLowerCase()];
     const continuesPrevious = durations.length > 0 && COMPOUND_GAP.test(text.slice(previousEnd, match.index));
     if (continuesPrevious) durations[durations.length - 1] += seconds;
     else durations.push(seconds);
