@@ -4,11 +4,12 @@ import { X, ChevronLeft, ChevronRight, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RecipeStep } from "@/lib/interfaces";
 import { formatTimer } from "@/lib/recipeSteps";
-import { stopTimersQuestion } from "@/lib/cookTimers";
+import { confirmStopTimers } from "@/lib/cookTimers";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useCookTimers } from "@/hooks/useCookTimers";
-import { useTimerAlarm } from "@/hooks/useTimerAlarm";
 import { TimerTray } from "./TimerTray";
+
+const MS_PER_SECOND = 1000;
 
 interface CookModeProps {
   recipeId: string;
@@ -22,7 +23,6 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
   const [stepIndex, setStepIndex] = useState(0);
   useWakeLock();
   const { timers, now, dispatch, clearSaved } = useCookTimers(recipeId, steps.length);
-  const unlockSound = useTimerAlarm(timers.some((t) => t.status === "done"));
 
   const step = steps[stepIndex];
   // Offered until this step's timer has been started (it then lives in the tray).
@@ -30,13 +30,12 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
 
   function startTimer(timerSeconds: number) {
     const label = step.timerLabel || `Step ${stepIndex + 1}`;
-    dispatch({ type: "start", stepIndex, label, durationMs: timerSeconds * 1000, now: Date.now() });
+    dispatch({ type: "start", stepIndex, label, durationMs: timerSeconds * MS_PER_SECOND, now: Date.now() });
   }
 
   /** Leaves cook mode unless the user keeps unfinished timers going; returns whether it left. */
   function close(): boolean {
-    const question = stopTimersQuestion(timers);
-    if (question && !window.confirm(question)) return false;
+    if (!confirmStopTimers(timers, (question) => window.confirm(question))) return false;
     clearSaved();
     onClose();
     return true;
@@ -46,8 +45,7 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
   const isLast = stepIndex === steps.length - 1;
 
   return (
-    // Any tap unlocks the alarm sound: iOS only plays audio that a tap started.
-    <div onClick={unlockSound} className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate pr-4">{title}</h2>
@@ -65,18 +63,20 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
         Step {stepIndex + 1} of {steps.length}
       </div>
 
-      {/* Step content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 flex flex-col justify-center gap-6">
-        <p className="text-2xl leading-relaxed font-medium text-slate-900 dark:text-white">{step.text}</p>
-        {startableSeconds ? (
-          <button
-            onClick={() => startTimer(startableSeconds)}
-            className="self-start flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
-          >
-            <Timer className="w-4 h-4" />
-            Start {formatTimer(startableSeconds)} timer
-          </button>
-        ) : null}
+      {/* Step content: my-auto rather than justify-center, so a long step scrolls from its top */}
+      <div className="flex-1 overflow-y-auto px-6 py-4 flex">
+        <div className="my-auto flex flex-col gap-6">
+          <p className="text-2xl leading-relaxed font-medium text-slate-900 dark:text-white">{step.text}</p>
+          {startableSeconds ? (
+            <button
+              onClick={() => startTimer(startableSeconds)}
+              className="self-start flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
+            >
+              <Timer className="w-4 h-4" />
+              Start {formatTimer(startableSeconds)} timer
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <TimerTray timers={timers} now={now} dispatch={dispatch} onJumpToStep={setStepIndex} />

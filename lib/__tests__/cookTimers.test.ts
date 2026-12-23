@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type CookTimer,
   type CookTimerAction,
   cookTimersReducer,
+  loadTimers,
   restoreTimers,
-  stopTimersQuestion,
+  saveTimers,
+  confirmStopTimers,
   timeLeftMs,
   timersStorageKey,
 } from "@/lib/cookTimers";
@@ -158,17 +160,73 @@ describe("restoreTimers", () => {
   });
 });
 
-describe("stopTimersQuestion", () => {
+describe("confirmStopTimers", () => {
   const twoRunningOnePaused = run([start(0), start(1), start(2), { type: "pause", stepIndex: 2, now: T0 }]);
   const oneDone = run([start(0, 60_000), { type: "tick", now: T0 + 60_000 }]);
 
   it.each([
-    ["no timers", [], null],
-    ["only finished timers", oneDone, null],
+    ["no timers", []],
+    ["only finished timers", oneDone],
+  ])("closes without asking for %s", (_label, timers) => {
+    const confirm = vi.fn();
+
+    expect(confirmStopTimers(timers, confirm)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ["one unfinished timer", run([start(0)]), "Stop 1 timer?"],
     ["running and paused timers, not finished ones", [...twoRunningOnePaused, ...oneDone], "Stop 3 timers?"],
-  ])("asks about %s", (_label, timers, question) => {
-    expect(stopTimersQuestion(timers)).toBe(question);
+  ])("asks about %s and follows the answer", (_label, timers, question) => {
+    const confirm = vi.fn();
+
+    for (const answer of [true, false]) {
+      confirm.mockReturnValueOnce(answer);
+      expect(confirmStopTimers(timers, confirm)).toBe(answer);
+    }
+    expect(confirm).toHaveBeenCalledWith(question);
+  });
+});
+
+describe("loadTimers and saveTimers", () => {
+  const storage = () => {
+    const items = new Map<string, string>();
+    return {
+      items,
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    };
+  };
+  const fail = () => {
+    throw new Error("storage full");
+  };
+  const broken = { getItem: fail, setItem: fail, removeItem: fail };
+
+  it("saves timers per recipe and loads them back", () => {
+    const store = storage();
+    const timers = run([start(0)]);
+
+    saveTimers(store, "r1", timers);
+
+    expect([...store.items.keys()]).toEqual(["cook-timers:r1"]);
+    expect(loadTimers(store, "r1", STEP_COUNT, T0)).toEqual(timers);
+    expect(loadTimers(store, "r2", STEP_COUNT, T0)).toEqual([]);
+  });
+
+  it("removes the entry when there are no timers left", () => {
+    const store = storage();
+    saveTimers(store, "r1", run([start(0)]));
+
+    saveTimers(store, "r1", []);
+
+    expect(store.items.size).toBe(0);
+  });
+
+  it("keeps working when storage throws", () => {
+    expect(loadTimers(broken, "r1", STEP_COUNT, T0)).toEqual([]);
+    expect(() => saveTimers(broken, "r1", run([start(0)]))).not.toThrow();
+    expect(() => saveTimers(broken, "r1", [])).not.toThrow();
   });
 });
 
