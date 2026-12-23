@@ -546,14 +546,15 @@
     },
     "K6": {
       "name": "Timer suggestions from step text",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-23-k6",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-23T01:53:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES: fractions, \"between X and Y\"; fixing",
-      "pr": 68
+      "notes": "merged after round-2 approve; findDurations handles fractions, ranges (lower bound), compound; \"1-1/2 hours\" reads as 1 h (nit)",
+      "pr": 68,
+      "finished": "2026-12-23T02:05:00-05:00"
     }
   }
 }
