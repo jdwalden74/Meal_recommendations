@@ -3,7 +3,7 @@ import { useState } from "react";
 import { X, ChevronLeft, ChevronRight, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RecipeStep } from "@/lib/interfaces";
-import { formatTimer } from "@/lib/recipeSteps";
+import { findDurations, formatTimer } from "@/lib/recipeSteps";
 import { confirmStopTimers } from "@/lib/cookTimers";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useCookTimers } from "@/hooks/useCookTimers";
@@ -27,8 +27,11 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
   const unlockSound = useTimerAlarm(timers.some((t) => t.status === "done"));
 
   const step = steps[stepIndex];
-  // Offered until this step's timer has been started (it then lives in the tray).
-  const startableSeconds = timers.some((t) => t.stepIndex === stepIndex) ? undefined : step.timerSeconds;
+  // The step's own timer, else the first length its text mentions; offered until this step's timer
+  // has been started (it then lives in the tray).
+  const startableSeconds = timers.some((t) => t.stepIndex === stepIndex)
+    ? undefined
+    : (step.timerSeconds ?? findDurations(step.text)[0]);
 
   function startTimer(timerSeconds: number) {
     const label = step.timerLabel || `Step ${stepIndex + 1}`;

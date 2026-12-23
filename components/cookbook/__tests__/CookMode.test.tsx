@@ -35,7 +35,14 @@ describe("CookMode", () => {
     expect(render([{ text: "Simmer", timerSeconds: 600 }])).toContain("Start 10:00 timer");
   });
 
-  it("offers no timer for a step without one", () => {
+  it.each([
+    ["the step's own timer over its text", { text: "Simmer 5 minutes", timerSeconds: 600 }, "Start 10:00 timer"],
+    ["a length from a step's text when it has no timer", { text: "Simmer 5 minutes" }, "Start 5:00 timer"],
+  ])("offers %s", (_label, step, button) => {
+    expect(render([step])).toContain(button);
+  });
+
+  it("offers no timer for a step without one or any length in its text", () => {
     expect(render([{ text: "Chop" }])).not.toContain("timer");
   });
 
