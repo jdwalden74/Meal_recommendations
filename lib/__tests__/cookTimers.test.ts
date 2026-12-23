@@ -189,7 +189,7 @@ describe("confirmStopTimers", () => {
 });
 
 describe("loadTimers and saveTimers", () => {
-  const storage = () => {
+  const fakeStorage = () => {
     const items = new Map<string, string>();
     return {
       items,
@@ -204,29 +204,32 @@ describe("loadTimers and saveTimers", () => {
   const broken = { getItem: fail, setItem: fail, removeItem: fail };
 
   it("saves timers per recipe and loads them back", () => {
-    const store = storage();
+    const store = fakeStorage();
     const timers = run([start(0)]);
 
-    saveTimers(store, "r1", timers);
+    saveTimers(() => store, "r1", timers);
 
     expect([...store.items.keys()]).toEqual(["cook-timers:r1"]);
-    expect(loadTimers(store, "r1", STEP_COUNT, T0)).toEqual(timers);
-    expect(loadTimers(store, "r2", STEP_COUNT, T0)).toEqual([]);
+    expect(loadTimers(() => store, "r1", STEP_COUNT, T0)).toEqual(timers);
+    expect(loadTimers(() => store, "r2", STEP_COUNT, T0)).toEqual([]);
   });
 
   it("removes the entry when there are no timers left", () => {
-    const store = storage();
-    saveTimers(store, "r1", run([start(0)]));
+    const store = fakeStorage();
+    saveTimers(() => store, "r1", run([start(0)]));
 
-    saveTimers(store, "r1", []);
+    saveTimers(() => store, "r1", []);
 
     expect(store.items.size).toBe(0);
   });
 
-  it("keeps working when storage throws", () => {
-    expect(loadTimers(broken, "r1", STEP_COUNT, T0)).toEqual([]);
-    expect(() => saveTimers(broken, "r1", run([start(0)]))).not.toThrow();
-    expect(() => saveTimers(broken, "r1", [])).not.toThrow();
+  it.each([
+    ["using it throws", () => broken],
+    ["reaching it throws (blocked or missing)", fail],
+  ])("keeps working when %s", (_label, storage) => {
+    expect(loadTimers(storage, "r1", STEP_COUNT, T0)).toEqual([]);
+    expect(() => saveTimers(storage, "r1", run([start(0)]))).not.toThrow();
+    expect(() => saveTimers(storage, "r1", [])).not.toThrow();
   });
 });
 

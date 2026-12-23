@@ -7,6 +7,7 @@ import { formatTimer } from "@/lib/recipeSteps";
 import { confirmStopTimers } from "@/lib/cookTimers";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useCookTimers } from "@/hooks/useCookTimers";
+import { useTimerAlarm } from "@/hooks/useTimerAlarm";
 import { TimerTray } from "./TimerTray";
 
 const MS_PER_SECOND = 1000;
@@ -23,6 +24,7 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
   const [stepIndex, setStepIndex] = useState(0);
   useWakeLock();
   const { timers, now, dispatch, clearSaved } = useCookTimers(recipeId, steps.length);
+  const unlockSound = useTimerAlarm(timers.some((t) => t.status === "done"));
 
   const step = steps[stepIndex];
   // Offered until this step's timer has been started (it then lives in the tray).
@@ -45,7 +47,8 @@ export function CookMode({ recipeId, title, steps, onClose, onMarkCooked }: Cook
   const isLast = stepIndex === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col">
+    // Any tap unlocks the alarm sound: iOS only plays audio that a tap started.
+    <div onClick={unlockSound} className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate pr-4">{title}</h2>
