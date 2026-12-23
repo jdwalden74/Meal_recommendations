@@ -543,6 +543,16 @@
       "status": "merged",
       "kind": "code",
       "notes": "done via K2a (#65) + K2b (#66) + K2c (#67)"
+    },
+    "K6": {
+      "name": "Timer suggestions from step text",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-23-k6",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-23T01:53:00-05:00",
+      "kind": "code",
+      "notes": "starting"
     }
   }
 }
