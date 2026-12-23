@@ -518,11 +518,11 @@
       "name": "Cook mode timers, part 2: cook-mode UI",
       "status": "in_progress",
       "branch": "nightly/2026-12-22-k2b",
-      "attempts": 0,
+      "attempts": 1,
       "review_rounds": 0,
-      "started": "2026-12-22T01:57:00-05:00",
+      "started": "2026-12-23T01:40:00-05:00",
       "kind": "code",
-      "notes": "drafted, not reviewed: branch has TimerTray, useCookTimers, useTimerAlarm, CookMode wiring on top of old K2 head (bbdbe20); rebase/merge onto main (K2a merged as 404feac, restoreTimers now takes stepCount). To fix from K2 round 1: confirm before onMarkCooked; unlockSound on any tap in cook mode (root onClick); pass steps.length to restoreTimers; tests for TimerTray (renderToStaticMarkup), close/confirm (pull into pure fn), restore wiring; nits: now up to 1 s stale, confirm counts paused as running, long JSX lines"
+      "notes": "resumed 2026-12-23: merging main into k2b branch, then round-1 fixes"
     }
   }
 }
