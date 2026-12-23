@@ -528,13 +528,13 @@
     },
     "K2c": {
       "name": "Cook mode timers, part 3: alarm sound + vibration",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-23-k2c",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-23T01:50:00-05:00",
       "kind": "code",
-      "notes": "starting from main with the lib/timerAlarm.ts draft from K2b round 1"
+      "notes": "PR opened at 0e21a53; in review"
     }
   }
 }
