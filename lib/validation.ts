@@ -77,8 +77,20 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Body of POST /api/meal-plan/recipe. Returns the first error message, or null when valid. */
 export function validateRecipePlacement(body: Record<string, unknown>): string | null {
-  const { recipeId, weekStartDate, date, mealType } = body;
+  const { recipeId } = body;
   if (typeof recipeId !== "string" || !OBJECT_ID_REGEX.test(recipeId)) return "recipeId must be a recipe id.";
+  return validateMealSlot(body);
+}
+
+/** Body of POST /api/recipes/generate. Returns the first error message, or null when valid. */
+export function validateRecipeGeneration(body: Record<string, unknown>): string | null {
+  if (body.newVersion !== undefined && typeof body.newVersion !== "boolean") return "newVersion must be true or false.";
+  return validateMealSlot(body);
+}
+
+/** `{ weekStartDate, date, mealType }` naming one meal slot in a week's plan. */
+function validateMealSlot(body: Record<string, unknown>): string | null {
+  const { weekStartDate, date, mealType } = body;
   if (!isValidIsoDate(weekStartDate)) return "weekStartDate must be a valid ISO date string (YYYY-MM-DD).";
   if (!isValidIsoDate(date)) return "date must be a valid ISO date string (YYYY-MM-DD).";
   const dayOfWeek = (Date.parse(date) - Date.parse(weekStartDate)) / MS_PER_DAY;
