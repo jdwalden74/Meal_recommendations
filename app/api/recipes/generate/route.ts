@@ -4,7 +4,7 @@ import { DayMeals, MealType, Recipe } from "@/lib/interfaces";
 import { generateRecipe, recipeNameKey } from "@/lib/recipeGeneration";
 import { readJsonObject } from "@/lib/requestBody";
 import { getSessionUserId } from "@/lib/session";
-import { validateRecipeGeneration } from "@/lib/validation";
+import { DEFAULT_SERVINGS, validateRecipeGeneration } from "@/lib/validation";
 
 // ─── POST /api/recipes/generate ────────────────────────────────────────────────
 // Called only by the "Get recipe" button on a planned meal (James, 2026-12-12).
@@ -16,7 +16,6 @@ import { validateRecipeGeneration } from "@/lib/validation";
 
 const DAILY_GENERATION_LIMIT = 30;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_SERVINGS = 1;
 
 /** Emails in RECIPE_UNLIMITED_EMAILS (comma-separated) skip the daily limit, for James's testing. */
 function hasUnlimitedGenerations(email: string): boolean {

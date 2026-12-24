@@ -55,7 +55,7 @@ export interface UserPreferences {
   caloricTarget: number;           // daily calorie goal
   budgetPerWeek?: number;          // optional weekly grocery budget (USD)
   maxCookTimeMinutes?: number;     // optional max cook time per meal
-  defaultServings?: number;        // servings for generated recipes; 1 when unset
+  defaultServings?: number;        // whole 1–12: servings for generated recipes; 1 when unset
   updatedAt: Date;
 }
 

@@ -1,6 +1,7 @@
 import { UserPreferencesData } from "@/lib/datalayer";
 import { UserPreferences } from "@/lib/interfaces";
 import { getSessionUserId } from "@/lib/session";
+import { isServingCount, MAX_SERVINGS } from "@/lib/validation";
 
 // ─── GET /api/preferences ──────────────────────────────────────────────────────
 // Returns the stored preferences for the authenticated user.
@@ -77,6 +78,9 @@ export async function PUT(request: Request) {
     ) {
       errors.push("maxCookTimeMinutes must be a positive number if provided.");
     }
+    if (body.defaultServings !== undefined && !isServingCount(body.defaultServings)) {
+      errors.push(`defaultServings must be a whole number from 1 to ${MAX_SERVINGS} if provided.`);
+    }
 
     if (errors.length > 0) {
       return Response.json({ errors }, { status: 400 });
@@ -93,6 +97,7 @@ export async function PUT(request: Request) {
       ...(body.maxCookTimeMinutes !== undefined && {
         maxCookTimeMinutes: body.maxCookTimeMinutes,
       }),
+      ...(body.defaultServings !== undefined && { defaultServings: body.defaultServings }),
     };
 
     const prefsData = new UserPreferencesData();

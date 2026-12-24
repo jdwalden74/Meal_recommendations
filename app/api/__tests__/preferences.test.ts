@@ -59,6 +59,11 @@ describe("preferences: PUT invalid body → 400", () => {
     ["negative budget", { ...valid, budgetPerWeek: -1 }, "budgetPerWeek must be a non-negative number if provided."],
     ["string budget", { ...valid, budgetPerWeek: "50" }, "budgetPerWeek must be a non-negative number if provided."],
     ["cook time 0", { ...valid, maxCookTimeMinutes: 0 }, "maxCookTimeMinutes must be a positive number if provided."],
+    ...[0, 13, 1.5, "2", null].map((defaultServings): [string, unknown, string] => [
+      `defaultServings ${JSON.stringify(defaultServings)}`,
+      { ...valid, defaultServings },
+      "defaultServings must be a whole number from 1 to 12 if provided.",
+    ]),
   ];
 
   for (const [label, body, message] of bodies) {
@@ -89,6 +94,12 @@ describe("preferences: valid requests reach the data layer", () => {
     const res = await GET();
     expect(res.status).toBe(200);
     expect(data.prefs.getPreferences).toHaveBeenCalledWith("user@example.com");
+  });
+
+  it.each([1, 12])("PUT saves defaultServings %i", async (defaultServings) => {
+    const res = await PUT(jsonRequest(URL, "PUT", { ...valid, defaultServings }));
+    expect(res.status).toBe(200);
+    expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, defaultServings });
   });
 
   it("PUT saves only known fields for the signed-in user", async () => {
