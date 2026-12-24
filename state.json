@@ -603,10 +603,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-24-k4",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-24T02:07:00-05:00",
       "kind": "code",
-      "notes": "PR open; review round 1"
+      "notes": "round 1 (wrong-meal link, same-type meals) fixed; re-review requested"
     }
   }
 }
