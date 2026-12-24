@@ -579,6 +579,16 @@
       "notes": "merged after round-1 approve; generateRecipe + prompt + findGeneratedByName/countGeneratedSince; part-2 nits: safe-temp line, servings mismatch, uppercase JSON fence, test name",
       "pr": 71,
       "finished": "2026-12-24T02:08:00-05:00"
+    },
+    "K3b-2": {
+      "name": "Recipe generation API, part 2: the route",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-24-k3b-2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-24T01:56:00-05:00",
+      "kind": "code",
+      "notes": "POST /api/recipes/generate on top of K3b-1"
     }
   }
 }
