@@ -11,6 +11,7 @@ import { IngredientList } from "./IngredientList";
 import { CookMode } from "./CookMode";
 import { ShoppingListPanel } from "./ShoppingListPanel";
 import { AddToPlanPanel } from "./AddToPlanPanel";
+import { saveLastCooked } from "@/lib/recipeClient";
 import { cn } from "@/lib/utils";
 
 interface RecipeBookProps {
@@ -56,12 +57,7 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
   }
 
   async function markCooked() {
-    const res = await fetch(`/api/cookbook/${String(recipe._id)}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lastCooked: new Date().toISOString() }),
-    });
-    if (!res.ok) {
+    if (!(await saveLastCooked(String(recipe._id)))) {
       alert("Couldn't save that you cooked this. Please try again.");
       return;
     }

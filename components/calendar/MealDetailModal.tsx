@@ -4,15 +4,28 @@ import { useState } from 'react';
 import { X, Flame, Apple, Beef, Droplets, Pencil, UtensilsCrossed } from 'lucide-react';
 import { Meal } from './types';
 import { StarRating } from '@/components/ui/StarRating';
+import { MealRecipeActions } from './MealRecipeActions';
 
 interface MealDetailModalProps {
   meal: Meal | null;
   isOpen: boolean;
   onClose: () => void;
   onEdit?: (meal: Meal) => void;
+  /** The meal's day (YYYY-MM-DD); with onRecipeLinked, shows "Get recipe" / "Cook". */
+  date?: string;
+  canGetRecipe?: boolean;
+  onRecipeLinked?: (mealId: string, recipeId: string) => void;
 }
 
-export function MealDetailModal({ meal, isOpen, onClose, onEdit }: MealDetailModalProps) {
+export function MealDetailModal({
+  meal,
+  isOpen,
+  onClose,
+  onEdit,
+  date,
+  canGetRecipe = false,
+  onRecipeLinked,
+}: MealDetailModalProps) {
   const [rating, setRating] = useState<number | null>(meal?.rating ?? null);
 
   // Re-sync rating if a different meal is opened
@@ -136,6 +149,15 @@ export function MealDetailModal({ meal, isOpen, onClose, onEdit }: MealDetailMod
                 />
               </div>
             </div>
+
+            {date && onRecipeLinked && (
+              <MealRecipeActions
+                meal={meal}
+                date={date}
+                canGetRecipe={canGetRecipe}
+                onRecipeLinked={(recipeId) => onRecipeLinked(meal.id, recipeId)}
+              />
+            )}
 
             {/* Ingredients */}
             {meal.ingredients && meal.ingredients.length > 0 && (

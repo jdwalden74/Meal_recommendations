@@ -11,6 +11,7 @@ import { MealEditModal } from '@/components/calendar/MealEditModal';
 import { ChatBox } from '@/components/calendar/ChatBox';
 import { eachDayOfInterval } from 'date-fns';
 import { Meal, DayMeals, CalendarViewType } from '@/components/calendar/types';
+import { isFirstOfType, withRecipeId } from '@/lib/mealPlanRecipes';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -190,11 +191,30 @@ function CalendarContent() {
   // ── Detail modal ──────────────────────────────────────────────────────────
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [selectedMealDay, setSelectedMealDay] = useState<DayMeals | undefined>(undefined);
 
   // ── Edit / add modal ──────────────────────────────────────────────────────
   const [editMeal, setEditMeal] = useState<Meal | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [addingToDate, setAddingToDate] = useState<Date | null>(null);
+
+  /** The loaded day that holds the meal with this id. */
+  function findMealDay(mealId: string): DayMeals | undefined {
+    return [...calendarData, ...weekData].find((d) => d.meals.some((m) => m.id === mealId));
+  }
+
+  // The day is captured when the meal is opened, so refetches while the modal is open can't drop it.
+  function openDetail(meal: Meal) {
+    setSelectedMeal(meal);
+    setSelectedMealDay(findMealDay(meal.id));
+    setIsDetailOpen(true);
+  }
+
+  function handleRecipeLinked(mealId: string, recipeId: string) {
+    // A slow "Get recipe" may finish after another meal was opened: only link the one it was for.
+    setSelectedMeal((meal) => withRecipeId(meal, mealId, recipeId));
+    handleMealPlanChanged();
+  }
 
   function openEdit(meal: Meal) {
     setIsDetailOpen(false);
@@ -221,12 +241,7 @@ function CalendarContent() {
   function handleMealSave(updated: Meal) {
     // Determine which date is being modified.
     // For a new meal, use addingToDate. For an edit, find the day that owns the meal.
-    const targetDate: Date = addingToDate ?? (() => {
-      const owner = [...calendarData, ...weekData].find((d) =>
-        d.meals.some((m) => m.id === updated.id)
-      );
-      return owner?.date ?? selectedDate ?? currentDate;
-    })();
+    const targetDate: Date = addingToDate ?? findMealDay(updated.id)?.date ?? selectedDate ?? currentDate;
 
     const updateDay = (day: DayMeals): DayMeals => {
       if (!isSameDay(day.date, targetDate)) return day;
@@ -416,7 +431,7 @@ function CalendarContent() {
                 weekData={weekData}
                 selectedDate={selectedDate}
                 onDateSelect={setSelectedDate}
-                onMealClick={(meal) => { setSelectedMeal(meal); setIsDetailOpen(true); }}
+                onMealClick={openDetail}
                 onMealEdit={openEdit}
                 onAddMeal={openAddMeal}
               />
@@ -428,7 +443,7 @@ function CalendarContent() {
               <div className="sticky top-8 flex flex-col gap-6">
                 <SelectedDayMeals
                   dayData={selectedDayData}
-                  onMealClick={(meal) => { setSelectedMeal(meal); setIsDetailOpen(true); }}
+                  onMealClick={openDetail}
                   onMealEdit={openEdit}
                   onAddMeal={openAddMeal}
                 />
@@ -450,6 +465,9 @@ function CalendarContent() {
         isOpen={isDetailOpen}
         onClose={() => { setIsDetailOpen(false); setSelectedMeal(null); }}
         onEdit={openEdit}
+        date={selectedMealDay && format(selectedMealDay.date, 'yyyy-MM-dd')}
+        canGetRecipe={!!selectedMeal && !!selectedMealDay && isFirstOfType(selectedMealDay.meals, selectedMeal)}
+        onRecipeLinked={handleRecipeLinked}
       />
 
       <MealEditModal

@@ -59,10 +59,30 @@ function mealFromRecipe(recipe: Recipe, type: MealType, replacing?: Meal): Meal 
 }
 
 /**
- * The POST /api/meal-plan/recipe body that puts a recipe into a day's meal slot. Weeks start on
- * Sunday, like the calendar's (date-fns `startOfWeek` default).
+ * The `{ weekStartDate, date, mealType }` naming a day's meal slot. Weeks start on Sunday, like
+ * the calendar's (date-fns `startOfWeek` default).
  */
-export function recipePlacement(recipeId: string, date: string, mealType: MealType) {
+export function mealSlot(date: string, mealType: MealType) {
   const weekStartDate = format(startOfWeek(parseISO(date)), "yyyy-MM-dd");
-  return { recipeId, weekStartDate, date, mealType };
+  return { weekStartDate, date, mealType };
+}
+
+/** The POST /api/meal-plan/recipe body that puts a recipe into a day's meal slot. */
+export function recipePlacement(recipeId: string, date: string, mealType: MealType) {
+  return { recipeId, ...mealSlot(date, mealType) };
+}
+
+type MealLike = { id: string; type: string };
+
+/**
+ * Whether the meal is its day's first of its type. Recipe generation addresses a meal by
+ * date and type, so only that meal can get one.
+ */
+export function isFirstOfType(dayMeals: MealLike[], meal: MealLike): boolean {
+  return dayMeals.find((m) => m.type === meal.type)?.id === meal.id;
+}
+
+/** The meal with the recipe linked, if it is the meal with that id; otherwise unchanged. */
+export function withRecipeId<T extends MealLike>(meal: T | null, mealId: string, recipeId: string): T | null {
+  return meal?.id === mealId ? { ...meal, recipeId } : meal;
 }
