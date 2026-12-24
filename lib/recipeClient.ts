@@ -1,4 +1,4 @@
-import { MealType, Recipe } from "@/lib/interfaces";
+import { MealType, Recipe, RecipeView } from "@/lib/interfaces";
 import { mealSlot } from "@/lib/mealPlanRecipes";
 
 // Browser-side calls for a planned meal's recipe ("Get recipe" and "Cook" on the calendar).
@@ -32,16 +32,31 @@ export async function fetchRecipe(recipeId: string): Promise<Recipe | null> {
   }
 }
 
-/** Records that the recipe was cooked now. Returns whether it was saved. */
-export async function saveLastCooked(recipeId: string): Promise<boolean> {
+/** Saves changes to one of the user's recipes. Returns whether they were saved. */
+export async function updateRecipe(recipeId: string, updates: Record<string, unknown>): Promise<boolean> {
   try {
     const res = await fetch(`/api/cookbook/${recipeId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lastCooked: new Date().toISOString() }),
+      body: JSON.stringify(updates),
     });
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+/** Records that the recipe was cooked now. Returns whether it was saved. */
+export function saveLastCooked(recipeId: string): Promise<boolean> {
+  return updateRecipe(recipeId, { lastCooked: new Date().toISOString() });
+}
+
+/** Lists the user's recipes in a cookbook view, or null when they can't be loaded. */
+export async function fetchRecipes(view: RecipeView): Promise<Recipe[] | null> {
+  try {
+    const res = await fetch(`/api/cookbook?view=${view}`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
   }
 }

@@ -1,14 +1,14 @@
 import { RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
-import type { Recipe } from "@/lib/interfaces";
-import { validateNewRecipe } from "@/lib/validation";
+import type { Recipe, RecipeView } from "@/lib/interfaces";
+import { RECIPE_VIEWS, validateNewRecipe } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 
 type NewRecipeBody = Pick<Recipe, "title" | "ingredients" | "steps" | "servings" | "macros"> &
   Partial<Pick<Recipe, "tags" | "notes" | "photoUrl" | "isFavorite">>;
 
-// GET /api/cookbook?search=&tag=&favorites=true
+// GET /api/cookbook?search=&tag=&favorites=true&view=all|mine|generated (no view = all)
 export async function GET(req: NextRequest) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -17,9 +17,13 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get("search") ?? undefined;
   const tag = searchParams.get("tag") ?? undefined;
   const favoritesOnly = searchParams.get("favorites") === "true";
+  const view = (searchParams.get("view") ?? undefined) as RecipeView | undefined;
+  if (view !== undefined && !RECIPE_VIEWS.includes(view)) {
+    return NextResponse.json({ error: `view must be one of ${RECIPE_VIEWS.join(", ")}` }, { status: 400 });
+  }
 
   const data = new RecipeData();
-  const recipes = await data.getRecipes(userId, { search, tag, favoritesOnly });
+  const recipes = await data.getRecipes(userId, { search, tag, favoritesOnly, view });
   return NextResponse.json(recipes);
 }
 

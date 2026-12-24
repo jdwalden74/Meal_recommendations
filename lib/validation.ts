@@ -7,6 +7,7 @@ import {
   NutritionalInfo,
   RecipeIngredient,
   RecipeStep,
+  RecipeView,
 } from "@/lib/interfaces";
 
 // ─── Meal-plan validators ──────────────────────────────────────────────────────
@@ -120,6 +121,8 @@ export function withKnownFields(day: DayMeals): DayMeals {
 }
 
 // ─── Cookbook + shopping-list validators ───────────────────────────────────────
+
+export const RECIPE_VIEWS: RecipeView[] = ["all", "mine", "generated"];
 // Each returns the first error message, or null when the body is valid.
 
 export const MAX_NAME_LENGTH = 200; // titles, list names, ingredient and item names
@@ -208,6 +211,7 @@ const RECIPE_RULES: Record<string, FieldRule> = {
   photoUrl: textRule("photoUrl", MAX_URL_LENGTH),
   isFavorite: (value) => (typeof value === "boolean" ? null : "isFavorite must be true or false"),
   lastCooked: (value) => (isIsoDateTime(value) ? null : "lastCooked must be an ISO date"),
+  savedToCookbook: (value) => (typeof value === "boolean" ? null : "savedToCookbook must be true or false"),
 };
 const REQUIRED_RECIPE_FIELDS = ["title", "ingredients", "steps", "servings", "macros"];
 

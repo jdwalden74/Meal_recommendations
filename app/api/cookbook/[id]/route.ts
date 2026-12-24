@@ -26,7 +26,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body instanceof NextResponse) return body;
 
   // Only allow known mutable fields
-  const allowed = ["title", "photoUrl", "ingredients", "steps", "servings", "macros", "tags", "notes", "isFavorite", "lastCooked"];
+  const allowed = ["title", "photoUrl", "ingredients", "steps", "servings", "macros", "tags", "notes", "isFavorite", "lastCooked", "savedToCookbook"];
   const updates: Record<string, unknown> = {};
   for (const key of allowed) {
     if (key in body) updates[key] = body[key];

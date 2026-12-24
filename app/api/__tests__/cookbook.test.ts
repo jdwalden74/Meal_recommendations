@@ -148,6 +148,13 @@ describe("cookbook: PUT invalid body → 400", () => {
     expectNoDataAccess();
   });
 
+  it("savedToCookbook that is not true or false", async () => {
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { savedToCookbook: "yes" })), idParams());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("savedToCookbook must be true or false");
+    expectNoDataAccess();
+  });
+
   it("lastCooked that is not a valid date", async () => {
     const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { lastCooked: "2026-13-01" })), idParams());
     expect(res.status).toBe(400);
@@ -243,6 +250,24 @@ describe("cookbook: valid requests are scoped to the signed-in user", () => {
     });
   });
 
+  it.each(["all", "mine", "generated"])("GET /cookbook?view=%s passes the view", async (view) => {
+    const res = await listRecipes(asNext(getRequest(`${URL}?view=${view}`)));
+    expect(res.status).toBe(200);
+    expect(data.recipes.getRecipes).toHaveBeenCalledWith("user@example.com", {
+      search: undefined,
+      tag: undefined,
+      favoritesOnly: false,
+      view,
+    });
+  });
+
+  it("GET /cookbook with an unknown view → 400", async () => {
+    const res = await listRecipes(asNext(getRequest(`${URL}?view=everything`)));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("view must be one of all, mine, generated");
+    expectNoDataAccess();
+  });
+
   it("POST stores the recipe for the signed-in user, ignoring a body userId", async () => {
     const res = await createRecipe(
       asNext(jsonRequest(URL, "POST", { ...valid, title: " Chili ", userId: "someone-else@example.com" }))
@@ -292,6 +317,13 @@ describe("cookbook: valid requests are scoped to the signed-in user", () => {
     expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", {
       lastCooked: new Date(cookedAt),
     });
+  });
+
+  it("PUT saves a generated recipe to the cookbook (Save to my cookbook)", async () => {
+    data.recipes.updateRecipe.mockResolvedValueOnce({ title: "Curry", savedToCookbook: true });
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { savedToCookbook: true })), idParams());
+    expect(res.status).toBe(200);
+    expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { savedToCookbook: true });
   });
 
   it("DELETE deletes with the signed-in user", async () => {

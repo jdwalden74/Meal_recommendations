@@ -1,6 +1,16 @@
 import type { Document } from "mongodb";
 import clientPromise from "./db";
-import { User, UserPreferences, MealPlan, DayMeals, ChatMessage, MealRating, Recipe, ShoppingList } from "./interfaces";
+import {
+  User,
+  UserPreferences,
+  MealPlan,
+  DayMeals,
+  ChatMessage,
+  MealRating,
+  Recipe,
+  RecipeView,
+  ShoppingList,
+} from "./interfaces";
 
 // ─── Base ──────────────────────────────────────────────────────────────────────
 
@@ -232,10 +242,10 @@ export class RecipeData extends DataLayer<Recipe> {
     super("recipes");
   }
 
-  /** List all recipes for a user with optional search/tag/favorites filtering. */
+  /** List a user's recipes with optional search/tag/favorites/view filtering (no view = all). */
   public async getRecipes(
     userId: string,
-    opts: { search?: string; tag?: string; favoritesOnly?: boolean } = {}
+    opts: { search?: string; tag?: string; favoritesOnly?: boolean; view?: RecipeView } = {}
   ) {
     const collection = await this.getCollection();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -243,6 +253,8 @@ export class RecipeData extends DataLayer<Recipe> {
     if (opts.favoritesOnly) filter.isFavorite = true;
     if (opts.tag) filter.tags = opts.tag;
     if (opts.search) filter.title = { $regex: opts.search, $options: "i" };
+    if (opts.view === "mine") filter.$or = [{ source: { $ne: "generated" } }, { savedToCookbook: true }];
+    if (opts.view === "generated") filter.source = "generated";
     return collection.find(filter).sort({ createdAt: -1 }).toArray();
   }
 

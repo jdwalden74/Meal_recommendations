@@ -307,6 +307,24 @@ describe("RecipeData is always filtered by userId", () => {
     });
   });
 
+  it.each([ALICE, BOB])("getRecipes view mine: %s's own recipes plus generated ones saved to the cookbook", async (user) => {
+    await new RecipeData().getRecipes(user, { view: "mine" });
+    expect(coll("recipes").find).toHaveBeenCalledWith({
+      userId: user,
+      $or: [{ source: { $ne: "generated" } }, { savedToCookbook: true }],
+    });
+  });
+
+  it.each([ALICE, BOB])("getRecipes view generated: only %s's generated recipes, saved or not", async (user) => {
+    await new RecipeData().getRecipes(user, { view: "generated" });
+    expect(coll("recipes").find).toHaveBeenCalledWith({ userId: user, source: "generated" });
+  });
+
+  it("getRecipes view all filters only by userId", async () => {
+    await new RecipeData().getRecipes(ALICE, { view: "all" });
+    expect(coll("recipes").find).toHaveBeenCalledWith({ userId: ALICE });
+  });
+
   it("getRecipe filters by userId and _id", async () => {
     await new RecipeData().getRecipe(ALICE, ID);
     expect(coll("recipes").findOne).toHaveBeenCalledWith({ userId: ALICE, _id: new ObjectId(ID) });

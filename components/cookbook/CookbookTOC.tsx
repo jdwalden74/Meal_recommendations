@@ -2,19 +2,25 @@
 import { useState } from "react";
 import { Search, Heart, Plus, Tag } from "lucide-react";
 import Link from "next/link";
-import { Recipe } from "@/lib/interfaces";
+import { Recipe, RecipeView } from "@/lib/interfaces";
+import { fetchRecipes } from "@/lib/recipeClient";
+import { RECIPE_VIEWS } from "@/lib/validation";
 import { RecipeCard } from "./RecipeCard";
 import { cn } from "@/lib/utils";
 
 interface CookbookTOCProps {
-  initialRecipes: Recipe[];
+  initialRecipes: Recipe[]; // the "mine" view
 }
+
+const VIEW_LABELS: Record<RecipeView, string> = { all: "All", mine: "Mine", generated: "Generated" };
 
 export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
   const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [view, setView] = useState<RecipeView>("mine");
+  const [viewError, setViewError] = useState(false);
 
   // Collect all unique tags
   const allTags = Array.from(new Set(recipes.flatMap((r) => r.tags))).sort();
@@ -26,6 +32,13 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
     if (search && !r.title.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
+
+  async function changeView(next: RecipeView) {
+    setView(next);
+    const loaded = await fetchRecipes(next);
+    setViewError(loaded === null);
+    if (loaded) setRecipes(loaded);
+  }
 
   async function toggleFavorite(id: string, current: boolean) {
     await fetch(`/api/cookbook/${id}`, {
@@ -54,6 +67,22 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1">
+          {RECIPE_VIEWS.map((option) => (
+            <button
+              key={option}
+              onClick={() => changeView(option)}
+              aria-pressed={view === option}
+              className={cn(
+                "flex-shrink-0 text-xs px-3 py-1.5 rounded-full border transition-colors",
+                view === option
+                  ? "bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-900"
+                  : "border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-400"
+              )}
+            >
+              {VIEW_LABELS[option]}
+            </button>
+          ))}
+
           <button
             onClick={() => setFavoritesOnly((v) => !v)}
             className={cn(
@@ -84,6 +113,8 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
           ))}
         </div>
       </div>
+
+      {viewError && <p className="text-sm text-red-600 dark:text-red-400">Couldn&apos;t load those recipes. Please try again.</p>}
 
       {/* Recipe grid */}
       {filtered.length === 0 ? (
