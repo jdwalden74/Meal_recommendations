@@ -558,13 +558,14 @@
     },
     "K3a": {
       "name": "Recipe generation: schema + validator",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-24-k3a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-24T01:41:00-05:00",
       "kind": "code",
-      "notes": "validator drafted in lib/validation.ts; schema + tests next"
+      "notes": "PR #70 open at 45fb267; review round 1",
+      "pr": 70
     }
   }
 }
