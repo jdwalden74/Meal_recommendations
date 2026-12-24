@@ -142,9 +142,13 @@ export interface Recipe {
   source?: "manual" | "generated"; // missing means manual
   nameKey?: string;           // generated recipes: recipeNameKey() of the meal they were made for
   totalTimeMinutes?: number;  // generated recipes only
+  savedToCookbook?: boolean;  // generated recipes show in "Mine" only once saved
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Which recipes the cookbook lists: generated ones stay out of "mine" until saved to it. */
+export type RecipeView = "all" | "mine" | "generated";
 
 /** What the LLM returns for "Get recipe"; the server adds userId, dates and source when saving. */
 export interface GeneratedRecipe {

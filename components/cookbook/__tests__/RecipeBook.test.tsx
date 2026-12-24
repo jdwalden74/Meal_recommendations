@@ -18,7 +18,8 @@ const recipe = (steps: Recipe["steps"]): Recipe => ({
   updatedAt: new Date("2026-12-01"),
 });
 
-const render = (steps: Recipe["steps"]) => renderToStaticMarkup(<RecipeBook recipes={[recipe(steps)]} initialIndex={0} />);
+const render = (steps: Recipe["steps"], overrides: Partial<Recipe> = {}) =>
+  renderToStaticMarkup(<RecipeBook recipes={[{ ...recipe(steps), ...overrides }]} initialIndex={0} />);
 
 describe("RecipeBook steps", () => {
   it("renders an old recipe whose steps are plain strings", () => {
@@ -33,5 +34,15 @@ describe("RecipeBook steps", () => {
 
     expect(html).toContain("Simmer");
     expect(html).toContain("⏱ Sauce · 10:00");
+  });
+});
+
+describe("RecipeBook Save to my cookbook", () => {
+  it.each([
+    ["a generated recipe not yet saved", { source: "generated" as const }, true],
+    ["a generated recipe already saved", { source: "generated" as const, savedToCookbook: true }, false],
+    ["a recipe the user wrote", {}, false],
+  ])("%s → button shown: %s", (_case, overrides, shown) => {
+    expect(render(["Stir"], overrides).includes("Save to my cookbook")).toBe(shown);
   });
 });

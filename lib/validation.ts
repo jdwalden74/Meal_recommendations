@@ -208,6 +208,7 @@ const RECIPE_RULES: Record<string, FieldRule> = {
   photoUrl: textRule("photoUrl", MAX_URL_LENGTH),
   isFavorite: (value) => (typeof value === "boolean" ? null : "isFavorite must be true or false"),
   lastCooked: (value) => (isIsoDateTime(value) ? null : "lastCooked must be an ISO date"),
+  savedToCookbook: (value) => (typeof value === "boolean" ? null : "savedToCookbook must be true or false"),
 };
 const REQUIRED_RECIPE_FIELDS = ["title", "ingredients", "steps", "servings", "macros"];
 

@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { RecipeData } from "@/lib/datalayer";
 import { RecipeBook } from "@/components/cookbook/RecipeBook";
+import { isInMyCookbook } from "@/lib/recipeViews";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -13,10 +14,12 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const data = new RecipeData();
 
-  // Load all recipes so the book can swipe between them.
+  // Load the cookbook's recipes so the book can swipe between them: the "mine" view, plus this
+  // recipe if it is an unsaved generated one (opened from the Generated filter or the calendar).
   // JSON round-trip converts ObjectId and Date to plain strings for client components.
   const raw = await data.getRecipes(session.user.email);
-  const recipes = JSON.parse(JSON.stringify(raw)) as typeof raw;
+  const shown = raw.filter((recipe) => String(recipe._id) === id || isInMyCookbook(recipe));
+  const recipes = JSON.parse(JSON.stringify(shown)) as typeof shown;
   const index = recipes.findIndex((r) => String(r._id) === id);
   if (index === -1) notFound();
 

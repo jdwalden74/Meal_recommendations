@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchRecipe, requestMealRecipe, saveLastCooked } from "@/lib/recipeClient";
+import { fetchRecipe, fetchRecipes, requestMealRecipe, saveLastCooked, updateRecipe } from "@/lib/recipeClient";
 
 const RECIPE_ID = "64b7f0c2a1b2c3d4e5f60718";
 const recipe = { _id: RECIPE_ID, title: "Chicken curry" };
@@ -66,6 +66,36 @@ describe("fetchRecipe", () => {
 
     fetchMock.mockRejectedValueOnce(new TypeError("offline"));
     await expect(fetchRecipe(RECIPE_ID)).resolves.toBeNull();
+  });
+});
+
+describe("fetchRecipes", () => {
+  it("lists the recipes in a cookbook view", async () => {
+    respond(200, [recipe]);
+
+    await expect(fetchRecipes("generated")).resolves.toEqual([recipe]);
+    expect(fetchMock).toHaveBeenCalledWith("/api/cookbook?view=generated");
+  });
+
+  it("returns null when the list can't be loaded", async () => {
+    respond(500);
+    await expect(fetchRecipes("all")).resolves.toBeNull();
+
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(fetchRecipes("all")).resolves.toBeNull();
+  });
+});
+
+describe("updateRecipe", () => {
+  it("PUTs the changes (Save to my cookbook)", async () => {
+    respond(200, recipe);
+
+    await expect(updateRecipe(RECIPE_ID, { savedToCookbook: true })).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(`/api/cookbook/${RECIPE_ID}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ savedToCookbook: true }),
+    });
   });
 });
 

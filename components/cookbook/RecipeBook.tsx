@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Heart, Pencil, UtensilsCrossed, ShoppingCart } from "lucide-react";
+import { BookmarkPlus, CalendarPlus, ChevronLeft, ChevronRight, Heart, Pencil, UtensilsCrossed, ShoppingCart } from "lucide-react";
 import { Recipe } from "@/lib/interfaces";
 import { formatTimer, normalizeSteps } from "@/lib/recipeSteps";
 import { ServingsScaler } from "./ServingsScaler";
@@ -11,7 +11,7 @@ import { IngredientList } from "./IngredientList";
 import { CookMode } from "./CookMode";
 import { ShoppingListPanel } from "./ShoppingListPanel";
 import { AddToPlanPanel } from "./AddToPlanPanel";
-import { saveLastCooked } from "@/lib/recipeClient";
+import { saveLastCooked, updateRecipe } from "@/lib/recipeClient";
 import { cn } from "@/lib/utils";
 
 interface RecipeBookProps {
@@ -62,6 +62,14 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
       return;
     }
     // Re-fetch the server-rendered recipes so the cookbook cards show the new date.
+    router.refresh();
+  }
+
+  async function saveToCookbook() {
+    if (!(await updateRecipe(String(recipe._id), { savedToCookbook: true }))) {
+      alert("Couldn't save this recipe to your cookbook. Please try again.");
+      return;
+    }
     router.refresh();
   }
 
@@ -182,6 +190,15 @@ export function RecipeBook({ recipes, initialIndex }: RecipeBookProps) {
               )}
 
               {/* Action buttons */}
+              {recipe.source === "generated" && !recipe.savedToCookbook && (
+                <button
+                  onClick={saveToCookbook}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400 text-sm font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
+                >
+                  <BookmarkPlus className="w-4 h-4" />
+                  Save to my cookbook
+                </button>
+              )}
               <div className="flex gap-3 pb-4">
                 <button
                   onClick={() => setCookMode(true)}

@@ -13,7 +13,8 @@ export default async function CookbookPage() {
   if (!session?.user?.email) redirect("/login");
 
   const data = new RecipeData();
-  const recipes = await data.getRecipes(session.user.email);
+  // Generated recipes stay hidden until saved to the cookbook; the "Generated" filter shows them.
+  const recipes = await data.getRecipes(session.user.email, { view: "mine" });
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
