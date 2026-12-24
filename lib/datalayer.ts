@@ -261,6 +261,18 @@ export class RecipeData extends DataLayer<Recipe> {
     return collection.find({ userId, _id: { $in: objectIds } }).toArray();
   }
 
+  /** The user's newest recipe generated for a meal with this name key (see recipeNameKey). */
+  public async findGeneratedByName(userId: string, nameKey: string) {
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, source: "generated", nameKey }, { sort: { createdAt: -1 } });
+  }
+
+  /** How many recipes the user has generated since `since`, for the daily cap. */
+  public async countGeneratedSince(userId: string, since: Date) {
+    const collection = await this.getCollection();
+    return collection.countDocuments({ userId, source: "generated", createdAt: { $gte: since } });
+  }
+
   /** Create a new recipe. */
   public async createRecipe(recipe: Omit<Recipe, "_id" | "createdAt" | "updatedAt">) {
     const collection = await this.getCollection();

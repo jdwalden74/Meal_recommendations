@@ -138,6 +138,8 @@ export interface Recipe {
   notes?: string;
   isFavorite: boolean;
   lastCooked?: Date;
+  source?: "manual" | "generated"; // missing means manual
+  nameKey?: string;           // generated recipes: recipeNameKey() of the meal they were made for
   createdAt: Date;
   updatedAt: Date;
 }

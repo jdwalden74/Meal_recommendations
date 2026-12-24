@@ -21,6 +21,7 @@ function makeCollection() {
     insertOne: vi.fn().mockResolvedValue({ acknowledged: true }),
     deleteOne: vi.fn().mockResolvedValue({ deletedCount: 1 }),
     deleteMany: vi.fn().mockResolvedValue({ deletedCount: 1 }),
+    countDocuments: vi.fn().mockResolvedValue(0),
     find: vi.fn(() => ({ sort, toArray })),
     sort,
     limit,
@@ -361,6 +362,25 @@ describe("RecipeData is always filtered by userId", () => {
   it("an invalid id throws before any query is sent", async () => {
     await expect(new RecipeData().getRecipe(ALICE, "not-an-id")).rejects.toThrow();
     expect(coll("recipes").findOne).not.toHaveBeenCalled();
+  });
+  it.each([ALICE, BOB])("findGeneratedByName returns %s's newest generated recipe with that name key", async (user) => {
+    await new RecipeData().findGeneratedByName(user, "chicken curry");
+    expect(coll("recipes").findOne).toHaveBeenCalledWith(
+      { userId: user, source: "generated", nameKey: "chicken curry" },
+      { sort: { createdAt: -1 } }
+    );
+  });
+
+  it.each([ALICE, BOB])("countGeneratedSince counts only %s's generated recipes since the given time", async (user) => {
+    const since = new Date("2026-12-11T05:00:00Z");
+    coll("recipes").countDocuments.mockResolvedValueOnce(3);
+
+    await expect(new RecipeData().countGeneratedSince(user, since)).resolves.toBe(3);
+    expect(coll("recipes").countDocuments).toHaveBeenCalledWith({
+      userId: user,
+      source: "generated",
+      createdAt: { $gte: since },
+    });
   });
 });
 
