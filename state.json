@@ -609,6 +609,16 @@
       "notes": "merged after round-2 approve; MealRecipeActions in meal modal; Get recipe only on first meal of its type; reopening during generation can double-generate; by-hand UI check pending",
       "pr": 73,
       "finished": "2026-12-24T02:40:00-05:00"
+    },
+    "K7": {
+      "name": "Generated recipes in the cookbook",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-24-k7",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-24T02:15:00-05:00",
+      "kind": "code",
+      "notes": "getRecipes show filter (all/mine/generated), ?show= on GET /api/cookbook, savedToCookbook via PUT, TOC chips, Save button"
     }
   }
 }
