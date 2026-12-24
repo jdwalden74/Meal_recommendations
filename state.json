@@ -597,6 +597,16 @@
       "status": "merged",
       "kind": "code",
       "notes": "done via K3b-1 (#71) + K3b-2 (#72)"
+    },
+    "K4": {
+      "name": "\"Get recipe\" and \"Cook\" on calendar meals",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-24-k4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-24T02:07:00-05:00",
+      "kind": "code",
+      "notes": "MealRecipeActions in MealDetailModal + lib/recipeClient fetch helpers"
     }
   }
 }
