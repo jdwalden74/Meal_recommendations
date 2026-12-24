@@ -142,6 +142,17 @@ export interface Recipe {
   updatedAt: Date;
 }
 
+/** What the LLM returns for "Get recipe"; the server adds userId, dates and source when saving. */
+export interface GeneratedRecipe {
+  title: string;
+  servings: number;
+  ingredients: RecipeIngredient[];
+  steps: RecipeStep[];
+  macros: NutritionalInfo;    // per serving
+  totalTimeMinutes: number;
+  tags: string[];
+}
+
 // ─── Shopping List ─────────────────────────────────────────────────────────────
 
 export interface ShoppingListItem {
