@@ -561,10 +561,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-24-k3a",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-24T01:41:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes fixed in 783ea2f; re-review requested",
+      "notes": "round 2 changes fixed; final (3rd) review requested",
       "pr": 70
     }
   }
