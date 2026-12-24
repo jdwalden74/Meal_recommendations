@@ -558,14 +558,15 @@
     },
     "K3a": {
       "name": "Recipe generation: schema + validator",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-24-k3a",
       "attempts": 1,
       "review_rounds": 2,
       "started": "2026-12-24T01:41:00-05:00",
       "kind": "code",
-      "notes": "round 2 changes fixed; final (3rd) review requested",
-      "pr": 70
+      "notes": "merged after round-3 approve; validateGeneratedRecipe returns all errors; plural avoid terms (s/oes/ies) matched; US units incl. fl oz; no calorie check (decision 8)",
+      "pr": 70,
+      "finished": "2026-12-24T01:50:00-05:00"
     }
   }
 }
