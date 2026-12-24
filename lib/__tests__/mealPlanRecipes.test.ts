@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DayMeals, Meal, MealPlan, Recipe } from "@/lib/interfaces";
-import { linkedRecipeIds, placeRecipe, recipePlacement, withLinkedRecipes } from "@/lib/mealPlanRecipes";
-import { validateRecipePlacement } from "@/lib/validation";
+import { linkedRecipeIds, mealSlot, placeRecipe, recipePlacement, withLinkedRecipes } from "@/lib/mealPlanRecipes";
+import { validateRecipeGeneration, validateRecipePlacement } from "@/lib/validation";
 
 const CHILI_ID = "64b7f0c2a1b2c3d4e5f60718";
 const chiliMacros = { calories: 550, protein: 35, carbs: 45, fat: 18 };
@@ -104,5 +104,14 @@ describe("recipePlacement", () => {
 
   it("builds a body the placement route accepts", () => {
     expect(validateRecipePlacement(recipePlacement(CHILI_ID, "2026-12-09", "lunch"))).toBeNull();
+  });
+});
+
+describe("mealSlot", () => {
+  it("names the slot with its Sunday week start, in a body the generate route accepts", () => {
+    const slot = mealSlot("2026-12-09", "dinner");
+
+    expect(slot).toEqual({ weekStartDate: "2026-12-06", date: "2026-12-09", mealType: "dinner" });
+    expect(validateRecipeGeneration(slot)).toBeNull();
   });
 });

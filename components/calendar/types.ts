@@ -19,6 +19,7 @@ export interface Meal {
   nutrition: NutritionalInfo;
   ingredients?: string[];
   rating?: number;
+  recipeId?: string;
 }
 
 export interface DayMeals {

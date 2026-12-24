@@ -59,10 +59,15 @@ function mealFromRecipe(recipe: Recipe, type: MealType, replacing?: Meal): Meal 
 }
 
 /**
- * The POST /api/meal-plan/recipe body that puts a recipe into a day's meal slot. Weeks start on
- * Sunday, like the calendar's (date-fns `startOfWeek` default).
+ * The `{ weekStartDate, date, mealType }` naming a day's meal slot. Weeks start on Sunday, like
+ * the calendar's (date-fns `startOfWeek` default).
  */
-export function recipePlacement(recipeId: string, date: string, mealType: MealType) {
+export function mealSlot(date: string, mealType: MealType) {
   const weekStartDate = format(startOfWeek(parseISO(date)), "yyyy-MM-dd");
-  return { recipeId, weekStartDate, date, mealType };
+  return { weekStartDate, date, mealType };
+}
+
+/** The POST /api/meal-plan/recipe body that puts a recipe into a day's meal slot. */
+export function recipePlacement(recipeId: string, date: string, mealType: MealType) {
+  return { recipeId, ...mealSlot(date, mealType) };
 }

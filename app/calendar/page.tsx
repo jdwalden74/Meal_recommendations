@@ -196,6 +196,18 @@ function CalendarContent() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [addingToDate, setAddingToDate] = useState<Date | null>(null);
 
+  /** The loaded day that holds the meal with this id. */
+  function findMealDay(mealId: string): DayMeals | undefined {
+    return [...calendarData, ...weekData].find((d) => d.meals.some((m) => m.id === mealId));
+  }
+
+  function handleRecipeLinked(recipeId: string) {
+    setSelectedMeal((meal) => meal && { ...meal, recipeId });
+    handleMealPlanChanged();
+  }
+
+  const selectedMealDay = selectedMeal ? findMealDay(selectedMeal.id) : undefined;
+
   function openEdit(meal: Meal) {
     setIsDetailOpen(false);
     setSelectedMeal(null);
@@ -221,12 +233,7 @@ function CalendarContent() {
   function handleMealSave(updated: Meal) {
     // Determine which date is being modified.
     // For a new meal, use addingToDate. For an edit, find the day that owns the meal.
-    const targetDate: Date = addingToDate ?? (() => {
-      const owner = [...calendarData, ...weekData].find((d) =>
-        d.meals.some((m) => m.id === updated.id)
-      );
-      return owner?.date ?? selectedDate ?? currentDate;
-    })();
+    const targetDate: Date = addingToDate ?? findMealDay(updated.id)?.date ?? selectedDate ?? currentDate;
 
     const updateDay = (day: DayMeals): DayMeals => {
       if (!isSameDay(day.date, targetDate)) return day;
@@ -450,6 +457,8 @@ function CalendarContent() {
         isOpen={isDetailOpen}
         onClose={() => { setIsDetailOpen(false); setSelectedMeal(null); }}
         onEdit={openEdit}
+        date={selectedMealDay && format(selectedMealDay.date, 'yyyy-MM-dd')}
+        onRecipeLinked={handleRecipeLinked}
       />
 
       <MealEditModal
