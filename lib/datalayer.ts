@@ -11,6 +11,7 @@ import {
   RecipeView,
   ShoppingList,
 } from "./interfaces";
+import { MY_COOKBOOK_FILTER } from "./recipeViews";
 
 // ─── Base ──────────────────────────────────────────────────────────────────────
 
@@ -253,7 +254,7 @@ export class RecipeData extends DataLayer<Recipe> {
     if (opts.favoritesOnly) filter.isFavorite = true;
     if (opts.tag) filter.tags = opts.tag;
     if (opts.search) filter.title = { $regex: opts.search, $options: "i" };
-    if (opts.view === "mine") filter.$or = [{ source: { $ne: "generated" } }, { savedToCookbook: true }];
+    if (opts.view === "mine") Object.assign(filter, MY_COOKBOOK_FILTER);
     if (opts.view === "generated") filter.source = "generated";
     return collection.find(filter).sort({ createdAt: -1 }).toArray();
   }

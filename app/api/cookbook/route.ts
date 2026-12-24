@@ -1,7 +1,8 @@
 import { RecipeData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import type { Recipe, RecipeView } from "@/lib/interfaces";
-import { RECIPE_VIEWS, validateNewRecipe } from "@/lib/validation";
+import { RECIPE_VIEWS } from "@/lib/recipeViews";
+import { validateNewRecipe } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 

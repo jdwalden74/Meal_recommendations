@@ -7,7 +7,6 @@ import {
   NutritionalInfo,
   RecipeIngredient,
   RecipeStep,
-  RecipeView,
 } from "@/lib/interfaces";
 
 // ─── Meal-plan validators ──────────────────────────────────────────────────────
@@ -121,8 +120,6 @@ export function withKnownFields(day: DayMeals): DayMeals {
 }
 
 // ─── Cookbook + shopping-list validators ───────────────────────────────────────
-
-export const RECIPE_VIEWS: RecipeView[] = ["all", "mine", "generated"];
 // Each returns the first error message, or null when the body is valid.
 
 export const MAX_NAME_LENGTH = 200; // titles, list names, ingredient and item names

@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Search, Heart, Plus, Tag } from "lucide-react";
 import Link from "next/link";
 import { Recipe, RecipeView } from "@/lib/interfaces";
 import { fetchRecipes } from "@/lib/recipeClient";
-import { RECIPE_VIEWS } from "@/lib/validation";
+import { RECIPE_VIEWS } from "@/lib/recipeViews";
 import { RecipeCard } from "./RecipeCard";
 import { cn } from "@/lib/utils";
 
@@ -21,11 +21,12 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [view, setView] = useState<RecipeView>("mine");
   const [viewError, setViewError] = useState(false);
+  const requestedView = useRef<RecipeView>("mine");
 
   // Collect all unique tags
   const allTags = Array.from(new Set(recipes.flatMap((r) => r.tags))).sort();
 
-  // Client-side filter (API already filters server-side on initial load; this handles live typing)
+  // Search, favorites and tags filter the loaded view in the browser.
   const filtered = recipes.filter((r) => {
     if (favoritesOnly && !r.isFavorite) return false;
     if (activeTag && !r.tags.includes(activeTag)) return false;
@@ -35,7 +36,10 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
 
   async function changeView(next: RecipeView) {
     setView(next);
+    setActiveTag(null); // the next view may not have this tag, which would leave it stuck on
+    requestedView.current = next;
     const loaded = await fetchRecipes(next);
+    if (requestedView.current !== next) return; // a later tap won; its response decides
     setViewError(loaded === null);
     if (loaded) setRecipes(loaded);
   }
@@ -120,9 +124,9 @@ export function CookbookTOC({ initialRecipes }: CookbookTOCProps) {
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-slate-400 dark:text-slate-500 text-sm">
-            {recipes.length === 0 ? "Your cookbook is empty." : "No recipes match your filters."}
+            {recipes.length === 0 && view === "mine" ? "Your cookbook is empty." : "No recipes match your filters."}
           </p>
-          {recipes.length === 0 && (
+          {recipes.length === 0 && view === "mine" && (
             <Link
               href="/cookbook/new"
               className="flex items-center gap-2 text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 px-4 py-2 rounded-full transition-colors"
