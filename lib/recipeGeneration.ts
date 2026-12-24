@@ -7,7 +7,7 @@ import { US_UNITS, validateGeneratedRecipe } from "@/lib/validation";
 // one retry with its errors fed back, so one request costs at most two LLM calls.
 
 const MAX_LLM_CALLS = 2;
-const CODE_FENCE = /^```(?:json)?\s*|\s*```$/g;
+const CODE_FENCE = /^```(?:json)?\s*|\s*```$/gi;
 
 /** The meal name as stored on generated recipes, so "Chicken  Curry " reuses "chicken curry". */
 export function recipeNameKey(mealName: string): string {

@@ -55,6 +55,7 @@ export interface UserPreferences {
   caloricTarget: number;           // daily calorie goal
   budgetPerWeek?: number;          // optional weekly grocery budget (USD)
   maxCookTimeMinutes?: number;     // optional max cook time per meal
+  defaultServings?: number;        // servings for generated recipes; 1 when unset
   updatedAt: Date;
 }
 
@@ -140,6 +141,7 @@ export interface Recipe {
   lastCooked?: Date;
   source?: "manual" | "generated"; // missing means manual
   nameKey?: string;           // generated recipes: recipeNameKey() of the meal they were made for
+  totalTimeMinutes?: number;  // generated recipes only
   createdAt: Date;
   updatedAt: Date;
 }

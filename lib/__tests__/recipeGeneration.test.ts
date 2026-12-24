@@ -76,7 +76,7 @@ describe("buildRecipePrompt", () => {
     expect(prompt).not.toContain("Planned ingredients:");
   });
 
-  it("turns every preference into a hard constraint", () => {
+  it("turns allergies, dislikes, dietary restrictions and max cook time into hard constraints", () => {
     const prompt = buildRecipePrompt(
       meal(),
       1,
@@ -111,8 +111,8 @@ describe("generateRecipe", () => {
     expect(llm.chat).toHaveBeenCalledWith([{ role: "user", content: buildRecipePrompt(meal(), 1, null) }]);
   });
 
-  it("accepts JSON wrapped in a markdown code fence", async () => {
-    llm.chat.mockResolvedValueOnce("```json\n" + reply(validRecipe()) + "\n```");
+  it.each(["```json", "```JSON", "```"])("accepts JSON wrapped in a %s code fence", async (fence) => {
+    llm.chat.mockResolvedValueOnce(fence + "\n" + reply(validRecipe()) + "\n```");
 
     await expect(generateRecipe(meal(), 1, null)).resolves.toEqual(validRecipe());
   });
