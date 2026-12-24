@@ -624,13 +624,13 @@
     },
     "K8a": {
       "name": "Servings through the chat, part 1: the defaultServings preference",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-24-k8a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-24T02:25:00-05:00",
       "kind": "code",
-      "notes": "K8 split: part 1 = defaultServings validated on PUT, PATCH /api/preferences, profile field; part 2 (K8b) = set_meal servings + set_preference chat action"
+      "notes": "PR open; review round 1; K8b = set_meal servings + set_preference + PATCH /api/preferences"
     }
   }
 }
