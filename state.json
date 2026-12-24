@@ -582,13 +582,21 @@
     },
     "K3b-2": {
       "name": "Recipe generation API, part 2: the route",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-24-k3b-2",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-24T01:56:00-05:00",
       "kind": "code",
-      "notes": "round 1 (stale day, existing link) fixed; re-review requested"
+      "notes": "merged after round-2 approve; POST /api/recipes/generate; existing link returned; day re-read before linking (409 if slot changed); RECIPE_UNLIMITED_EMAILS needs adding to .env.example + CLAUDE.md",
+      "pr": 72,
+      "finished": "2026-12-24T02:25:00-05:00"
+    },
+    "K3b": {
+      "name": "Recipe generation API",
+      "status": "merged",
+      "kind": "code",
+      "notes": "done via K3b-1 (#71) + K3b-2 (#72)"
     }
   }
 }
