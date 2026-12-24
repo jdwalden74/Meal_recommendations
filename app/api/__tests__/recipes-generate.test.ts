@@ -71,6 +71,7 @@ afterEach(() => {
     data.recipes.createRecipe,
     data.recipes.findGeneratedByName,
     data.recipes.countGeneratedSince,
+    data.recipes.getRecipesByIds,
     data.prefs.getPreferences,
   ]) {
     fn.mockReset();
@@ -155,6 +156,72 @@ describe("recipes/generate: generating", () => {
     expect(llm.chat).toHaveBeenCalledTimes(2);
     expect(data.recipes.createRecipe).not.toHaveBeenCalled();
     expect(data.meals.upsertDay).not.toHaveBeenCalled();
+  });
+});
+
+describe("recipes/generate: the plan changing while the recipe is made", () => {
+  const planWithDay = (changedDay: unknown) => ({ ...plan, days: [changedDay] });
+
+  it("links into the day as it is after generating, keeping edits made meanwhile", async () => {
+    const eggs = { ...oats, id: "m2", name: "Eggs" };
+    data.meals.getMealPlan
+      .mockResolvedValueOnce(plan as never)
+      .mockResolvedValueOnce(planWithDay({ ...day, meals: [eggs, curry] }) as never);
+    llm.chat.mockResolvedValueOnce(JSON.stringify(generated));
+    const res = await post(slot);
+
+    expect(res.status).toBe(200);
+    const expectedDay = { ...day, meals: [eggs, { ...curry, recipeId: RECIPE_ID }] };
+    expect(data.meals.upsertDay).toHaveBeenCalledWith(USER, "2026-12-20", expectedDay);
+  });
+
+  it.each([
+    ["holds a different meal", { ...day, meals: [oats, { ...curry, name: "Tacos" }] }],
+    ["has no meal of that type", { ...day, meals: [oats] }],
+  ])("returns 409 with the saved recipe when the slot now %s, changing nothing", async (_case, changedDay) => {
+    data.meals.getMealPlan.mockResolvedValueOnce(plan as never).mockResolvedValueOnce(planWithDay(changedDay) as never);
+    llm.chat.mockResolvedValueOnce(JSON.stringify(generated));
+    const res = await post(slot);
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ recipe: { _id: RECIPE_ID } });
+    expect(data.meals.upsertDay).not.toHaveBeenCalled();
+  });
+});
+
+describe("recipes/generate: a meal already linked to a recipe", () => {
+  const COOKBOOK_ID = "64b7f0c2a1b2c3d4e5f60777";
+  const linkedPlan = { ...plan, days: [{ ...day, meals: [oats, { ...curry, recipeId: COOKBOOK_ID }] }] };
+  const cookbookRecipe = { _id: COOKBOOK_ID, userId: USER, title: "Grandma's curry" };
+
+  it("returns the linked recipe without calling the LLM or changing the link", async () => {
+    data.meals.getMealPlan.mockResolvedValue(linkedPlan as never);
+    data.recipes.getRecipesByIds.mockResolvedValueOnce([cookbookRecipe]);
+    const res = await post(slot);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ recipe: cookbookRecipe, day: linkedPlan.days[0] });
+    expect(data.recipes.getRecipesByIds).toHaveBeenCalledWith(USER, [COOKBOOK_ID]);
+    expect(llm.chat).not.toHaveBeenCalled();
+    expect(data.meals.upsertDay).not.toHaveBeenCalled();
+  });
+
+  it("generates a recipe and relinks when the linked recipe was deleted", async () => {
+    data.meals.getMealPlan.mockResolvedValue(linkedPlan as never);
+    llm.chat.mockResolvedValueOnce(JSON.stringify(generated));
+    const res = await post(slot);
+
+    expect(res.status).toBe(200);
+    expect(data.meals.upsertDay).toHaveBeenCalledWith(USER, "2026-12-20", linkedDay);
+  });
+
+  it("makes a new version instead when newVersion is true", async () => {
+    data.meals.getMealPlan.mockResolvedValue(linkedPlan as never);
+    llm.chat.mockResolvedValueOnce(JSON.stringify(generated));
+    await post({ ...slot, newVersion: true });
+
+    expect(data.recipes.getRecipesByIds).not.toHaveBeenCalled();
+    expect(data.meals.upsertDay).toHaveBeenCalledWith(USER, "2026-12-20", linkedDay);
   });
 });
 

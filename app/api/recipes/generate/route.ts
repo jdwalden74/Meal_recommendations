@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { MealPlanData, RecipeData, UserPreferencesData } from "@/lib/datalayer";
-import { DayMeals, Recipe } from "@/lib/interfaces";
+import { DayMeals, MealType, Recipe } from "@/lib/interfaces";
 import { generateRecipe, recipeNameKey } from "@/lib/recipeGeneration";
 import { readJsonObject } from "@/lib/requestBody";
 import { getSessionUserId } from "@/lib/session";
@@ -9,8 +9,9 @@ import { validateRecipeGeneration } from "@/lib/validation";
 // ─── POST /api/recipes/generate ────────────────────────────────────────────────
 // Called only by the "Get recipe" button on a planned meal (James, 2026-12-12).
 // Body: { weekStartDate: string; date: string; mealType: MealType; newVersion?: boolean }
-// Reuses the user's last generated recipe for a meal of the same name unless newVersion is true,
-// saves a new one as source "generated", and links it to the meal by recipeId.
+// Unless newVersion is true, returns the meal's linked recipe if it still exists, or else reuses
+// the user's last generated recipe for a meal of the same name. Otherwise saves a new one as
+// source "generated" and links it to the meal by recipeId.
 // Returns { recipe, day }.
 
 const DAILY_GENERATION_LIMIT = 30;
@@ -21,6 +22,16 @@ const DEFAULT_SERVINGS = 1;
 function hasUnlimitedGenerations(email: string): boolean {
   const emails = (process.env.RECIPE_UNLIMITED_EMAILS ?? "").split(",").map((entry) => entry.trim().toLowerCase());
   return emails.includes(email.toLowerCase());
+}
+
+type MealSlot = { weekStartDate: string; date: string; mealType: MealType };
+
+/** The slot's day and its first meal of that type in the user's plan, or null when there is none. */
+async function findPlannedMeal(mealPlanData: MealPlanData, userId: string, slot: MealSlot) {
+  const plan = await mealPlanData.getMealPlan(userId, slot.weekStartDate);
+  const day = plan?.days.find((d) => d.date === slot.date);
+  const meal = day?.meals.find((m) => m.type === slot.mealType);
+  return day && meal ? { day, meal } : null;
 }
 
 export async function POST(request: Request) {
@@ -37,16 +48,20 @@ export async function POST(request: Request) {
     if (error) return Response.json({ error }, { status: 400 });
 
     const weekStartDate = body.weekStartDate as string;
+    const slot = { weekStartDate, date: body.date as string, mealType: body.mealType as MealType };
     const mealPlanData = new MealPlanData();
-    const plan = await mealPlanData.getMealPlan(userId, weekStartDate);
-    const day = plan?.days.find((d) => d.date === body.date);
-    const meal = day?.meals.find((m) => m.type === body.mealType);
-    if (!day || !meal) {
+    const planned = await findPlannedMeal(mealPlanData, userId, slot);
+    if (!planned) {
       return Response.json({ error: "Meal not found." }, { status: 404 });
     }
 
     const recipeData = new RecipeData();
-    const nameKey = recipeNameKey(meal.name);
+    if (!body.newVersion && planned.meal.recipeId) {
+      const [linked] = await recipeData.getRecipesByIds(userId, [planned.meal.recipeId]);
+      if (linked) return Response.json({ recipe: linked, day: planned.day });
+    }
+
+    const nameKey = recipeNameKey(planned.meal.name);
     let recipe: Omit<Recipe, "createdAt" | "updatedAt"> | null = null;
     if (!body.newVersion) recipe = await recipeData.findGeneratedByName(userId, nameKey);
 
@@ -62,7 +77,8 @@ export async function POST(request: Request) {
       }
 
       const preferences = await new UserPreferencesData().getPreferences(userId);
-      const generated = await generateRecipe(meal, preferences?.defaultServings ?? DEFAULT_SERVINGS, preferences);
+      const servings = preferences?.defaultServings ?? DEFAULT_SERVINGS;
+      const generated = await generateRecipe(planned.meal, servings, preferences);
       if (!generated) {
         return Response.json({ error: "Couldn't create a recipe for this meal. Try again." }, { status: 502 });
       }
@@ -72,8 +88,18 @@ export async function POST(request: Request) {
       recipe = { ...newRecipe, _id: insertedId };
     }
 
+    // Read the day again: generating takes seconds, and the plan may have changed meanwhile.
+    const current = await findPlannedMeal(mealPlanData, userId, slot);
+    if (!current || recipeNameKey(current.meal.name) !== nameKey) {
+      return Response.json(
+        { error: "This meal changed while its recipe was being made. Try again.", recipe },
+        { status: 409 }
+      );
+    }
+
     // The meal keeps its own fields; under F5 linking it shows the recipe's name and macros.
     const recipeId = String(recipe._id);
+    const { day, meal } = current;
     const linkedDay: DayMeals = { ...day, meals: day.meals.map((m) => (m === meal ? { ...m, recipeId } : m)) };
     await mealPlanData.upsertDay(userId, weekStartDate, linkedDay);
     return Response.json({ recipe, day: linkedDay });
