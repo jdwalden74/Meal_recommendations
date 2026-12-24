@@ -633,6 +633,12 @@
       "notes": "merged after round-1 approve; defaultServings validated on PUT + profile field; K8b (chat: set_meal servings, set_preference, PATCH) left; nit: clearing field keeps old value",
       "pr": 75,
       "finished": "2026-12-24T02:35:00-05:00"
+    },
+    "T5": {
+      "name": "API route auth + validation tests",
+      "status": "merged",
+      "kind": "code",
+      "notes": "done via T5a (#27) + T5a-2 (#29) + T5b (#35) + T5c (#37)"
     }
   }
 }
