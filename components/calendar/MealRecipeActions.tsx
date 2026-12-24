@@ -11,6 +11,7 @@ import { Meal } from "./types";
 interface MealRecipeActionsProps {
   meal: Meal;
   date: string; // YYYY-MM-DD of the meal's day
+  canGetRecipe: boolean; // false for a second meal of the same type that day, which the API can't address
   onRecipeLinked: (recipeId: string) => void;
 }
 
@@ -22,7 +23,7 @@ const buttonClass =
  * "Get recipe" for a planned meal without one (generated only on this tap, James 2026-12-12),
  * and "Cook" once the meal is linked to a recipe, opening cook mode.
  */
-export function MealRecipeActions({ meal, date, onRecipeLinked }: MealRecipeActionsProps) {
+export function MealRecipeActions({ meal, date, canGetRecipe, onRecipeLinked }: MealRecipeActionsProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooking, setCooking] = useState<Recipe | null>(null);
@@ -60,12 +61,12 @@ export function MealRecipeActions({ meal, date, onRecipeLinked }: MealRecipeActi
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChefHat className="w-4 h-4" />}
           Cook
         </button>
-      ) : (
+      ) : canGetRecipe ? (
         <button onClick={getRecipe} disabled={loading} className={buttonClass}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           {loading ? "Writing your recipe…" : "Get recipe"}
         </button>
-      )}
+      ) : null}
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       {cooking && (

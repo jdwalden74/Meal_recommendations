@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DayMeals, Meal, MealPlan, Recipe } from "@/lib/interfaces";
-import { linkedRecipeIds, mealSlot, placeRecipe, recipePlacement, withLinkedRecipes } from "@/lib/mealPlanRecipes";
+import {
+  isFirstOfType,
+  linkedRecipeIds,
+  mealSlot,
+  placeRecipe,
+  recipePlacement,
+  withLinkedRecipes,
+  withRecipeId,
+} from "@/lib/mealPlanRecipes";
 import { validateRecipeGeneration, validateRecipePlacement } from "@/lib/validation";
 
 const CHILI_ID = "64b7f0c2a1b2c3d4e5f60718";
@@ -113,5 +121,34 @@ describe("mealSlot", () => {
 
     expect(slot).toEqual({ weekStartDate: "2026-12-06", date: "2026-12-09", mealType: "dinner" });
     expect(validateRecipeGeneration(slot)).toBeNull();
+  });
+});
+
+describe("isFirstOfType", () => {
+  const oats = { id: "a", type: "breakfast" };
+  const curry = { id: "b", type: "dinner" };
+  const tacos = { id: "c", type: "dinner" };
+
+  it.each([
+    ["the only meal of its type", oats, true],
+    ["the first dinner", curry, true],
+    ["a second dinner", tacos, false],
+  ])("%s → %s", (_case, meal, expected) => {
+    expect(isFirstOfType([oats, curry, tacos], meal)).toBe(expected);
+  });
+});
+
+describe("withRecipeId", () => {
+  const curry = { id: "b", type: "dinner", name: "Curry" };
+
+  it("links the recipe to the meal it was requested for", () => {
+    expect(withRecipeId(curry, "b", CHILI_ID)).toEqual({ ...curry, recipeId: CHILI_ID });
+  });
+
+  it.each([
+    ["another meal is open now", curry, "a"],
+    ["no meal is open", null, "b"],
+  ])("changes nothing when %s", (_case, selected, mealId) => {
+    expect(withRecipeId(selected, mealId, CHILI_ID)).toBe(selected);
   });
 });

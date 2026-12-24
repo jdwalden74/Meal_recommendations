@@ -13,10 +13,19 @@ interface MealDetailModalProps {
   onEdit?: (meal: Meal) => void;
   /** The meal's day (YYYY-MM-DD); with onRecipeLinked, shows "Get recipe" / "Cook". */
   date?: string;
-  onRecipeLinked?: (recipeId: string) => void;
+  canGetRecipe?: boolean;
+  onRecipeLinked?: (mealId: string, recipeId: string) => void;
 }
 
-export function MealDetailModal({ meal, isOpen, onClose, onEdit, date, onRecipeLinked }: MealDetailModalProps) {
+export function MealDetailModal({
+  meal,
+  isOpen,
+  onClose,
+  onEdit,
+  date,
+  canGetRecipe = false,
+  onRecipeLinked,
+}: MealDetailModalProps) {
   const [rating, setRating] = useState<number | null>(meal?.rating ?? null);
 
   // Re-sync rating if a different meal is opened
@@ -142,7 +151,12 @@ export function MealDetailModal({ meal, isOpen, onClose, onEdit, date, onRecipeL
             </div>
 
             {date && onRecipeLinked && (
-              <MealRecipeActions meal={meal} date={date} onRecipeLinked={onRecipeLinked} />
+              <MealRecipeActions
+                meal={meal}
+                date={date}
+                canGetRecipe={canGetRecipe}
+                onRecipeLinked={(recipeId) => onRecipeLinked(meal.id, recipeId)}
+              />
             )}
 
             {/* Ingredients */}

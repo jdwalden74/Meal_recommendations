@@ -17,7 +17,15 @@ const meal = (overrides: Partial<Meal> = {}): Meal => ({
 
 const render = (props: Partial<Parameters<typeof MealDetailModal>[0]> = {}) =>
   renderToStaticMarkup(
-    <MealDetailModal meal={meal()} isOpen onClose={() => {}} date="2026-12-24" onRecipeLinked={() => {}} {...props} />
+    <MealDetailModal
+      meal={meal()}
+      isOpen
+      onClose={() => {}}
+      date="2026-12-24"
+      canGetRecipe
+      onRecipeLinked={() => {}}
+      {...props}
+    />
   );
 
 describe("MealDetailModal recipe actions", () => {
@@ -33,6 +41,14 @@ describe("MealDetailModal recipe actions", () => {
 
     expect(html).toContain("Cook<");
     expect(html).not.toContain("Get recipe");
+  });
+
+  it('hides "Get recipe" when the meal can\'t get one (a second meal of its type that day)', () => {
+    expect(render({ canGetRecipe: false })).not.toContain("Get recipe");
+  });
+
+  it('still offers "Cook" for a linked meal that can\'t get a new recipe', () => {
+    expect(render({ canGetRecipe: false, meal: meal({ recipeId: "64b7f0c2a1b2c3d4e5f60718" }) })).toContain("Cook<");
   });
 
   it("shows neither when the meal's day isn't known", () => {
