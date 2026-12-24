@@ -137,6 +137,8 @@ describe("validateGeneratedRecipe", () => {
       ["peanuts", "Peanut butter"],
       ["tomatoes", "Tomato paste"],
       ["eggs", "Egg"],
+      ["strawberries", "Strawberry jam"],
+      ["cookies", "Cookie crumbs"],
     ])('matches the plural "%s" against the singular "%s"', (term, name) => {
       expect(validateGeneratedRecipe(withIngredients(name), [term])).toEqual({
         ok: false,
@@ -163,7 +165,7 @@ describe("validateGeneratedRecipe", () => {
     });
 
     it("ignores blank avoid terms instead of matching every ingredient", () => {
-      expect(validateGeneratedRecipe(withIngredients("Rice"), ["", "  "])).toMatchObject({ ok: true });
+      expect(validateGeneratedRecipe(withIngredients("Rice"), ["", "  ", "s"])).toMatchObject({ ok: true });
     });
 
     it("misses an allergen the name doesn't spell out (a safety net only)", () => {

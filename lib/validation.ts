@@ -336,14 +336,17 @@ function avoidedIngredientErrors(ingredients: RecipeIngredient[], avoidIngredien
   const terms = avoidIngredients.map((term) => term.trim()).filter((term) => term !== "");
   return ingredients.flatMap(({ name }) =>
     terms
-      .filter((term) => name.toLowerCase().includes(singular(term.toLowerCase())))
+      .filter((term) => singularForms(term.toLowerCase()).some((form) => name.toLowerCase().includes(form)))
       .map((term) => `ingredient "${name}" contains "${term}", which the user must avoid`)
   );
 }
 
-/** Users list allergies in the plural ("peanuts", "tomatoes"); ingredients are often singular. */
-function singular(term: string): string {
-  return term.replace(/(?<=o)es$|s$/, "");
+/**
+ * Users list allergies in the plural ("peanuts", "tomatoes", "strawberries"); ingredients are often
+ * singular. Both candidates are kept because "cookies" → "cookie" but "cherries" → "cherry".
+ */
+function singularForms(term: string): string[] {
+  return [term.replace(/ies$/, "y"), term.replace(/(?<=o)es$|s$/, "")].filter((form) => form !== "");
 }
 
 /** Checks the LLM's recipe and returns a copy with only known fields, or every error found. */
