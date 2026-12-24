@@ -253,6 +253,7 @@ export function validateShoppingListUpdate(updates: Record<string, unknown>): st
 
 export const MAX_GENERATED_TITLE_LENGTH = 120;
 export const MAX_SERVINGS = 12;
+export const DEFAULT_SERVINGS = 1; // when the user has no defaultServings preference
 export const MAX_GENERATED_INGREDIENTS = 40;
 export const MAX_GENERATED_STEPS = 30;
 export const MAX_TOTAL_TIME_MINUTES = 600;
@@ -272,6 +273,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFilledText(value: unknown, maxLength: number): value is string {
   return isText(value, maxLength) && value.trim() !== "";
+}
+
+/** A whole number of servings from 1 to MAX_SERVINGS (recipes and the defaultServings preference). */
+export function isServingCount(value: unknown): value is number {
+  return isWholeNumberIn(value, 1, MAX_SERVINGS);
 }
 
 function isGeneratedIngredient(value: unknown): boolean {
@@ -311,7 +317,7 @@ const GENERATED_RECIPE_RULES: Record<keyof GeneratedRecipe, FieldRule> = {
       ? null
       : `title must be text of 1–${MAX_GENERATED_TITLE_LENGTH} characters`,
   servings: (value) =>
-    isWholeNumberIn(value, 1, MAX_SERVINGS) ? null : `servings must be a whole number from 1 to ${MAX_SERVINGS}`,
+    isServingCount(value) ? null : `servings must be a whole number from 1 to ${MAX_SERVINGS}`,
   ingredients: sizedListRule(
     "ingredients",
     1,

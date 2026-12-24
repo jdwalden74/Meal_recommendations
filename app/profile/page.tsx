@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { UserPreferences } from "@/lib/interfaces";
+import { DEFAULT_SERVINGS, MAX_SERVINGS } from "@/lib/validation";
 
 // ─── Tag input ─────────────────────────────────────────────────────────────────
 
@@ -89,6 +90,7 @@ const EMPTY: Omit<UserPreferences, "_id" | "userId" | "updatedAt"> = {
   caloricTarget: 2000,
   budgetPerWeek: undefined,
   maxCookTimeMinutes: undefined,
+  defaultServings: DEFAULT_SERVINGS,
 };
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
@@ -121,6 +123,7 @@ export default function ProfilePage() {
             caloricTarget: data.caloricTarget ?? 2000,
             budgetPerWeek: data.budgetPerWeek,
             maxCookTimeMinutes: data.maxCookTimeMinutes,
+            defaultServings: data.defaultServings ?? DEFAULT_SERVINGS,
           });
         }
       })
@@ -136,6 +139,7 @@ export default function ProfilePage() {
       ...prefs,
       budgetPerWeek: prefs.budgetPerWeek || undefined,
       maxCookTimeMinutes: prefs.maxCookTimeMinutes || undefined,
+      defaultServings: prefs.defaultServings || undefined,
     };
 
     try {
@@ -325,6 +329,23 @@ export default function ProfilePage() {
                 }
                 placeholder="e.g. 30"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="defaultServings">Servings per Recipe</Label>
+              <Input
+                id="defaultServings"
+                type="number"
+                min={1}
+                max={MAX_SERVINGS}
+                step={1}
+                value={prefs.defaultServings ?? ""}
+                onChange={(e) =>
+                  setField("defaultServings", e.target.value ? Number(e.target.value) : undefined)
+                }
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                How many people recipes from &quot;Get recipe&quot; are written for.
+              </p>
             </div>
           </CardContent>
         </Card>
