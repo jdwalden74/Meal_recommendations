@@ -6,6 +6,7 @@ import {
   MAX_GENERATED_TAG_LENGTH,
   MAX_GENERATED_TAGS,
   MAX_GENERATED_TITLE_LENGTH,
+  MAX_NAME_LENGTH,
   MAX_SERVINGS,
   MAX_STEP_LENGTH,
   MAX_TIMER_LABEL_LENGTH,
@@ -81,6 +82,7 @@ describe("validateGeneratedRecipe", () => {
     ["ingredients", "empty", { ingredients: [] }],
     ["ingredients", "too many", { ingredients: times(MAX_GENERATED_INGREDIENTS + 1, ingredient) }],
     ["ingredients", "an item without a name", { ingredients: [ingredient({ name: " " })] }],
+    ["ingredients", "a name that is too long", { ingredients: [ingredient({ name: "x".repeat(MAX_NAME_LENGTH + 1) })] }],
     ["ingredients", "a zero amount", { ingredients: [ingredient({ amount: 0 })] }],
     ["ingredients", "a negative amount", { ingredients: [ingredient({ amount: -1 })] }],
     ["ingredients", "a NaN amount", { ingredients: [ingredient({ amount: NaN })] }],
@@ -129,6 +131,26 @@ describe("validateGeneratedRecipe", () => {
         ok: false,
         errors: ['ingredient "Crunchy Peanut Butter" contains "peanut", which the user must avoid'],
       });
+    });
+
+    it.each([
+      ["peanuts", "Peanut butter"],
+      ["tomatoes", "Tomato paste"],
+      ["eggs", "Egg"],
+    ])('matches the plural "%s" against the singular "%s"', (term, name) => {
+      expect(validateGeneratedRecipe(withIngredients(name), [term])).toEqual({
+        ok: false,
+        errors: [`ingredient "${name}" contains "${term}", which the user must avoid`],
+      });
+    });
+
+    it("reports a hit together with other errors, so the one retry can fix both", () => {
+      const result = validateGeneratedRecipe(recipe({ title: "", ingredients: [ingredient({ name: "Shrimp" })] }), ["shrimp"]);
+
+      expect(!result.ok && result.errors).toEqual([
+        expect.stringContaining("title"),
+        expect.stringContaining('"Shrimp"'),
+      ]);
     });
 
     it("lists every hit", () => {

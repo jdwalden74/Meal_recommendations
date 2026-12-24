@@ -137,7 +137,11 @@ function isIngredient(value: unknown): boolean {
 }
 
 function isTimerSeconds(value: unknown): boolean {
-  return typeof value === "number" && Number.isInteger(value) && value >= MIN_TIMER_SECONDS && value <= MAX_TIMER_SECONDS;
+  return isWholeNumberIn(value, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS);
+}
+
+function isWholeNumberIn(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 }
 
 function isRecipeStep(value: unknown): boolean {
@@ -257,10 +261,6 @@ function isFilledText(value: unknown, maxLength: number): value is string {
   return isText(value, maxLength) && value.trim() !== "";
 }
 
-function isWholeNumberIn(value: unknown, min: number, max: number): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
-}
-
 function isGeneratedIngredient(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const { name, amount, unit } = value;
@@ -333,12 +333,17 @@ const GENERATED_RECIPE_RULES: Record<keyof GeneratedRecipe, FieldRule> = {
  * A safety net only: "butter" does not match the allergy "dairy".
  */
 function avoidedIngredientErrors(ingredients: RecipeIngredient[], avoidIngredients: string[]): string[] {
-  const terms = avoidIngredients.map((term) => term.trim().toLowerCase()).filter((term) => term !== "");
+  const terms = avoidIngredients.map((term) => term.trim()).filter((term) => term !== "");
   return ingredients.flatMap(({ name }) =>
     terms
-      .filter((term) => name.toLowerCase().includes(term))
+      .filter((term) => name.toLowerCase().includes(singular(term.toLowerCase())))
       .map((term) => `ingredient "${name}" contains "${term}", which the user must avoid`)
   );
+}
+
+/** Users list allergies in the plural ("peanuts", "tomatoes"); ingredients are often singular. */
+function singular(term: string): string {
+  return term.replace(/(?<=o)es$|s$/, "");
 }
 
 /** Checks the LLM's recipe and returns a copy with only known fields, or every error found. */
@@ -348,11 +353,13 @@ export function validateGeneratedRecipe(value: unknown, avoidIngredients: string
   const errors = Object.entries(GENERATED_RECIPE_RULES)
     .map(([field, rule]) => rule(value[field]))
     .filter((error): error is string => error !== null);
+  // The retry gets one chance, so avoided ingredients are reported alongside any other errors.
+  if (GENERATED_RECIPE_RULES.ingredients(value.ingredients) === null) {
+    errors.push(...avoidedIngredientErrors(value.ingredients as RecipeIngredient[], avoidIngredients));
+  }
   if (errors.length > 0) return { ok: false, errors };
 
   const recipe = value as unknown as GeneratedRecipe;
-  const avoidErrors = avoidedIngredientErrors(recipe.ingredients, avoidIngredients);
-  if (avoidErrors.length > 0) return { ok: false, errors: avoidErrors };
 
   return {
     ok: true,
