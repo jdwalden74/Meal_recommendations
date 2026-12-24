@@ -1,4 +1,13 @@
-import { DayMeals, Meal, MealStatus, MealType, NutritionalInfo } from "@/lib/interfaces";
+import {
+  DayMeals,
+  GeneratedRecipe,
+  Meal,
+  MealStatus,
+  MealType,
+  NutritionalInfo,
+  RecipeIngredient,
+  RecipeStep,
+} from "@/lib/interfaces";
 
 // ─── Meal-plan validators ──────────────────────────────────────────────────────
 
@@ -219,4 +228,142 @@ export function validateShoppingList(body: Record<string, unknown>): string | nu
 
 export function validateShoppingListUpdate(updates: Record<string, unknown>): string | null {
   return firstError(updates, SHOPPING_LIST_RULES);
+}
+
+// ─── Generated-recipe validator ────────────────────────────────────────────────
+// Bounds from docs/design/recipes-and-cook-mode.md §4. The LLM's JSON schema can't enforce
+// lengths or ranges, so they are checked here and the errors are sent back on the retry.
+
+export const MAX_GENERATED_TITLE_LENGTH = 120;
+export const MAX_SERVINGS = 12;
+export const MAX_GENERATED_INGREDIENTS = 40;
+export const MAX_GENERATED_STEPS = 30;
+export const MAX_TOTAL_TIME_MINUTES = 600;
+export const MAX_GENERATED_TAGS = 8;
+export const MAX_GENERATED_TAG_LENGTH = 30;
+// US units only for now (James, 2026-12-12); "" means a count with no unit, e.g. "2 eggs".
+export const US_UNITS = ["tsp", "tbsp", "cup", "fl oz", "oz", "lb", "piece", "clove", "can", "pinch", ""];
+
+const INGREDIENT_FIELDS = ["name", "amount", "unit"] as const;
+const STEP_FIELDS = ["text", "timerSeconds", "timerLabel"] as const;
+
+export type GeneratedRecipeResult = { ok: true; recipe: GeneratedRecipe } | { ok: false; errors: string[] };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFilledText(value: unknown, maxLength: number): value is string {
+  return isText(value, maxLength) && value.trim() !== "";
+}
+
+function isWholeNumberIn(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isGeneratedIngredient(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { name, amount, unit } = value;
+  return (
+    isFilledText(name, MAX_NAME_LENGTH) &&
+    isAmount(amount) &&
+    amount > 0 &&
+    US_UNITS.includes(unit as string)
+  );
+}
+
+function isGeneratedStep(value: unknown): boolean {
+  // Unknown fields are dropped later, so only the known ones are checked.
+  return isRecord(value) && isFilledText(value.text, MAX_STEP_LENGTH) && isRecipeStep(pickPresent(value, STEP_FIELDS));
+}
+
+function sizedListRule(
+  field: string,
+  min: number,
+  max: number,
+  isItem: (value: unknown) => boolean,
+  itemShape: string
+): FieldRule {
+  return (value) => {
+    if (!Array.isArray(value) || value.length < min || value.length > max) {
+      return `${field} must be an array of ${min}–${max} items`;
+    }
+    return value.every(isItem) ? null : `each of ${field} must be ${itemShape}`;
+  };
+}
+
+const GENERATED_RECIPE_RULES: Record<keyof GeneratedRecipe, FieldRule> = {
+  title: (value) =>
+    isFilledText(value, MAX_GENERATED_TITLE_LENGTH)
+      ? null
+      : `title must be text of 1–${MAX_GENERATED_TITLE_LENGTH} characters`,
+  servings: (value) =>
+    isWholeNumberIn(value, 1, MAX_SERVINGS) ? null : `servings must be a whole number from 1 to ${MAX_SERVINGS}`,
+  ingredients: sizedListRule(
+    "ingredients",
+    1,
+    MAX_GENERATED_INGREDIENTS,
+    isGeneratedIngredient,
+    `{ name, amount > 0, unit } with unit one of ${US_UNITS.map((unit) => `"${unit}"`).join(", ")}`
+  ),
+  steps: sizedListRule(
+    "steps",
+    1,
+    MAX_GENERATED_STEPS,
+    isGeneratedStep,
+    `{ text of 1–${MAX_STEP_LENGTH} chars, timerSeconds? whole ${MIN_TIMER_SECONDS}–${MAX_TIMER_SECONDS}, timerLabel? ≤ ${MAX_TIMER_LABEL_LENGTH} chars }`
+  ),
+  macros: (value) =>
+    validateNutrition(value) ? null : "macros must include calories, protein, carbs, and fat, each a number ≥ 0",
+  totalTimeMinutes: (value) =>
+    isWholeNumberIn(value, 1, MAX_TOTAL_TIME_MINUTES)
+      ? null
+      : `totalTimeMinutes must be a whole number from 1 to ${MAX_TOTAL_TIME_MINUTES}`,
+  tags: sizedListRule(
+    "tags",
+    0,
+    MAX_GENERATED_TAGS,
+    (tag) => isText(tag, MAX_GENERATED_TAG_LENGTH),
+    `text of at most ${MAX_GENERATED_TAG_LENGTH} characters`
+  ),
+};
+
+/**
+ * Case-insensitive substring match of ingredient names against what the user avoids.
+ * A safety net only: "butter" does not match the allergy "dairy".
+ */
+function avoidedIngredientErrors(ingredients: RecipeIngredient[], avoidIngredients: string[]): string[] {
+  const terms = avoidIngredients.map((term) => term.trim().toLowerCase()).filter((term) => term !== "");
+  return ingredients.flatMap(({ name }) =>
+    terms
+      .filter((term) => name.toLowerCase().includes(term))
+      .map((term) => `ingredient "${name}" contains "${term}", which the user must avoid`)
+  );
+}
+
+/** Checks the LLM's recipe and returns a copy with only known fields, or every error found. */
+export function validateGeneratedRecipe(value: unknown, avoidIngredients: string[]): GeneratedRecipeResult {
+  if (!isRecord(value)) return { ok: false, errors: ["recipe must be a JSON object"] };
+
+  const errors = Object.entries(GENERATED_RECIPE_RULES)
+    .map(([field, rule]) => rule(value[field]))
+    .filter((error): error is string => error !== null);
+  if (errors.length > 0) return { ok: false, errors };
+
+  const recipe = value as unknown as GeneratedRecipe;
+  const avoidErrors = avoidedIngredientErrors(recipe.ingredients, avoidIngredients);
+  if (avoidErrors.length > 0) return { ok: false, errors: avoidErrors };
+
+  return {
+    ok: true,
+    recipe: {
+      title: recipe.title,
+      servings: recipe.servings,
+      ingredients: recipe.ingredients.map((ingredient) => pickPresent(ingredient, INGREDIENT_FIELDS) as RecipeIngredient),
+      steps: recipe.steps.map((step) => pickPresent(step, STEP_FIELDS) as RecipeStep),
+      macros: pickPresent(recipe.macros, [...REQUIRED_MACROS, ...OPTIONAL_MACROS]) as NutritionalInfo,
+      totalTimeMinutes: recipe.totalTimeMinutes,
+      tags: [...recipe.tags],
+    },
+  };
 }
