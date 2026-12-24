@@ -567,6 +567,16 @@
       "notes": "merged after round-3 approve; validateGeneratedRecipe returns all errors; plural avoid terms (s/oes/ies) matched; US units incl. fl oz; no calorie check (decision 8)",
       "pr": 70,
       "finished": "2026-12-24T01:50:00-05:00"
+    },
+    "K3b-1": {
+      "name": "Recipe generation API, part 1: generation logic + data layer",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-24-k3b-1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-24T01:55:00-05:00",
+      "kind": "code",
+      "notes": "K3b split for size: part 1 = lib/recipeGeneration.ts (prompt, LLM call, one retry) + RecipeData generated-recipe queries; part 2 (K3b-2) = POST /api/recipes/generate route"
     }
   }
 }
