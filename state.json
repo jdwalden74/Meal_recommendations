@@ -582,13 +582,13 @@
     },
     "K3b-2": {
       "name": "Recipe generation API, part 2: the route",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-24-k3b-2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-24T01:56:00-05:00",
       "kind": "code",
-      "notes": "POST /api/recipes/generate on top of K3b-1"
+      "notes": "PR open; review round 1"
     }
   }
 }
