@@ -62,6 +62,16 @@ export const data = {
     updateTemplate: vi.fn(async (): Promise<unknown> => null),
     deleteTemplate: vi.fn(async () => ({ deletedCount: 0 })),
   },
+  sessions: {
+    startSession: vi.fn(async () => ({ insertedId: "session-1" })),
+    getActiveSession: vi.fn(async (): Promise<unknown> => null),
+    replaceExercises: vi.fn(async (): Promise<unknown> => null),
+    finishSession: vi.fn(async (): Promise<unknown> => null),
+    getSessionsInRange: vi.fn(async () => []),
+  },
+  exercises: {
+    getExercisesBySlugs: vi.fn(async (): Promise<unknown[]> => []),
+  },
   lists: {
     getLists: vi.fn(async () => []),
     createList: vi.fn(async () => ({ insertedId: "list-1" })),
@@ -91,6 +101,12 @@ export const datalayerModule = {
   },
   WorkoutTemplateData: function WorkoutTemplateData() {
     return data.templates;
+  },
+  WorkoutSessionData: function WorkoutSessionData() {
+    return data.sessions;
+  },
+  ExerciseData: function ExerciseData() {
+    return data.exercises;
   },
 };
 
