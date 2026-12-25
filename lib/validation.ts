@@ -7,6 +7,7 @@ import {
   NutritionalInfo,
   RecipeIngredient,
   RecipeStep,
+  SessionExercise,
   TemplateExercise,
   WorkoutTemplate,
 } from "@/lib/interfaces";
@@ -290,6 +291,90 @@ const WORKOUT_TEMPLATE_RULES: Record<string, FieldRule> = {
 /** Body of POST /api/workouts/templates and PUT /api/workouts/templates/[id] (both need every field). */
 export function validateWorkoutTemplate(body: Record<string, unknown>): string | null {
   return firstError(body, WORKOUT_TEMPLATE_RULES, ["name", "exercises"]);
+}
+
+// ─── Workout-session validators ─────────────────────────────────────────────────
+
+const MAX_SESSION_EXERCISES = 30;
+const MAX_SETS_PER_EXERCISE = 30;
+const MAX_REPS = 100;
+const MAX_SET_SECONDS = 60 * 60;
+const MIN_RPE = 6;
+const MAX_RPE = 10;
+const WEIGHT_UNITS = ["kg", "lb"];
+
+/** 6–10 in steps of 0.5. */
+function isRpe(value: unknown): boolean {
+  return typeof value === "number" && value >= MIN_RPE && value <= MAX_RPE && Number.isInteger(value * 2);
+}
+
+function isWorkoutSet(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { weightKg, enteredUnit, enteredWeight, reps, durationSeconds, rpe, isWarmup, completed, completedAt, notes, ...unknownFields } = value;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    typeof completed === "boolean" &&
+    (weightKg === undefined || isAmount(weightKg)) &&
+    (enteredUnit === undefined || WEIGHT_UNITS.includes(enteredUnit as string)) &&
+    (enteredWeight === undefined || isAmount(enteredWeight)) &&
+    (reps === undefined || isWholeNumberIn(reps, 0, MAX_REPS)) &&
+    (durationSeconds === undefined || isWholeNumberIn(durationSeconds, 0, MAX_SET_SECONDS)) &&
+    (rpe === undefined || isRpe(rpe)) &&
+    (isWarmup === undefined || typeof isWarmup === "boolean") &&
+    (completedAt === undefined || isIsoDateTime(completedAt)) &&
+    (notes === undefined || isText(notes, MAX_TEXT_LENGTH))
+  );
+}
+
+function isSessionExercise(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { exerciseSlug, exerciseName, sets, notes, ...unknownFields } = value;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    isFilledText(exerciseSlug, MAX_NAME_LENGTH) &&
+    isFilledText(exerciseName, MAX_NAME_LENGTH) &&
+    Array.isArray(sets) &&
+    sets.length <= MAX_SETS_PER_EXERCISE &&
+    sets.every(isWorkoutSet) &&
+    (notes === undefined || isText(notes, MAX_TEXT_LENGTH))
+  );
+}
+
+const SESSION_START_RULES: Record<string, FieldRule> = {
+  date: (value) => (isValidIsoDate(value) ? null : "date must be a valid ISO date (YYYY-MM-DD)"),
+  templateId: (value) => (isObjectId(value) ? null : "templateId must be a template id"),
+};
+
+const SESSION_EXERCISES_RULES: Record<string, FieldRule> = {
+  exercises: sizedListRule(
+    "exercises",
+    0,
+    MAX_SESSION_EXERCISES,
+    isSessionExercise,
+    `{ exerciseSlug, exerciseName, sets: at most ${MAX_SETS_PER_EXERCISE} of { completed, weightKg? ≥ 0, ` +
+      `enteredUnit? kg|lb, enteredWeight? ≥ 0, reps? whole 0–${MAX_REPS}, durationSeconds? whole 0–${MAX_SET_SECONDS}, ` +
+      `rpe? ${MIN_RPE}–${MAX_RPE} in 0.5 steps, isWarmup?, completedAt? ISO time, notes? }, notes? }`
+  ),
+};
+
+/** Body of POST /api/workouts/sessions: `{ date, templateId? }`. */
+export function validateSessionStart(body: Record<string, unknown>): string | null {
+  return firstError(body, SESSION_START_RULES, ["date"]);
+}
+
+/** Body of PUT /api/workouts/sessions/[id]: `{ exercises }`, every exercise and set in full. */
+export function validateSessionExercises(body: Record<string, unknown>): string | null {
+  return firstError(body, SESSION_EXERCISES_RULES, ["exercises"]);
+}
+
+/** Validated session exercises as stored: completedAt becomes a Date. */
+export function toSessionExercises(exercises: unknown[]): SessionExercise[] {
+  return (exercises as SessionExercise[]).map((exercise) => ({
+    ...exercise,
+    sets: exercise.sets.map((set) =>
+      set.completedAt === undefined ? set : { ...set, completedAt: new Date(set.completedAt) }
+    ),
+  }));
 }
 
 /** The fields a validated template body stores; anything else in the body is ignored. */
