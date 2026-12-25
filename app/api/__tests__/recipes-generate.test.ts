@@ -138,6 +138,16 @@ describe("recipes/generate: generating", () => {
     expect(llm.chat.mock.calls[1][0][0].content).toContain("Servings: 4.");
   });
 
+  it("asks for the meal's own servings over the user's defaultServings", async () => {
+    const forFour = { ...plan, days: [{ ...day, meals: [oats, { ...curry, servings: 4 }] }] };
+    data.meals.getMealPlan.mockResolvedValue(forFour as never);
+    data.prefs.getPreferences.mockResolvedValueOnce({ allergies: [], dislikedIngredients: [], dietaryRestrictions: [], defaultServings: 2 } as never);
+    llm.chat.mockResolvedValue(JSON.stringify(generated));
+    await post(slot);
+
+    expect(llm.chat.mock.calls[0][0][0].content).toContain("Servings: 4.");
+  });
+
   it("retries once after an invalid reply, then saves the corrected recipe", async () => {
     llm.chat.mockResolvedValueOnce("not JSON").mockResolvedValueOnce(JSON.stringify(generated));
     const res = await post(slot);

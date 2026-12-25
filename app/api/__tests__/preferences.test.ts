@@ -13,7 +13,7 @@ vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModu
 vi.mock("@/lib/auth", async () => (await import("./routeTestUtils")).authModule);
 vi.mock("@/lib/datalayer", async () => (await import("./routeTestUtils")).datalayerModule);
 
-import { GET, PUT } from "@/app/api/preferences/route";
+import { GET, PATCH, PUT } from "@/app/api/preferences/route";
 
 const URL = "/api/preferences";
 const valid = {
@@ -42,6 +42,13 @@ describe("preferences: no session → 401", () => {
     it(`PUT with ${label}`, async () => {
       setSession(session);
       const res = await PUT(jsonRequest(URL, "PUT", valid));
+      expect(res.status).toBe(401);
+      expectNoDataAccess();
+    });
+
+    it(`PATCH with ${label}`, async () => {
+      setSession(session);
+      const res = await PATCH(jsonRequest(URL, "PATCH", { defaultServings: 2 }));
       expect(res.status).toBe(401);
       expectNoDataAccess();
     });
@@ -108,5 +115,40 @@ describe("preferences: valid requests reach the data layer", () => {
     );
     expect(res.status).toBe(200);
     expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, budgetPerWeek: 0 });
+  });
+});
+
+describe("preferences: PATCH defaultServings (the meal chat's set_preference)", () => {
+  it.each([0, 13, 1.5, "2", null, undefined])("rejects defaultServings %j with 400", async (defaultServings) => {
+    const res = await PATCH(jsonRequest(URL, "PATCH", { defaultServings }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).errors).toEqual(["defaultServings must be a whole number from 1 to 12."]);
+    expectNoDataAccess();
+  });
+
+  it.each([
+    ["malformed JSON", "{"],
+    ["JSON null", "null"],
+  ])("rejects %s with 400", async (_label, text) => {
+    const res = await PATCH(rawRequest(URL, "PATCH", text));
+    expect(res.status).toBe(400);
+    expectNoDataAccess();
+  });
+
+  it("changes only defaultServings for the signed-in user", async () => {
+    const updated = { ...valid, defaultServings: 4 };
+    data.prefs.setDefaultServings.mockResolvedValueOnce(updated);
+    const res = await PATCH(
+      jsonRequest(URL, "PATCH", { defaultServings: 4, caloricTarget: 900, userId: "other@example.com" })
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(updated);
+    expect(data.prefs.setDefaultServings).toHaveBeenCalledWith("user@example.com", 4);
+    expect(data.prefs.upsertPreferences).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when the user has no preferences yet", async () => {
+    const res = await PATCH(jsonRequest(URL, "PATCH", { defaultServings: 2 }));
+    expect(res.status).toBe(404);
   });
 });

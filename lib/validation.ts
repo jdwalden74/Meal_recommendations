@@ -17,7 +17,7 @@ const VALID_STATUSES: MealStatus[] = ["planned", "in-progress", "none"];
 const REQUIRED_MACROS = ["calories", "protein", "carbs", "fat"] as const;
 const OPTIONAL_MACROS = ["fiber", "sodium"] as const;
 const MEAL_FIELDS: (keyof Meal)[] = [
-  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating", "recipeId",
+  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating", "recipeId", "servings",
 ];
 
 /** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-45 are rejected). */
@@ -56,7 +56,8 @@ export function validateMeal(m: unknown): m is Meal {
     typeof obj.time === "string" &&
     typeof obj.image === "string" &&
     validateNutrition(obj.nutrition) &&
-    (obj.recipeId === undefined || typeof obj.recipeId === "string")
+    (obj.recipeId === undefined || typeof obj.recipeId === "string") &&
+    (obj.servings === undefined || isServingCount(obj.servings))
   );
 }
 

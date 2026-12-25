@@ -109,3 +109,39 @@ export async function PUT(request: Request) {
     return Response.json({ error: "Internal server error." }, { status: 500 });
   }
 }
+
+// ─── PATCH /api/preferences ────────────────────────────────────────────────────
+// Changes only defaultServings (the meal chat's set_preference action).
+// Body: { defaultServings }. 404 when the user has no preferences yet.
+
+export async function PATCH(request: Request) {
+  try {
+    const userId = await getSessionUserId();
+    if (!userId) {
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: "Invalid JSON." }, { status: 400 });
+    }
+    if (!isServingCount(body?.defaultServings)) {
+      return Response.json(
+        { errors: [`defaultServings must be a whole number from 1 to ${MAX_SERVINGS}.`] },
+        { status: 400 }
+      );
+    }
+
+    const updated = await new UserPreferencesData().setDefaultServings(userId, body.defaultServings);
+    if (!updated) {
+      return Response.json({ error: "No preferences found." }, { status: 404 });
+    }
+
+    return Response.json(updated);
+  } catch (err) {
+    console.error("[PATCH /api/preferences]", err);
+    return Response.json({ error: "Internal server error." }, { status: 500 });
+  }
+}

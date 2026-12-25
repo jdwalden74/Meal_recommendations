@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       }
 
       const preferences = await new UserPreferencesData().getPreferences(userId);
-      const servings = preferences?.defaultServings ?? DEFAULT_SERVINGS;
+      const servings = planned.meal.servings ?? preferences?.defaultServings ?? DEFAULT_SERVINGS;
       const generated = await generateRecipe(planned.meal, servings, preferences);
       if (!generated) {
         return Response.json({ error: "Couldn't create a recipe for this meal. Try again." }, { status: 502 });

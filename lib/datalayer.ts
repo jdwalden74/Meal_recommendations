@@ -81,6 +81,16 @@ export class UserPreferencesData extends DataLayer<UserPreferences> {
       { upsert: true, returnDocument: "after" }
     );
   }
+
+  /** Changes only defaultServings. Returns the updated preferences, or null when the user has none. */
+  public async setDefaultServings(userId: string, defaultServings: number) {
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId },
+      { $set: { defaultServings, updatedAt: new Date() } },
+      { returnDocument: "after" }
+    );
+  }
 }
 
 // ─── Meal Plans ────────────────────────────────────────────────────────────────
