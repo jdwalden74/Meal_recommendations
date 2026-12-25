@@ -683,13 +683,14 @@
     },
     "G1-3": {
       "name": "Workout data model + API, part 3: sessions API",
-      "status": "in_progress",
-      "notes": "sessions API: start/save sets/finish/list by range",
+      "status": "in_review",
+      "notes": "PR #79 open, checks green, review round 1",
       "branch": "nightly/2026-12-25-g1-3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-25T01:57:00-05:00",
-      "kind": "code"
+      "kind": "code",
+      "pr": 79
     }
   }
 }
