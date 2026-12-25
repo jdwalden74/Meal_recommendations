@@ -700,14 +700,15 @@
     },
     "G1b": {
       "name": "Workout maths helpers",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-25-g1b",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-25T02:03:00-05:00",
       "kind": "code",
-      "notes": "round 1: PR rules (bodyweight, 0 reps, first e1RM) fixed in c8bbce7; awaiting re-review",
-      "pr": 80
+      "notes": "merged after round-2 approve; units, Epley e1RM (>12 reps none), prefillSets, weeklyMuscleSets, findPersonalRecords (bodyweight reps PRs, >=1 rep, needs earlier value); G4a: warm-ups use prefill slots",
+      "pr": 80,
+      "finished": "2026-12-25T02:36:00-05:00"
     }
   }
 }
