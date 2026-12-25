@@ -73,13 +73,18 @@ export function validateDayMeals(d: unknown): d is DayMeals {
 }
 
 const OBJECT_ID_REGEX = /^[0-9a-f]{24}$/i;
+
+/** A MongoDB ObjectId in hex, e.g. a document id taken from a URL. */
+export function isObjectId(value: unknown): value is string {
+  return typeof value === "string" && OBJECT_ID_REGEX.test(value);
+}
 const DAYS_PER_WEEK = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Body of POST /api/meal-plan/recipe. Returns the first error message, or null when valid. */
 export function validateRecipePlacement(body: Record<string, unknown>): string | null {
   const { recipeId } = body;
-  if (typeof recipeId !== "string" || !OBJECT_ID_REGEX.test(recipeId)) return "recipeId must be a recipe id.";
+  if (!isObjectId(recipeId)) return "recipeId must be a recipe id.";
   return validateMealSlot(body);
 }
 
@@ -246,6 +251,43 @@ export function validateShoppingList(body: Record<string, unknown>): string | nu
 
 export function validateShoppingListUpdate(updates: Record<string, unknown>): string | null {
   return firstError(updates, SHOPPING_LIST_RULES);
+}
+
+// ─── Workout-template validator ────────────────────────────────────────────────
+
+export const MAX_TEMPLATE_EXERCISES = 30;
+export const MAX_TARGET_SETS = 20;
+export const MAX_REST_SECONDS = 10 * 60;
+
+function isTemplateExercise(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { exerciseSlug, targetSets, targetReps, restSeconds, notes, ...unknownFields } = value;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    isFilledText(exerciseSlug, MAX_NAME_LENGTH) &&
+    isWholeNumberIn(targetSets, 1, MAX_TARGET_SETS) &&
+    (targetReps === undefined || isText(targetReps, MAX_LABEL_LENGTH)) &&
+    (restSeconds === undefined || isWholeNumberIn(restSeconds, 0, MAX_REST_SECONDS)) &&
+    (notes === undefined || isText(notes, MAX_TEXT_LENGTH))
+  );
+}
+
+const WORKOUT_TEMPLATE_RULES: Record<string, FieldRule> = {
+  name: nameRule("name"),
+  exercises: (value) => {
+    if (!Array.isArray(value) || value.length > MAX_TEMPLATE_EXERCISES) {
+      return `exercises must be an array of at most ${MAX_TEMPLATE_EXERCISES} items`;
+    }
+    return value.every(isTemplateExercise)
+      ? null
+      : `each of exercises must be { exerciseSlug, targetSets whole 1–${MAX_TARGET_SETS}, ` +
+          `targetReps? ≤ ${MAX_LABEL_LENGTH} chars, restSeconds? whole 0–${MAX_REST_SECONDS}, notes? ≤ ${MAX_TEXT_LENGTH} chars }`;
+  },
+};
+
+/** Body of POST /api/workouts/templates and PUT /api/workouts/templates/[id] (both need every field). */
+export function validateWorkoutTemplate(body: Record<string, unknown>): string | null {
+  return firstError(body, WORKOUT_TEMPLATE_RULES, ["name", "exercises"]);
 }
 
 // ─── Generated-recipe validator ────────────────────────────────────────────────
