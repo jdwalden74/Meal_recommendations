@@ -683,14 +683,20 @@
     },
     "G1-3": {
       "name": "Workout data model + API, part 3: sessions API",
-      "status": "in_review",
-      "notes": "round 1: infinite-weight tests only sent null; fixed; awaiting re-review",
+      "status": "merged",
+      "notes": "merged after round-2 approve; sessions start (409 when active)/save sets/finish/list by range with strict set validation; ~466 lines (over ~400 guide, mostly tests); double-tap start race noted for G4a",
       "branch": "nightly/2026-12-25-g1-3",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-25T01:57:00-05:00",
       "kind": "code",
-      "pr": 79
+      "pr": 79,
+      "finished": "2026-12-25T02:22:00-05:00"
+    },
+    "G1": {
+      "name": "Workout data model + API",
+      "status": "merged",
+      "notes": "done via G1-1 (#77) + G1-2 (#78) + G1-3 (#79)"
     }
   }
 }
