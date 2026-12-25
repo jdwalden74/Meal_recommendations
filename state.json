@@ -671,13 +671,14 @@
     },
     "G1-2": {
       "name": "Workout data model + API, part 2: templates API",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-25-g1-2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-25T01:51:00-05:00",
       "kind": "code",
-      "notes": "templates validation + /api/workouts/templates routes; sessions API left for G1-3"
+      "notes": "PR #78 open, checks green, review round 1",
+      "pr": 78
     }
   }
 }
