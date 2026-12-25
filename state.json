@@ -684,10 +684,10 @@
     "G1-3": {
       "name": "Workout data model + API, part 3: sessions API",
       "status": "in_review",
-      "notes": "PR #79 open, checks green, review round 1",
+      "notes": "round 1: infinite-weight tests only sent null; fixed; awaiting re-review",
       "branch": "nightly/2026-12-25-g1-3",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-25T01:57:00-05:00",
       "kind": "code",
       "pr": 79
