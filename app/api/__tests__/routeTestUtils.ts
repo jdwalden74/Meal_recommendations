@@ -55,6 +55,13 @@ export const data = {
     findGeneratedByName: vi.fn(async (): Promise<unknown> => null),
     countGeneratedSince: vi.fn(async () => 0),
   },
+  templates: {
+    getTemplates: vi.fn(async () => []),
+    getTemplate: vi.fn(async (): Promise<unknown> => null),
+    createTemplate: vi.fn(async () => ({ insertedId: "template-1" })),
+    updateTemplate: vi.fn(async (): Promise<unknown> => null),
+    deleteTemplate: vi.fn(async () => ({ deletedCount: 0 })),
+  },
   lists: {
     getLists: vi.fn(async () => []),
     createList: vi.fn(async () => ({ insertedId: "list-1" })),
@@ -81,6 +88,9 @@ export const datalayerModule = {
   },
   ShoppingListData: function ShoppingListData() {
     return data.lists;
+  },
+  WorkoutTemplateData: function WorkoutTemplateData() {
+    return data.templates;
   },
 };
 
