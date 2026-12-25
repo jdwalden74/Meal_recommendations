@@ -1,62 +1,75 @@
-import type { WorkoutSession, WorkoutSet } from "@/lib/interfaces";
-import { estimateOneRepMax, isWorkingSet } from "@/lib/workouts/oneRepMax";
+import type { WorkoutSession } from "@/lib/interfaces";
+import { estimateOneRepMax } from "@/lib/workouts/oneRepMax";
 
-type WorkingSet = WorkoutSet & { weightKg: number; reps: number };
+/** A ticked, non-warm-up set of at least one rep. Bodyweight sets have no weight: 0 kg added. */
+type LiftedSet = { weightKg: number; reps: number };
 
 export type PersonalRecord =
   | { exerciseSlug: string; kind: "heaviest_weight"; weightKg: number; reps: number }
   | { exerciseSlug: string; kind: "best_e1rm"; weightKg: number; reps: number; e1rmKg: number }
   | { exerciseSlug: string; kind: "most_reps"; weightKg: number; reps: number };
 
-function workingSets(sessions: WorkoutSession[], exerciseSlug: string): WorkingSet[] {
+function liftedSets(sessions: WorkoutSession[], exerciseSlug: string): LiftedSet[] {
   return sessions
     .flatMap((session) => session.exercises)
     .filter((done) => done.exerciseSlug === exerciseSlug)
-    .flatMap((done) => done.sets.filter(isWorkingSet));
+    .flatMap((done) => done.sets)
+    .flatMap(({ completed, isWarmup, weightKg, reps }) =>
+      completed && !isWarmup && reps !== undefined && reps >= 1 ? [{ weightKg: weightKg ?? 0, reps }] : []
+    );
 }
 
-function bestBy(sets: WorkingSet[], score: (set: WorkingSet) => number | null): [WorkingSet, number] | null {
-  let best: [WorkingSet, number] | null = null;
-  for (const set of sets) {
-    const value = score(set);
-    if (value !== null && (best === null || value > best[1])) best = [set, value];
-  }
-  return best;
+type EstimatedSet = LiftedSet & { e1rmKg: number };
+
+/** Sets with weight on the bar (heaviest weight and e1RM leave bodyweight sets out). */
+function loaded(sets: LiftedSet[]): LiftedSet[] {
+  return sets.filter((set) => set.weightKg > 0);
 }
 
-const e1rm = (set: WorkingSet) => estimateOneRepMax(set.weightKg, set.reps);
+/** Loaded sets that have an estimated 1RM (12 reps or fewer), with it. */
+function withEstimates(sets: LiftedSet[]): EstimatedSet[] {
+  return loaded(sets).flatMap((set) => {
+    const e1rmKg = estimateOneRepMax(set.weightKg, set.reps);
+    return e1rmKg === null ? [] : [{ ...set, e1rmKg }];
+  });
+}
+
+function maxBy<T>(items: T[], score: (item: T) => number): T | undefined {
+  return items.reduce<T | undefined>((best, item) => (best === undefined || score(item) > score(best) ? item : best), undefined);
+}
+
+function mostRepsAt(sets: LiftedSet[], weightKg: number): number {
+  return Math.max(0, ...sets.filter((set) => set.weightKg === weightKg).map((set) => set.reps));
+}
 
 /**
  * PRs set in `session` against every earlier session in `history` (design §5.5): a heavier weight,
- * a better estimated 1RM, or more reps at a weight lifted before. Only working sets count, and an
- * exercise with no history has nothing to beat, so it sets no PRs.
+ * a better estimated 1RM, or more reps at a weight lifted before (bodyweight included). A PR needs
+ * an earlier value of the same kind to beat, so a first-ever lift sets none.
  */
 export function findPersonalRecords(session: WorkoutSession, history: WorkoutSession[]): PersonalRecord[] {
   const records: PersonalRecord[] = [];
-  const slugs = new Set(session.exercises.map((done) => done.exerciseSlug));
 
-  for (const exerciseSlug of slugs) {
-    const before = workingSets(history, exerciseSlug);
-    const now = workingSets([session], exerciseSlug);
-    if (before.length === 0 || now.length === 0) continue;
+  for (const exerciseSlug of new Set(session.exercises.map((done) => done.exerciseSlug))) {
+    const before = liftedSets(history, exerciseSlug);
+    const now = liftedSets([session], exerciseSlug);
 
-    const heaviest = bestBy(now, (set) => set.weightKg);
-    if (heaviest && heaviest[1] > bestBy(before, (set) => set.weightKg)![1]) {
-      records.push({ exerciseSlug, kind: "heaviest_weight", weightKg: heaviest[0].weightKg, reps: heaviest[0].reps });
+    const heaviest = maxBy(loaded(now), (set) => set.weightKg);
+    const previousHeaviest = maxBy(loaded(before), (set) => set.weightKg);
+    if (heaviest && previousHeaviest && heaviest.weightKg > previousHeaviest.weightKg) {
+      records.push({ exerciseSlug, kind: "heaviest_weight", weightKg: heaviest.weightKg, reps: heaviest.reps });
     }
 
-    const bestEstimate = bestBy(now, e1rm);
-    const previousEstimate = bestBy(before, e1rm);
-    if (bestEstimate && (previousEstimate === null || bestEstimate[1] > previousEstimate[1])) {
-      const [set, e1rmKg] = bestEstimate;
-      records.push({ exerciseSlug, kind: "best_e1rm", weightKg: set.weightKg, reps: set.reps, e1rmKg });
+    const best = maxBy(withEstimates(now), (set) => set.e1rmKg);
+    const previousBest = maxBy(withEstimates(before), (set) => set.e1rmKg);
+    if (best && previousBest && best.e1rmKg > previousBest.e1rmKg) {
+      records.push({ exerciseSlug, kind: "best_e1rm", weightKg: best.weightKg, reps: best.reps, e1rmKg: best.e1rmKg });
     }
 
     for (const weightKg of new Set(now.map((set) => set.weightKg))) {
-      const repsAt = (sets: WorkingSet[]) => bestBy(sets.filter((set) => set.weightKg === weightKg), (set) => set.reps);
-      const previous = repsAt(before);
-      const current = repsAt(now)!;
-      if (previous && current[1] > previous[1]) records.push({ exerciseSlug, kind: "most_reps", weightKg, reps: current[1] });
+      const previousReps = mostRepsAt(before, weightKg);
+      const reps = mostRepsAt(now, weightKg);
+      if (previousReps > 0 && reps > previousReps) records.push({ exerciseSlug, kind: "most_reps", weightKg, reps });
     }
   }
   return records;

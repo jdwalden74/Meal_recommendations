@@ -191,18 +191,23 @@ describe("findPersonalRecords", () => {
     ]);
   });
 
-  it("counts a first estimated 1RM as a PR when every earlier set was over 12 reps", () => {
-    const highReps = [session({ bench: [done(40, 15)] }, "2026-12-18")];
+  it("has no estimated-1RM PR when no earlier set had an estimate (all over 12 reps)", () => {
+    const highReps = [session({ bench: [done(100, 15)] }, "2026-12-18")];
 
-    expect(findPersonalRecords(session({ bench: [done(40, 10)] }), highReps)).toEqual([
-      { exerciseSlug: "bench", kind: "best_e1rm", weightKg: 40, reps: 10, e1rmKg: 40 * (1 + 10 / 30) },
+    expect(findPersonalRecords(session({ bench: [done(20, 5)] }), highReps)).toEqual([]);
+  });
+
+  it("counts more bodyweight reps (no weight) as a reps PR, and nothing else", () => {
+    const bodyweight = (reps: number): WorkoutSet => ({ reps, completed: true });
+    const pastPullUps = [session({ pull_up: [bodyweight(8), bodyweight(6)] }, "2026-12-18")];
+
+    expect(findPersonalRecords(session({ pull_up: [bodyweight(15)] }), pastPullUps)).toEqual([
+      { exerciseSlug: "pull_up", kind: "most_reps", weightKg: 0, reps: 15 },
     ]);
   });
 
-  it("ignores sets without a weight, such as bodyweight sets", () => {
-    const today = session({ bench: [{ reps: 30, completed: true }] });
-
-    expect(findPersonalRecords(today, history)).toEqual([]);
+  it("ignores ticked sets with 0 reps, such as a failed attempt", () => {
+    expect(findPersonalRecords(session({ bench: [done(200, 0)] }), history)).toEqual([]);
   });
 
   it("sets no PRs for an exercise with no history", () => {
