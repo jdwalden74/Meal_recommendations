@@ -703,10 +703,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-25-g1b",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-25T02:03:00-05:00",
       "kind": "code",
-      "notes": "PR #80 open, checks green, review round 1",
+      "notes": "round 1: PR rules (bodyweight, 0 reps, first e1RM) fixed in c8bbce7; awaiting re-review",
       "pr": 80
     }
   }
