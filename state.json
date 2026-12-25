@@ -683,8 +683,13 @@
     },
     "G1-3": {
       "name": "Workout data model + API, part 3: sessions API",
-      "status": "pending",
-      "notes": "split from G1 by G1-2; start (reject when one is active), save sets, finish, list by range; set validation"
+      "status": "in_progress",
+      "notes": "sessions API: start/save sets/finish/list by range",
+      "branch": "nightly/2026-12-25-g1-3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-25T01:57:00-05:00",
+      "kind": "code"
     }
   }
 }
