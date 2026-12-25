@@ -712,14 +712,20 @@
     },
     "G2-1": {
       "name": "Exercise library, part 1: seed data + import",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-25-g2-1",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-25T02:13:00-05:00",
       "kind": "code",
-      "notes": "PR #81 open, checks green, review round 1",
-      "pr": 81
+      "notes": "merged after round-1 approve; 657-row seed + Unlicense, MUSCLE_GROUPS (17 names), toSeedExercise, seedExerciseUpserts in db:init; G2-2 must make user slugs collision-proof and fix the slug example comment",
+      "pr": 81,
+      "finished": "2026-12-25T02:16:00-05:00"
+    },
+    "G2-2": {
+      "name": "Exercise library, part 2: search + your own exercises",
+      "status": "pending",
+      "notes": "split from G2 by G2-1"
     }
   }
 }
