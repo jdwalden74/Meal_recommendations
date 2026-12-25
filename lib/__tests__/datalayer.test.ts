@@ -118,6 +118,15 @@ describe("UserPreferencesData.upsertPreferences", () => {
     expect(update.$set.userId).toBe(ALICE);
   });
 
+  it("setDefaultServings changes only defaultServings, for that user, without creating preferences", async () => {
+    await new UserPreferencesData().setDefaultServings(ALICE, 3);
+    expect(coll("userPreferences").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: ALICE },
+      { $set: { defaultServings: 3, updatedAt: NOW } },
+      { returnDocument: "after" }
+    );
+  });
+
   it("getPreferences filters by userId", async () => {
     await new UserPreferencesData().getPreferences(ALICE);
     expect(coll("userPreferences").findOne).toHaveBeenCalledWith({ userId: ALICE });

@@ -34,6 +34,7 @@ export interface Meal {
   ingredients?: string[];
   rating?: number;
   recipeId?: string; // linked cookbook recipe: its current name and macros are shown
+  servings?: number; // whole 1–12: this meal's recipe servings, over the defaultServings preference
 }
 
 // DayMeals uses an ISO date string so it serializes cleanly to/from MongoDB
@@ -86,7 +87,12 @@ export interface LlmClearAction {
   mealType: MealType; // which meal slot to remove
 }
 
-export type LlmAction = LlmMealAction | LlmClearAction;
+export interface LlmPreferenceAction {
+  action: "set_preference";
+  defaultServings: number; // whole 1–12: the new defaultServings preference
+}
+
+export type LlmAction = LlmMealAction | LlmClearAction | LlmPreferenceAction;
 
 // ─── Chat History ──────────────────────────────────────────────────────────────
 

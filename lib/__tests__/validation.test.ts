@@ -139,12 +139,20 @@ describe("validateMeal", () => {
 
   it("accepts optional fields being present", () => {
     expect(
-      validateMeal(meal({ description: "warm", ingredients: ["oats"], rating: 4, recipeId: "r1" }))
+      validateMeal(meal({ description: "warm", ingredients: ["oats"], rating: 4, recipeId: "r1", servings: 4 }))
     ).toBe(true);
   });
 
   it("rejects a non-string recipeId", () => {
     expect(validateMeal(meal({ recipeId: 7 }))).toBe(false);
+  });
+
+  it.each([1, 12])("accepts servings %j", (servings) => {
+    expect(validateMeal(meal({ servings }))).toBe(true);
+  });
+
+  it.each([0, 13, 1.5, "2", null])("rejects servings %j", (servings) => {
+    expect(validateMeal(meal({ servings }))).toBe(false);
   });
 
   it.each([
@@ -238,6 +246,7 @@ describe("withKnownFields", () => {
           ingredients: ["oats"],
           rating: 4,
           recipeId: "r1",
+          servings: 4,
           nutrition: { ...nutrition(), fiber: 5, sodium: 100 },
         }),
       ],

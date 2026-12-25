@@ -1,10 +1,11 @@
 import type { LlmAction, MealType } from "@/lib/interfaces";
-import { isValidIsoDate, VALID_MEAL_TYPES, validateMeal } from "@/lib/validation";
+import { isServingCount, isValidIsoDate, VALID_MEAL_TYPES, validateMeal } from "@/lib/validation";
 
 // ─── Meal-action validator ─────────────────────────────────────────────────────
 
 const SET_MEAL_FIELDS = new Set(["action", "date", "meal"]);
 const CLEAR_MEAL_FIELDS = new Set(["action", "date", "mealType"]);
+const SET_PREFERENCE_FIELDS = new Set(["action", "defaultServings"]);
 
 function hasOnlyFields(obj: object, allowed: Set<string>): boolean {
   return Object.keys(obj).every((key) => allowed.has(key));
@@ -14,6 +15,10 @@ function hasOnlyFields(obj: object, allowed: Set<string>): boolean {
 export function isValidLlmAction(value: unknown): value is LlmAction {
   if (!value || typeof value !== "object") return false;
   const obj = value as Record<string, unknown>;
+
+  if (obj.action === "set_preference") {
+    return hasOnlyFields(obj, SET_PREFERENCE_FIELDS) && isServingCount(obj.defaultServings);
+  }
 
   if (!isValidIsoDate(obj.date)) return false;
 

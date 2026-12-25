@@ -38,6 +38,7 @@ export const data = {
   prefs: {
     getPreferences: vi.fn(async () => null),
     upsertPreferences: vi.fn(async () => ({ ok: 1 })),
+    setDefaultServings: vi.fn(async (): Promise<unknown> => null),
   },
   chat: {
     getHistory: vi.fn(async () => []),

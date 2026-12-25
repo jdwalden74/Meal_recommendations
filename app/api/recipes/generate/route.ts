@@ -62,7 +62,12 @@ export async function POST(request: Request) {
 
     const nameKey = recipeNameKey(planned.meal.name);
     let recipe: Omit<Recipe, "createdAt" | "updatedAt"> | null = null;
-    if (!body.newVersion) recipe = await recipeData.findGeneratedByName(userId, nameKey);
+    if (!body.newVersion) {
+      const previous = await recipeData.findGeneratedByName(userId, nameKey);
+      // A meal planned for its own number of people reuses only a recipe made for that many.
+      const { servings } = planned.meal;
+      if (servings === undefined || previous?.servings === servings) recipe = previous;
+    }
 
     if (!recipe) {
       const atLimit =
@@ -76,7 +81,7 @@ export async function POST(request: Request) {
       }
 
       const preferences = await new UserPreferencesData().getPreferences(userId);
-      const servings = preferences?.defaultServings ?? DEFAULT_SERVINGS;
+      const servings = planned.meal.servings ?? preferences?.defaultServings ?? DEFAULT_SERVINGS;
       const generated = await generateRecipe(planned.meal, servings, preferences);
       if (!generated) {
         return Response.json({ error: "Couldn't create a recipe for this meal. Try again." }, { status: 502 });

@@ -12,6 +12,7 @@ const validMeal = {
 
 const setMeal = { action: "set_meal", date: "2026-12-10", meal: validMeal };
 const clearMeal = { action: "clear_meal", date: "2026-12-10", mealType: "dinner" };
+const setPreference = { action: "set_preference", defaultServings: 2 };
 
 const block = (obj: unknown) => `<meal_action>${JSON.stringify(obj)}</meal_action>`;
 
@@ -115,6 +116,8 @@ describe("isValidLlmAction", () => {
     ["set_meal with $set", { ...setMeal, $set: { admin: true } }],
     ["set_meal with mealType", { ...setMeal, mealType: "dinner" }],
     ["clear_meal with meal", { ...clearMeal, meal: validMeal }],
+    ["set_preference with userId", { ...setPreference, userId: "someone-else" }],
+    ["set_preference with caloricTarget", { ...setPreference, caloricTarget: 1200 }],
   ])("rejects %s (fields outside the action contract)", (_label, action) => {
     expect(isValidLlmAction(action)).toBe(false);
   });
@@ -122,6 +125,22 @@ describe("isValidLlmAction", () => {
   it("accepts optional and unknown meal fields (the meal-plan route drops unknown ones on save)", () => {
     const meal = { ...validMeal, description: "warm", ingredients: ["oats"], rating: 5, extra: "x" };
     expect(isValidLlmAction({ ...setMeal, meal })).toBe(true);
+  });
+
+  it.each([1, 12])("accepts a set_meal with servings %j for that meal", (servings) => {
+    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, servings } })).toBe(true);
+  });
+
+  it.each([0, 13, 2.5, "4"])("rejects a set_meal with servings %j", (servings) => {
+    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, servings } })).toBe(false);
+  });
+
+  it.each([1, 12])("accepts set_preference with defaultServings %j (no date needed)", (defaultServings) => {
+    expect(isValidLlmAction({ ...setPreference, defaultServings })).toBe(true);
+  });
+
+  it.each([0, 13, 2.5, "2", null, undefined])("rejects set_preference with defaultServings %j", (defaultServings) => {
+    expect(isValidLlmAction({ ...setPreference, defaultServings })).toBe(false);
   });
 });
 

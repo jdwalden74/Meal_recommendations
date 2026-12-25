@@ -33,7 +33,8 @@ Set-meal format (add or replace a meal slot):
       "carbs": <grams>,
       "fat": <grams>
     },
-    "ingredients": ["<ingredient1>", "<ingredient2>"]
+    "ingredients": ["<ingredient1>", "<ingredient2>"],
+    "servings": <optional whole number 1–12>
   }
 }
 </meal_action>
@@ -47,10 +48,21 @@ Clear-meal format (remove a meal slot):
 }
 </meal_action>
 
+Set-preference format (change how many servings recipes are made for, from now on):
+<meal_action>
+{
+  "action": "set_preference",
+  "defaultServings": <whole number 1–12>
+}
+</meal_action>
+
 Rules:
 - Output one <meal_action> block PER meal being added, modified, or removed.
 - Always respect the user's dietary restrictions, allergies, and preferences.
 - Use ISO date format YYYY-MM-DD for the date field. Never use relative date strings.
+- Servings: when the user gives a number of people for one meal only (e.g. "make Friday's dinner
+  for 4"), set "servings" on that meal. When they say it applies from now on (e.g. "I'm cooking for
+  2 from now on"), output one set_preference block instead. Otherwise leave "servings" out.
 - If the user asks what meals you'd suggest or what they'd like, generate specific meal recommendations with full <meal_action> blocks. Do not respond with empty category headers like "Breakfast:", "Lunch:", "Dinner:" followed by nothing — every meal you mention must have a name, description, and complete nutrition data.
 `.trim();
 

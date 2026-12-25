@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Send, Trash2, Bot, User, Loader2 } from "lucide-react";
 import { format, startOfWeek, parseISO } from "date-fns";
+import type { LlmPreferenceAction } from "@/lib/interfaces";
+import { applyPreferenceActions } from "@/lib/preferencesClient";
+import { isServingCount } from "@/lib/validation";
 
 interface Message {
   role: "user" | "assistant";
@@ -23,6 +26,7 @@ interface SetMealAction {
     description?: string;
     nutrition: { calories: number; protein: number; carbs: number; fat: number };
     ingredients?: string[];
+    servings?: number;
   };
 }
 
@@ -33,13 +37,14 @@ interface ClearMealAction {
 }
 
 type MealAction = SetMealAction | ClearMealAction;
+type ChatAction = MealAction | LlmPreferenceAction;
 
 /** Parse every <meal_action>...</meal_action> block from the LLM response. */
-function parseAllMealActions(text: string): MealAction[] {
-  const results: MealAction[] = [];
+function parseAllMealActions(text: string): ChatAction[] {
+  const results: ChatAction[] = [];
   for (const match of text.matchAll(/<meal_action>([\s\S]*?)<\/meal_action>/g)) {
     try {
-      results.push(JSON.parse(match[1].trim()) as MealAction);
+      results.push(JSON.parse(match[1].trim()) as ChatAction);
     } catch {
       console.warn("[ChatBox] Failed to parse meal_action JSON", match[1]);
     }
@@ -105,9 +110,10 @@ async function applyAllMealActions(
           typeof action.meal.name !== "string" ||
           action.meal.name.trim() === "" ||
           !action.meal?.nutrition?.calories ||
-          action.meal.nutrition.calories <= 0
+          action.meal.nutrition.calories <= 0 ||
+          (action.meal.servings !== undefined && !isServingCount(action.meal.servings))
         ) {
-          console.warn("[ChatBox] Skipping malformed meal action — missing name or calories", action);
+          console.warn("[ChatBox] Skipping malformed meal action — missing name or calories, or bad servings", action);
           continue;
         }
 
@@ -381,7 +387,11 @@ export function ChatBox({ onMealPlanChanged, initialInput }: ChatBoxProps) {
       if (detectedDate) conversationContext.current.activeDate = detectedDate;
 
       // After stream ends: parse actions and determine what to show
-      const mealActions = parseAllMealActions(accumulated);
+      const actions = parseAllMealActions(accumulated);
+      const mealActions = actions.filter((a): a is MealAction => a.action !== "set_preference");
+      const preferenceNote = await applyPreferenceActions(
+        actions.filter((a): a is LlmPreferenceAction => a.action === "set_preference")
+      );
       const cleanText = stripMealActions(accumulated);
       const looksLikeRawJson =
         cleanText.includes("</meal_action>") || /^\s*[{[]/.test(cleanText.trim());
@@ -415,10 +425,10 @@ export function ChatBox({ onMealPlanChanged, initialInput }: ChatBoxProps) {
         if (newOverwrites.length > 0) setPendingOverwrites(newOverwrites);
         if (appliedCount > 0) onMealPlanChanged?.();
 
-        const summary = buildActionSummary(mealActions, appliedCount);
+        const summary = [buildActionSummary(mealActions, appliedCount), preferenceNote].filter(Boolean).join("\n\n");
 
         // Warn if the client parsed fewer actions than the server validated.
-        const clientCount = mealActions.length;
+        const clientCount = actions.length;
         const mismatchWarning =
           expectedActionCount > 0 && clientCount < expectedActionCount
             ? `\n\n⚠️ ${clientCount} of ${expectedActionCount} planned actions were received — some meals may be missing. Try asking again.`
@@ -442,7 +452,9 @@ export function ChatBox({ onMealPlanChanged, initialInput }: ChatBoxProps) {
             i === prev.length - 1
               ? {
                   role: "assistant",
-                  content: humanText || (accumulated.trim() === "" ? "Something went wrong. Please try again." : accumulated),
+                  content:
+                    [humanText, preferenceNote].filter(Boolean).join("\n\n") ||
+                    (accumulated.trim() === "" ? "Something went wrong. Please try again." : accumulated),
                   pending: false,
                 }
               : m
