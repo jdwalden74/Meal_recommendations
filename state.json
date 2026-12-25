@@ -697,6 +697,16 @@
       "name": "Workout data model + API",
       "status": "merged",
       "notes": "done via G1-1 (#77) + G1-2 (#78) + G1-3 (#79)"
+    },
+    "G1b": {
+      "name": "Workout maths helpers",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-25-g1b",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-25T02:03:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
