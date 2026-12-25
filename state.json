@@ -659,13 +659,14 @@
     },
     "G1-1": {
       "name": "Workout data model + API, part 1: data model + data layer",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-25-g1-1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-25T01:49:00-05:00",
       "kind": "code",
-      "notes": "G1 split: part 1 interfaces + ExerciseData/WorkoutTemplateData/WorkoutSessionData; part 2 routes"
+      "notes": "PR #77 open, checks green, review round 1",
+      "pr": 77
     }
   }
 }
