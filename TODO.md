@@ -308,6 +308,24 @@ Goal: less code and less complexity with **no behavior change**. Rules on top of
   list every behavior change in the PR body.
 - Depends on: T2, T3
 
+### H5 · Fix update results wrapped by the MongoDB driver  `[ ]`
+- Found 2026-12-25 (PR #78 review). With mongodb 5.9.2, `findOneAndUpdate` returns a
+  `{ value, ok, lastErrorObject }` wrapper unless it's given `includeResultMetadata: false`. Only the
+  workout classes pass that. These methods in `lib/datalayer.ts` still return the wrapper:
+  `upsertPreferences`, `setDefaultServings`, `updateMealPlanDays`, `upsertDay`, `addRating`,
+  `updateRecipe`, `updateList`.
+- What goes wrong: `PUT /api/cookbook/[id]`, `PUT /api/shopping-list/[id]` and
+  `PATCH /api/preferences` never return 404, because the wrapper is always truthy. They also send
+  the wrapper to the client instead of the document. In the meal chat, "cooking for 2 from now on"
+  shows ✓ even when nothing was saved (a user with no preferences yet).
+- Fix: pass `includeResultMetadata: false` in every one of these calls, as the workout classes do.
+  Assert the option in each method's data-layer test. Check every route and client that uses these
+  results (also `meal-plan`, `meal-plan/recipe`, `ratings`, `recipes/generate`) for code that relied
+  on the wrapper.
+- Done when: those routes return the document, or a 404 when nothing matched, with a route test for
+  each 404, and the chat shows its warning when `PATCH /api/preferences` returns 404.
+- Depends on: T4
+
 ---
 
 ## Phase 4 — Cookbook
