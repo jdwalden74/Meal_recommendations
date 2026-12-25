@@ -7,6 +7,8 @@ import {
   NutritionalInfo,
   RecipeIngredient,
   RecipeStep,
+  TemplateExercise,
+  WorkoutTemplate,
 } from "@/lib/interfaces";
 
 // ─── Meal-plan validators ──────────────────────────────────────────────────────
@@ -255,9 +257,9 @@ export function validateShoppingListUpdate(updates: Record<string, unknown>): st
 
 // ─── Workout-template validator ────────────────────────────────────────────────
 
-export const MAX_TEMPLATE_EXERCISES = 30;
-export const MAX_TARGET_SETS = 20;
-export const MAX_REST_SECONDS = 10 * 60;
+const MAX_TEMPLATE_EXERCISES = 30;
+const MAX_TARGET_SETS = 20;
+const MAX_REST_SECONDS = 10 * 60;
 
 function isTemplateExercise(value: unknown): boolean {
   if (!isRecord(value)) return false;
@@ -288,6 +290,11 @@ const WORKOUT_TEMPLATE_RULES: Record<string, FieldRule> = {
 /** Body of POST /api/workouts/templates and PUT /api/workouts/templates/[id] (both need every field). */
 export function validateWorkoutTemplate(body: Record<string, unknown>): string | null {
   return firstError(body, WORKOUT_TEMPLATE_RULES, ["name", "exercises"]);
+}
+
+/** The fields a validated template body stores; anything else in the body is ignored. */
+export function toTemplateFields(body: Record<string, unknown>): Pick<WorkoutTemplate, "name" | "exercises"> {
+  return { name: (body.name as string).trim(), exercises: body.exercises as TemplateExercise[] };
 }
 
 // ─── Generated-recipe validator ────────────────────────────────────────────────

@@ -394,6 +394,10 @@ export class ExerciseData extends DataLayer<Exercise> {
   }
 }
 
+// mongodb 5's findOneAndUpdate wraps the document in { value, ok, ... } unless includeResultMetadata
+// is false. The workout classes pass false, so their updates return the document, or null when
+// nothing matched (not the user's, or no longer in the expected state).
+
 export class WorkoutTemplateData extends DataLayer<WorkoutTemplate> {
   constructor() {
     super("workoutTemplates");
@@ -424,7 +428,7 @@ export class WorkoutTemplateData extends DataLayer<WorkoutTemplate> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { name: template.name, exercises: template.exercises, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -467,7 +471,7 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { exercises } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -478,7 +482,7 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id), finishedAt: { $exists: false } },
       { $set: { finishedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 

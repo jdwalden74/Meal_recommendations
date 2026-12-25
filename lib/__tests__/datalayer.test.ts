@@ -505,7 +505,7 @@ describe("WorkoutTemplateData is always filtered by userId", () => {
     expect(coll("workoutTemplates").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, _id: new ObjectId(ID) },
       { $set: { ...pushDay, updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -539,7 +539,7 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     expect(coll("workoutSessions").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, _id: new ObjectId(ID) },
       { $set: { exercises: benchSets } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -548,7 +548,7 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     expect(coll("workoutSessions").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: BOB, _id: new ObjectId(ID), finishedAt: { $exists: false } },
       { $set: { finishedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 

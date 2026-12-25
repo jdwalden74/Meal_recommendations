@@ -1,8 +1,7 @@
 import { WorkoutTemplateData } from "@/lib/datalayer";
-import type { TemplateExercise } from "@/lib/interfaces";
 import { readJsonObject } from "@/lib/requestBody";
 import { getSessionUserId } from "@/lib/session";
-import { validateWorkoutTemplate } from "@/lib/validation";
+import { toTemplateFields, validateWorkoutTemplate } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET /api/workouts/templates
@@ -24,9 +23,6 @@ export async function POST(req: NextRequest) {
   const error = validateWorkoutTemplate(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const result = await new WorkoutTemplateData().createTemplate(userId, {
-    name: (body.name as string).trim(),
-    exercises: body.exercises as TemplateExercise[],
-  });
+  const result = await new WorkoutTemplateData().createTemplate(userId, toTemplateFields(body));
   return NextResponse.json({ insertedId: result.insertedId }, { status: 201 });
 }

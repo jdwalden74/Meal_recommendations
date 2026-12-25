@@ -82,6 +82,7 @@ describe("workout templates: invalid body → 400 (POST and PUT)", () => {
     ["notes too long", withExercise({ notes: "x".repeat(5001) }), exerciseError],
     ["unknown exercise field", withExercise({ userId: "other@example.com" }), exerciseError],
     ["exercise null", { ...valid, exercises: [null] }, exerciseError],
+    ["targetReps too long", withExercise({ targetReps: "x".repeat(51) }), exerciseError],
   ];
 
   it.each(bodies)("POST: %s", async (_label, body, error) => {
@@ -129,6 +130,11 @@ describe("workout templates: valid requests reach the data layer for the signed-
   it("POST accepts a template with no exercises yet and an exercise with only the required fields", async () => {
     expect((await post({ name: "Legs", exercises: [] })).status).toBe(201);
     expect((await post({ name: "Legs", exercises: [{ exerciseSlug: "squat", targetSets: 5 }] })).status).toBe(201);
+  });
+
+  it("POST accepts the upper limits (30 exercises, 20 sets, 600 s rest, 50-char reps)", async () => {
+    const atLimits = { exerciseSlug: "squat", targetSets: 20, restSeconds: 600, targetReps: "x".repeat(50) };
+    expect((await post({ name: "Legs", exercises: Array(30).fill(atLimits) })).status).toBe(201);
   });
 
   it("GET one returns the user's template", async () => {

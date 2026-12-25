@@ -1,8 +1,7 @@
 import { WorkoutTemplateData } from "@/lib/datalayer";
-import type { TemplateExercise } from "@/lib/interfaces";
 import { readJsonObject } from "@/lib/requestBody";
 import { getSessionUserId } from "@/lib/session";
-import { isObjectId, validateWorkoutTemplate } from "@/lib/validation";
+import { isObjectId, toTemplateFields, validateWorkoutTemplate } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 
 type IdParams = { params: Promise<{ id: string }> };
@@ -34,10 +33,7 @@ export async function PUT(req: NextRequest, { params }: IdParams) {
   const error = validateWorkoutTemplate(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const updated = await new WorkoutTemplateData().updateTemplate(userId, id, {
-    name: (body.name as string).trim(),
-    exercises: body.exercises as TemplateExercise[],
-  });
+  const updated = await new WorkoutTemplateData().updateTemplate(userId, id, toTemplateFields(body));
   return updated ? NextResponse.json(updated) : notFound();
 }
 
