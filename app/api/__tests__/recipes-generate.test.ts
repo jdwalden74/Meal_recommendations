@@ -148,6 +148,21 @@ describe("recipes/generate: generating", () => {
     expect(llm.chat.mock.calls[0][0][0].content).toContain("Servings: 4.");
   });
 
+  it.each([
+    ["reuses it when it was made for the meal's servings", 4, 0],
+    ["generates one for the meal's servings when it was made for another count", 1, 1],
+  ])("with an earlier recipe of the same name, %s", async (_label, earlierServings, generations) => {
+    const forFour = { ...plan, days: [{ ...day, meals: [oats, { ...curry, servings: 4 }] }] };
+    data.meals.getMealPlan.mockResolvedValue(forFour as never);
+    data.recipes.findGeneratedByName.mockResolvedValueOnce({ ...savedRecipe, _id: RECIPE_ID, servings: earlierServings });
+    llm.chat.mockResolvedValue(JSON.stringify({ ...generated, servings: 4 }));
+    const res = await post(slot);
+
+    expect(res.status).toBe(200);
+    expect(llm.chat).toHaveBeenCalledTimes(generations);
+    expect((await res.json()).recipe.servings).toBe(4);
+  });
+
   it("retries once after an invalid reply, then saves the corrected recipe", async () => {
     llm.chat.mockResolvedValueOnce("not JSON").mockResolvedValueOnce(JSON.stringify(generated));
     const res = await post(slot);
