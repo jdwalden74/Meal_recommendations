@@ -712,13 +712,14 @@
     },
     "G2-1": {
       "name": "Exercise library, part 1: seed data + import",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-25-g2-1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-25T02:13:00-05:00",
       "kind": "code",
-      "notes": "G2 split: part 1 filtered free-exercise-db JSON + mapping + idempotent upsert in db:init; part 2 search route + create/archive own"
+      "notes": "PR #81 open, checks green, review round 1",
+      "pr": 81
     }
   }
 }
