@@ -293,6 +293,11 @@ export function validateWorkoutTemplate(body: Record<string, unknown>): string |
   return firstError(body, WORKOUT_TEMPLATE_RULES, ["name", "exercises"]);
 }
 
+/** The fields a validated template body stores; anything else in the body is ignored. */
+export function toTemplateFields(body: Record<string, unknown>): Pick<WorkoutTemplate, "name" | "exercises"> {
+  return { name: (body.name as string).trim(), exercises: body.exercises as TemplateExercise[] };
+}
+
 // ─── Workout-session validators ─────────────────────────────────────────────────
 
 const MAX_SESSION_EXERCISES = 30;
@@ -375,11 +380,6 @@ export function toSessionExercises(exercises: unknown[]): SessionExercise[] {
       set.completedAt === undefined ? set : { ...set, completedAt: new Date(set.completedAt) }
     ),
   }));
-}
-
-/** The fields a validated template body stores; anything else in the body is ignored. */
-export function toTemplateFields(body: Record<string, unknown>): Pick<WorkoutTemplate, "name" | "exercises"> {
-  return { name: (body.name as string).trim(), exercises: body.exercises as TemplateExercise[] };
 }
 
 // ─── Generated-recipe validator ────────────────────────────────────────────────

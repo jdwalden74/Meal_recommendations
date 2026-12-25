@@ -188,8 +188,7 @@ describe("PUT /api/workouts/sessions/[id] (save sets)", () => {
     ["31 sets", withExercise({ sets: Array(31).fill(set) }), ITEM_ERROR],
     ["unknown exercise field", withExercise({ userId: "other@example.com" }), ITEM_ERROR],
     ["negative weight", withSet({ weightKg: -1 }), ITEM_ERROR],
-    ["infinite weight", withSet({ weightKg: Infinity }), ITEM_ERROR],
-    ["NaN entered weight", withSet({ enteredWeight: NaN }), ITEM_ERROR],
+    ["weight null", withSet({ weightKg: null }), ITEM_ERROR],
     ["unit stones", withSet({ enteredUnit: "st" }), ITEM_ERROR],
     ["reps 101", withSet({ reps: 101 }), ITEM_ERROR],
     ["reps -1", withSet({ reps: -1 }), ITEM_ERROR],
@@ -204,11 +203,23 @@ describe("PUT /api/workouts/sessions/[id] (save sets)", () => {
     ["completedAt not a date", withSet({ completedAt: "yesterday" }), ITEM_ERROR],
     ["unknown set field", withSet({ estimated1rm: 80 }), ITEM_ERROR],
     ["set null", withExercise({ sets: [null] }), ITEM_ERROR],
+    ["set notes too long", withSet({ notes: "x".repeat(5001) }), ITEM_ERROR],
+    ["exercise notes too long", withExercise({ notes: "x".repeat(5001) }), ITEM_ERROR],
+    ["exerciseName too long", withExercise({ exerciseName: "x".repeat(201) }), ITEM_ERROR],
+    ["exerciseSlug too long", withExercise({ exerciseSlug: "x".repeat(201) }), ITEM_ERROR],
   ])("400 for %s", async (_label, body, error) => {
-    // JSON drops undefined fields and turns NaN/Infinity into null, as a real client's would.
+    // JSON drops undefined fields, as a real client's request would.
     const res = await save(body);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error });
+    expectNoDataAccess();
+  });
+
+  it.each(["weightKg", "enteredWeight"])("400 for an infinite %s (a JSON number too large for a double)", async (field) => {
+    const text = JSON.stringify({ exercises: [bench] }).replace('"completed":true', `"completed":true,"${field}":1e999`);
+    const res = await saveExercises(asNext(rawRequest(ID_URL, "PUT", text)), idParams());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: ITEM_ERROR });
     expectNoDataAccess();
   });
 
