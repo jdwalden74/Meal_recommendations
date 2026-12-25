@@ -185,3 +185,77 @@ export interface ShoppingList {
   createdAt: Date;
   updatedAt: Date;
 }
+
+// ─── Workouts ──────────────────────────────────────────────────────────────────
+// See docs/design/workout-tracker.md §3. All weights are stored in kg.
+
+export type WeightUnit = "kg" | "lb";
+
+export type MuscleGroup =
+  | "chest" | "back" | "shoulders" | "biceps" | "triceps" | "forearms"
+  | "quads" | "hamstrings" | "glutes" | "calves" | "abs" | "other";
+
+export type ExerciseKind = "weight_reps" | "bodyweight_reps" | "duration";
+
+export interface Exercise {
+  _id?: ObjectId;
+  slug: string;                 // stable id used everywhere, e.g. "barbell_bench_press"
+  name: string;
+  kind: ExerciseKind;
+  primaryMuscles: MuscleGroup[];
+  secondaryMuscles: MuscleGroup[];
+  equipment?: string;           // "barbell", "dumbbell", "machine", ...
+  instructions?: string[];
+  source: "seed" | "user";
+  userId?: string;              // set only when source is "user"; seed exercises have none
+  archived?: boolean;           // user exercises are archived, never deleted, so history keeps working
+}
+
+export interface TemplateExercise {
+  exerciseSlug: string;
+  targetSets: number;
+  targetReps?: string;          // text, because ranges like "8-12" are normal
+  restSeconds?: number;
+  notes?: string;
+}
+
+export interface WorkoutTemplate {
+  _id?: ObjectId;
+  userId: string;
+  name: string;
+  exercises: TemplateExercise[]; // in order
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface WorkoutSet {
+  weightKg?: number;            // absent for bodyweight and duration exercises
+  enteredUnit?: WeightUnit;     // what the user typed, so the display round-trips exactly
+  enteredWeight?: number;
+  reps?: number;
+  durationSeconds?: number;
+  rpe?: number;                 // 6–10 in 0.5 steps
+  isWarmup?: boolean;           // warm-ups don't count toward PRs or volume
+  completed: boolean;
+  completedAt?: Date;
+  notes?: string;
+}
+
+export interface SessionExercise {
+  exerciseSlug: string;
+  exerciseName: string;         // snapshot, so renames don't rewrite history
+  sets: WorkoutSet[];
+  notes?: string;
+}
+
+export interface WorkoutSession {
+  _id?: ObjectId;
+  userId: string;
+  templateId?: string;          // absent for a quick workout
+  name: string;                 // snapshot of the template name, or "Workout"
+  date: string;                 // "YYYY-MM-DD", the user's local day (as in meal plans)
+  startedAt: Date;
+  finishedAt?: Date;            // absent while in progress
+  exercises: SessionExercise[];
+  notes?: string;
+}

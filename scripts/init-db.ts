@@ -63,6 +63,14 @@ async function main() {
   await db.collection("chatHistory").createIndex({ userId: 1, timestamp: 1 });
   console.log("✓ chatHistory collection ready");
 
+  // ── workouts (docs/design/workout-tracker.md §3) ───────────────────────────
+  await db.collection("exercises").createIndex({ slug: 1 }, { unique: true });
+  await db.collection("exercises").createIndex({ userId: 1 });
+  await db.collection("workoutTemplates").createIndex({ userId: 1 });
+  await db.collection("workoutSessions").createIndex({ userId: 1, date: -1 });
+  await db.collection("workoutSessions").createIndex({ userId: 1, "exercises.exerciseSlug": 1, date: -1 });
+  console.log("✓ workout collections ready");
+
   await client.close();
   console.log("\nDatabase initialization complete.");
 }

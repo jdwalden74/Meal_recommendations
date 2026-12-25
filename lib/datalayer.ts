@@ -10,6 +10,10 @@ import {
   Recipe,
   RecipeView,
   ShoppingList,
+  Exercise,
+  WorkoutTemplate,
+  WorkoutSession,
+  SessionExercise,
 } from "./interfaces";
 import { MY_COOKBOOK_FILTER } from "./recipeViews";
 
@@ -373,5 +377,114 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     const { ObjectId } = await import("mongodb");
     const collection = await this.getCollection();
     return collection.deleteOne({ userId, _id: new ObjectId(id) });
+  }
+}
+
+// ─── Workouts ──────────────────────────────────────────────────────────────────
+
+export class ExerciseData extends DataLayer<Exercise> {
+  constructor() {
+    super("exercises");
+  }
+
+  /** Seed exercises plus the user's own, with these slugs (e.g. to snapshot names into a session). */
+  public async getExercisesBySlugs(userId: string, slugs: string[]) {
+    const collection = await this.getCollection();
+    return collection.find({ slug: { $in: slugs }, $or: [{ source: "seed" }, { userId }] }).toArray();
+  }
+}
+
+export class WorkoutTemplateData extends DataLayer<WorkoutTemplate> {
+  constructor() {
+    super("workoutTemplates");
+  }
+
+  /** The user's templates, most recently changed first. */
+  public async getTemplates(userId: string) {
+    const collection = await this.getCollection();
+    return collection.find({ userId }).sort({ updatedAt: -1 }).toArray();
+  }
+
+  public async getTemplate(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, _id: new ObjectId(id) });
+  }
+
+  public async createTemplate(userId: string, template: Pick<WorkoutTemplate, "name" | "exercises">) {
+    const collection = await this.getCollection();
+    const now = new Date();
+    return collection.insertOne({ ...template, userId, createdAt: now, updatedAt: now });
+  }
+
+  /** Replaces the template's name and exercises. Returns the updated template, or null when not the user's. */
+  public async updateTemplate(userId: string, id: string, template: Pick<WorkoutTemplate, "name" | "exercises">) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId, _id: new ObjectId(id) },
+      { $set: { name: template.name, exercises: template.exercises, updatedAt: new Date() } },
+      { returnDocument: "after" }
+    );
+  }
+
+  public async deleteTemplate(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.deleteOne({ userId, _id: new ObjectId(id) });
+  }
+}
+
+export class WorkoutSessionData extends DataLayer<WorkoutSession> {
+  constructor() {
+    super("workoutSessions");
+  }
+
+  public async startSession(
+    userId: string,
+    session: Pick<WorkoutSession, "templateId" | "name" | "date" | "exercises">
+  ) {
+    const collection = await this.getCollection();
+    return collection.insertOne({ ...session, userId, startedAt: new Date() });
+  }
+
+  public async getSession(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, _id: new ObjectId(id) });
+  }
+
+  /** The user's unfinished session, if any (there is only one at a time). */
+  public async getActiveSession(userId: string) {
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, finishedAt: { $exists: false } });
+  }
+
+  /** Saves the session's exercises and sets. Returns the updated session, or null when not the user's. */
+  public async replaceExercises(userId: string, id: string, exercises: SessionExercise[]) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId, _id: new ObjectId(id) },
+      { $set: { exercises } },
+      { returnDocument: "after" }
+    );
+  }
+
+  /** Marks an unfinished session finished. Returns it, or null when not the user's or already finished. */
+  public async finishSession(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId, _id: new ObjectId(id), finishedAt: { $exists: false } },
+      { $set: { finishedAt: new Date() } },
+      { returnDocument: "after" }
+    );
+  }
+
+  /** The user's sessions dated from `from` to `to` (inclusive, YYYY-MM-DD), newest first. */
+  public async getSessionsInRange(userId: string, from: string, to: string) {
+    const collection = await this.getCollection();
+    return collection.find({ userId, date: { $gte: from, $lte: to } }).sort({ date: -1, startedAt: -1 }).toArray();
   }
 }
