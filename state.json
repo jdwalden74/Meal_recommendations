@@ -639,6 +639,16 @@
       "status": "merged",
       "kind": "code",
       "notes": "done via T5a (#27) + T5a-2 (#29) + T5b (#35) + T5c (#37)"
+    },
+    "K8b": {
+      "name": "Servings through the chat, part 2: chat actions",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-25-k8b",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-25T01:41:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
