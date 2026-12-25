@@ -1,6 +1,7 @@
 /**
  * Database initialization script.
- * Creates collections and indexes for the meal-recommendation-dev database.
+ * Creates collections and indexes for the meal-recommendation-dev database,
+ * and upserts the seed exercise library (safe to re-run).
  *
  * Usage:
  *   npx tsx scripts/init-db.ts
@@ -9,6 +10,8 @@
 import { MongoClient } from "mongodb";
 import * as dotenv from "dotenv";
 import * as path from "path";
+import type { Exercise } from "../lib/interfaces";
+import { seedExerciseUpserts } from "../lib/workouts/exerciseSeed";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
@@ -70,6 +73,9 @@ async function main() {
   await db.collection("workoutSessions").createIndex({ userId: 1, date: -1 });
   await db.collection("workoutSessions").createIndex({ userId: 1, "exercises.exerciseSlug": 1, date: -1 });
   console.log("✓ workout collections ready");
+
+  const { upsertedCount, modifiedCount } = await db.collection<Exercise>("exercises").bulkWrite(seedExerciseUpserts());
+  console.log(`✓ seed exercises: ${upsertedCount} added, ${modifiedCount} updated`);
 
   await client.close();
   console.log("\nDatabase initialization complete.");
