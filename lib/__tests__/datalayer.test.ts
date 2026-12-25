@@ -47,6 +47,9 @@ vi.mock("../db", () => ({
 
 import {
   ChatHistoryData,
+  ExerciseData,
+  WorkoutSessionData,
+  WorkoutTemplateData,
   MealPlanData,
   MealRatingData,
   RecipeData,
@@ -445,5 +448,121 @@ describe("ShoppingListData is always filtered by userId", () => {
       userId: ALICE,
       _id: new ObjectId(ID),
     });
+  });
+});
+
+// ─── Workouts ──────────────────────────────────────────────────────────────────
+
+const pushDay = {
+  name: "Push day",
+  exercises: [{ exerciseSlug: "barbell_bench_press", targetSets: 3, targetReps: "8-12" }],
+};
+
+const benchSets = [
+  {
+    exerciseSlug: "barbell_bench_press",
+    exerciseName: "Barbell Bench Press",
+    sets: [{ weightKg: 61.235, enteredUnit: "lb" as const, enteredWeight: 135, reps: 8, completed: true }],
+  },
+];
+
+describe("ExerciseData.getExercisesBySlugs", () => {
+  it.each([ALICE, BOB])("finds seed exercises plus %s's own, never another user's", async (user) => {
+    await new ExerciseData().getExercisesBySlugs(user, ["squat", "my_curl"]);
+    expect(coll("exercises").find).toHaveBeenCalledWith({
+      slug: { $in: ["squat", "my_curl"] },
+      $or: [{ source: "seed" }, { userId: user }],
+    });
+  });
+});
+
+describe("WorkoutTemplateData is always filtered by userId", () => {
+  it.each([ALICE, BOB])("getTemplates lists only %s's templates, most recently changed first", async (user) => {
+    await new WorkoutTemplateData().getTemplates(user);
+    expect(coll("workoutTemplates").find).toHaveBeenCalledWith({ userId: user });
+    expect(coll("workoutTemplates").sort).toHaveBeenCalledWith({ updatedAt: -1 });
+  });
+
+  it("getTemplate looks up by id and userId", async () => {
+    await new WorkoutTemplateData().getTemplate(ALICE, ID);
+    expect(coll("workoutTemplates").findOne).toHaveBeenCalledWith({ userId: ALICE, _id: new ObjectId(ID) });
+  });
+
+  it("createTemplate stores the session user and server-set dates, whatever the input says", async () => {
+    const sneaky = { ...pushDay, userId: BOB, createdAt: new Date(0) } as typeof pushDay;
+    await new WorkoutTemplateData().createTemplate(ALICE, sneaky);
+    expect(coll("workoutTemplates").insertOne).toHaveBeenCalledWith({
+      ...pushDay,
+      userId: ALICE,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+  });
+
+  it("updateTemplate sets only name, exercises and updatedAt on the user's template", async () => {
+    const sneaky = { ...pushDay, userId: BOB } as typeof pushDay;
+    await new WorkoutTemplateData().updateTemplate(ALICE, ID, sneaky);
+    expect(coll("workoutTemplates").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: ALICE, _id: new ObjectId(ID) },
+      { $set: { ...pushDay, updatedAt: NOW } },
+      { returnDocument: "after" }
+    );
+  });
+
+  it("deleteTemplate deletes only the user's template", async () => {
+    await new WorkoutTemplateData().deleteTemplate(BOB, ID);
+    expect(coll("workoutTemplates").deleteOne).toHaveBeenCalledWith({ userId: BOB, _id: new ObjectId(ID) });
+  });
+});
+
+describe("WorkoutSessionData is always filtered by userId", () => {
+  const session = { templateId: ID, name: "Push day", date: "2026-12-25", exercises: benchSets };
+
+  it("startSession stores the session user and a server-set startedAt, whatever the input says", async () => {
+    const sneaky = { ...session, userId: BOB, startedAt: new Date(0) } as typeof session;
+    await new WorkoutSessionData().startSession(ALICE, sneaky);
+    expect(coll("workoutSessions").insertOne).toHaveBeenCalledWith({ ...session, userId: ALICE, startedAt: NOW });
+  });
+
+  it("getSession looks up by id and userId", async () => {
+    await new WorkoutSessionData().getSession(ALICE, ID);
+    expect(coll("workoutSessions").findOne).toHaveBeenCalledWith({ userId: ALICE, _id: new ObjectId(ID) });
+  });
+
+  it.each([ALICE, BOB])("getActiveSession finds %s's unfinished session", async (user) => {
+    await new WorkoutSessionData().getActiveSession(user);
+    expect(coll("workoutSessions").findOne).toHaveBeenCalledWith({ userId: user, finishedAt: { $exists: false } });
+  });
+
+  it("replaceExercises sets only the exercises of the user's session", async () => {
+    await new WorkoutSessionData().replaceExercises(ALICE, ID, benchSets);
+    expect(coll("workoutSessions").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: ALICE, _id: new ObjectId(ID) },
+      { $set: { exercises: benchSets } },
+      { returnDocument: "after" }
+    );
+  });
+
+  it("finishSession finishes only the user's unfinished session, at the server time", async () => {
+    await new WorkoutSessionData().finishSession(BOB, ID);
+    expect(coll("workoutSessions").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: BOB, _id: new ObjectId(ID), finishedAt: { $exists: false } },
+      { $set: { finishedAt: NOW } },
+      { returnDocument: "after" }
+    );
+  });
+
+  it("finishSession returns null when the session is not the user's or already finished", async () => {
+    coll("workoutSessions").findOneAndUpdate.mockResolvedValueOnce(null);
+    await expect(new WorkoutSessionData().finishSession(ALICE, ID)).resolves.toBeNull();
+  });
+
+  it.each([ALICE, BOB])("getSessionsInRange lists %s's sessions in the date range, newest first", async (user) => {
+    await new WorkoutSessionData().getSessionsInRange(user, "2026-12-01", "2026-12-31");
+    expect(coll("workoutSessions").find).toHaveBeenCalledWith({
+      userId: user,
+      date: { $gte: "2026-12-01", $lte: "2026-12-31" },
+    });
+    expect(coll("workoutSessions").sort).toHaveBeenCalledWith({ date: -1, startedAt: -1 });
   });
 });
