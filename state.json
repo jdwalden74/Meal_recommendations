@@ -642,14 +642,20 @@
     },
     "K8b": {
       "name": "Servings through the chat, part 2: chat actions",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-25-k8b",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-25T01:41:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes (servings-aware reuse) fixed in 1796b8a; awaiting re-review",
-      "pr": 76
+      "notes": "merged after round-2 approve; Meal.servings + set_preference + PATCH /api/preferences; generate reuses same-name recipe only at matching servings; nits: ChatBox split untested, generateRecipe doesn't check reply servings",
+      "pr": 76,
+      "finished": "2026-12-25T01:47:00-05:00"
+    },
+    "K8": {
+      "name": "Servings through the chat",
+      "status": "merged",
+      "notes": "done via K8a (#75) + K8b (#76)"
     }
   }
 }
