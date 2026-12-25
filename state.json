@@ -671,14 +671,20 @@
     },
     "G1-2": {
       "name": "Workout data model + API, part 2: templates API",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-25-g1-2",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-25T01:51:00-05:00",
       "kind": "code",
-      "notes": "round 1: findOneAndUpdate wrapper (driver 5.9.2) fixed in 8e80104; awaiting re-review",
-      "pr": 78
+      "notes": "merged after round-2 approve; templates API + validateWorkoutTemplate/toTemplateFields/isObjectId; workout updates use includeResultMetadata:false; other findOneAndUpdate callers still return the driver wrapper (separate fix); G1-3 sessions API left",
+      "pr": 78,
+      "finished": "2026-12-25T02:12:00-05:00"
+    },
+    "G1-3": {
+      "name": "Workout data model + API, part 3: sessions API",
+      "status": "pending",
+      "notes": "split from G1 by G1-2; start (reject when one is active), save sets, finish, list by range; set validation"
     }
   }
 }
