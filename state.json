@@ -780,15 +780,26 @@
       "status": "merged",
       "notes": "done via G3-1 (#84) + G3-2 (#85)"
     },
-    "G4a": {
-      "name": "Live logging: sets and prefill",
-      "status": "in_progress",
+    "G4a-1": {
+      "name": "Live logging, part 1: prefill sets when a workout starts",
+      "status": "in_review",
       "branch": "nightly/2026-12-26-g4a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-26T02:05:00-05:00",
       "kind": "code",
-      "notes": "claimed"
+      "notes": "PR open, round 1 review",
+      "pr": 86
+    },
+    "G4a-2": {
+      "name": "Live logging, part 2: the session screen",
+      "status": "pending",
+      "notes": "split from G4a: /workouts/session/[id] with set rows (last-time column via getLastFinishedWith), one-tap complete that saves (PUT), weight/reps steppers (2.5 kg / 5 lb, \u00b11), add/remove set, not-saved-retrying badge"
+    },
+    "G4a-3": {
+      "name": "Live logging, part 3: start, resume and finish",
+      "status": "pending",
+      "notes": "split from G4a: Start workout (template or empty) + resume banner on /workouts, add/remove exercise in a session, finish summary (duration, sets, volume)"
     }
   }
 }
