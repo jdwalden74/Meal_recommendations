@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { ExerciseSearchSheet } from "@/components/workouts/ExerciseSearchSheet";
 import {
   addDraftExercise,
@@ -14,26 +14,32 @@ const fieldClass =
   "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-slate-900 dark:text-white";
 const iconButtonClass = "p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30";
 
-/** Create a workout template: name, then exercises in order with their targets (design §5.2). */
-export function TemplateBuilder() {
+interface SavedTemplate {
+  id: string;
+  name: string;
+  exercises: DraftExercise[];
+}
+
+/** Create a workout template, or edit a saved one: name, then exercises in order (design §5.2). */
+export function TemplateBuilder({ saved }: { saved?: SavedTemplate }) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [exercises, setExercises] = useState<DraftExercise[]>([]);
+  const [name, setName] = useState(saved?.name ?? "");
+  const [exercises, setExercises] = useState<DraftExercise[]>(saved?.exercises ?? []);
   const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function updateExercise(index: number, changes: Partial<DraftExercise>) {
     setExercises(exercises.map((exercise, i) => (i === index ? { ...exercise, ...changes } : exercise)));
   }
 
-  async function save() {
-    setSaving(true);
+  async function send(method: string, url: string, failure: string, body?: object) {
+    setBusy(true);
     setError(null);
-    const res = await fetch("/api/workouts/templates", {
-      method: "POST",
+    const res = await fetch(url, {
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(toTemplateBody(name, exercises)),
+      body: body && JSON.stringify(body),
     }).catch(() => null);
     if (res?.ok) {
       router.push("/workouts");
@@ -41,8 +47,19 @@ export function TemplateBuilder() {
       return;
     }
     const message = await res?.json().then((json) => json.error).catch(() => null);
-    setError(message ?? "Couldn't save. Check your connection and try again.");
-    setSaving(false);
+    setError(message ?? failure);
+    setBusy(false);
+  }
+
+  function save() {
+    const url = saved ? `/api/workouts/templates/${saved.id}` : "/api/workouts/templates";
+    send(saved ? "PUT" : "POST", url, "Couldn't save. Check your connection and try again.", toTemplateBody(name, exercises));
+  }
+
+  function remove() {
+    if (saved && confirm(`Delete "${saved.name}"? Past workouts are kept.`)) {
+      send("DELETE", `/api/workouts/templates/${saved.id}`, "Couldn't delete. Check your connection and try again.");
+    }
   }
 
   return (
@@ -138,13 +155,25 @@ export function TemplateBuilder() {
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <button
-          onClick={save}
-          disabled={saving}
-          className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
-        >
-          {saving ? "Saving…" : "Save template"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={save}
+            disabled={busy}
+            className="flex-1 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
+          >
+            Save template
+          </button>
+          {saved && (
+            <button
+              onClick={remove}
+              disabled={busy}
+              aria-label="Delete template"
+              className="px-4 rounded-xl border border-red-200 text-red-600"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {searching && (
