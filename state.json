@@ -725,10 +725,10 @@
     "G2-2": {
       "name": "Exercise library, part 2: search + your own exercises",
       "status": "in_review",
-      "notes": "PR open, round 1 review",
+      "notes": "round 1 changes (empty muscle param 400) fixed in 009069b; round 2 review",
       "branch": "nightly/2026-12-26-g2-2",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-26T01:51:00-05:00",
       "kind": "code",
       "pr": 83
