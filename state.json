@@ -750,6 +750,16 @@
       "name": "Exercise library (seed + search)",
       "status": "merged",
       "notes": "done via G2-1 (#81) + G2-2 (#83)"
+    },
+    "G3": {
+      "name": "Workout template builder UI",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-26-g3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-26T01:52:00-05:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
