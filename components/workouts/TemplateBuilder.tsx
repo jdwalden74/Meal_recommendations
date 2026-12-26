@@ -26,15 +26,15 @@ export function TemplateBuilder({ saved }: { saved?: SavedTemplate }) {
   const [name, setName] = useState(saved?.name ?? "");
   const [exercises, setExercises] = useState<DraftExercise[]>(saved?.exercises ?? []);
   const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function updateExercise(index: number, changes: Partial<DraftExercise>) {
     setExercises(exercises.map((exercise, i) => (i === index ? { ...exercise, ...changes } : exercise)));
   }
 
-  async function send(method: string, url: string, body?: object) {
-    setSaving(true);
+  async function send(method: string, url: string, failure: string, body?: object) {
+    setBusy(true);
     setError(null);
     const res = await fetch(url, {
       method,
@@ -47,18 +47,18 @@ export function TemplateBuilder({ saved }: { saved?: SavedTemplate }) {
       return;
     }
     const message = await res?.json().then((json) => json.error).catch(() => null);
-    setError(message ?? "Couldn't save. Check your connection and try again.");
-    setSaving(false);
+    setError(message ?? failure);
+    setBusy(false);
   }
 
   function save() {
     const url = saved ? `/api/workouts/templates/${saved.id}` : "/api/workouts/templates";
-    send(saved ? "PUT" : "POST", url, toTemplateBody(name, exercises));
+    send(saved ? "PUT" : "POST", url, "Couldn't save. Check your connection and try again.", toTemplateBody(name, exercises));
   }
 
   function remove() {
     if (saved && confirm(`Delete "${saved.name}"? Past workouts are kept.`)) {
-      send("DELETE", `/api/workouts/templates/${saved.id}`);
+      send("DELETE", `/api/workouts/templates/${saved.id}`, "Couldn't delete. Check your connection and try again.");
     }
   }
 
@@ -158,15 +158,15 @@ export function TemplateBuilder({ saved }: { saved?: SavedTemplate }) {
         <div className="flex gap-2">
           <button
             onClick={save}
-            disabled={saving}
+            disabled={busy}
             className="flex-1 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
           >
-            {saving ? "Saving…" : "Save template"}
+            Save template
           </button>
           {saved && (
             <button
               onClick={remove}
-              disabled={saving}
+              disabled={busy}
               aria-label="Delete template"
               className="px-4 rounded-xl border border-red-200 text-red-600"
             >
