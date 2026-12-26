@@ -1,11 +1,5 @@
 import type { TemplateExercise, WorkoutSession, WorkoutSet } from "@/lib/interfaces";
 
-/** The sets of this exercise that were ticked in `session` ("what was done last time"), or none. */
-export function completedSets(session: WorkoutSession | null, exerciseSlug: string): WorkoutSet[] {
-  const done = session?.exercises.find((exercise) => exercise.exerciseSlug === exerciseSlug);
-  return done?.sets.filter((set) => set.completed) ?? [];
-}
-
 /** The first whole number in a target like "8-12" or "10", or undefined when there is none. */
 function targetRepsLowerBound(targetReps: string | undefined): number | undefined {
   const match = targetReps?.match(/\d+/);
@@ -18,7 +12,10 @@ function targetRepsLowerBound(targetReps: string | undefined): number | undefine
  * reps' lower bound and no weight.
  */
 export function prefillSets(lastSession: WorkoutSession | null, exercise: TemplateExercise): WorkoutSet[] {
-  const lastSets = completedSets(lastSession, exercise.exerciseSlug);
+  const lastSets =
+    lastSession?.exercises
+      .find((done) => done.exerciseSlug === exercise.exerciseSlug)
+      ?.sets.filter((set) => set.completed) ?? [];
   const targetReps = targetRepsLowerBound(exercise.targetReps);
 
   return Array.from({ length: exercise.targetSets }, (_, index) => {
