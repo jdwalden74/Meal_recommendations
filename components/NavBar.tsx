@@ -1,7 +1,7 @@
 "use client"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Leaf, Menu, X, LayoutDashboard, Home, Sun, Moon, LogIn, LogOut, CalendarIcon, UserCircle, BookOpen } from "lucide-react";
+import { Leaf, Menu, X, LayoutDashboard, Home, Sun, Moon, LogIn, LogOut, CalendarIcon, UserCircle, BookOpen, Dumbbell } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { clsx } from "clsx";
@@ -80,6 +80,15 @@ export function Navbar() {
               )}
             >
               Cookbook
+            </Link>
+            <Link
+              href="/workouts"
+              className={clsx(
+                "text-sm font-medium transition-colors hover:text-emerald-600 dark:hover:text-emerald-400",
+                location.startsWith("/workouts") ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"
+              )}
+            >
+              Workouts
             </Link>
 
             {mounted && (
@@ -180,6 +189,14 @@ export function Navbar() {
               >
                 <BookOpen className="w-5 h-5" />
                 Cookbook
+              </Link>
+              <Link
+                href="/workouts"
+                className="flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg text-slate-600 dark:text-slate-300"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <Dumbbell className="w-5 h-5" />
+                Workouts
               </Link>
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                 {session ? (

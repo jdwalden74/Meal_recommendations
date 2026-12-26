@@ -51,3 +51,11 @@ export function toTemplateBody(name: string, exercises: DraftExercise[]) {
     }),
   };
 }
+
+/** The draft for a saved template; a slug with no exercise found keeps the slug as its name. */
+export function toDraftExercises(exercises: TemplateExercise[], names: Map<string, string>): DraftExercise[] {
+  return exercises.map((exercise) => ({
+    ...exercise,
+    exerciseName: names.get(exercise.exerciseSlug) ?? exercise.exerciseSlug,
+  }));
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDraftExercise,
   moveDraftExercise,
+  toDraftExercises,
   toTemplateBody,
   type DraftExercise,
 } from "@/lib/workouts/templateDraft";
@@ -59,6 +60,17 @@ describe("toTemplateBody", () => {
     expect(body.exercises).toEqual([
       { exerciseSlug: "squat", targetSets: 3 },
       { exerciseSlug: "lunge", targetSets: 3, targetReps: "10" },
+    ]);
+  });
+});
+
+describe("toDraftExercises", () => {
+  it("adds each exercise's name, falling back to the slug when it wasn't found", () => {
+    const names = new Map([["bench", "Bench Press"]]);
+    const saved = [{ exerciseSlug: "bench", targetSets: 3 }, { exerciseSlug: "gone", targetSets: 2 }];
+    expect(toDraftExercises(saved, names)).toEqual([
+      { exerciseSlug: "bench", exerciseName: "Bench Press", targetSets: 3 },
+      { exerciseSlug: "gone", exerciseName: "gone", targetSets: 2 },
     ]);
   });
 });
