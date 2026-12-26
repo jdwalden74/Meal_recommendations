@@ -388,7 +388,7 @@ export function toSessionExercises(exercises: unknown[]): SessionExercise[] {
 
 // ─── Exercise library ──────────────────────────────────────────────────────────
 
-const MUSCLE_GROUP_NAMES: MuscleGroup[] = [
+export const MUSCLE_GROUP_NAMES: MuscleGroup[] = [
   "chest", "back", "shoulders", "biceps", "triceps", "forearms",
   "quads", "hamstrings", "glutes", "calves", "abs", "other",
 ];
