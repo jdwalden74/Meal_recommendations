@@ -91,6 +91,15 @@ describe("prefillSets", () => {
     ]);
   });
 
+  it("leaves out fields it has no value for, so none is stored as null", () => {
+    const last = session({ bench: [done(60, 8)] });
+
+    expect(prefillSets(last, { exerciseSlug: "bench", targetSets: 2 })).toStrictEqual([
+      { weightKg: 60, reps: 8, completed: false },
+      { completed: false },
+    ]);
+  });
+
   it("fills sets beyond last time's with the target reps' lower bound and no weight", () => {
     const last = session({ bench: [done(60, 8)] });
 

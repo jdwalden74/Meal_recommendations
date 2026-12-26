@@ -32,8 +32,8 @@ const bench = { exerciseSlug: "barbell_bench_press", exerciseName: "Barbell Benc
 const pushDay = {
   name: "Push day",
   exercises: [
-    { exerciseSlug: "barbell_bench_press", targetSets: 3 },
-    { exerciseSlug: "my_dips", targetSets: 3 },
+    { exerciseSlug: "barbell_bench_press", targetSets: 2, targetReps: "8-12" },
+    { exerciseSlug: "my_dips", targetSets: 1 },
   ],
 };
 
@@ -96,21 +96,29 @@ describe("POST /api/workouts/sessions (start)", () => {
     expect(data.sessions.startSession).toHaveBeenCalledWith(USER, { name: "Workout", date: DATE, exercises: [] });
   });
 
-  it("starts from the user's template with exercise names snapshotted and no sets", async () => {
+  it("starts from the user's template with names snapshotted and sets prefilled from last time", async () => {
     data.templates.getTemplate.mockResolvedValueOnce(pushDay);
     data.exercises.getExercisesBySlugs.mockResolvedValueOnce([{ slug: "barbell_bench_press", name: "Barbell Bench Press" }]);
+    data.sessions.getLastFinishedWith.mockResolvedValueOnce({ exercises: [bench] }); // bench; none for dips
     const res = await start({ date: DATE, templateId: TEMPLATE_ID });
 
     expect(res.status).toBe(201);
     expect(data.templates.getTemplate).toHaveBeenCalledWith(USER, TEMPLATE_ID);
     expect(data.exercises.getExercisesBySlugs).toHaveBeenCalledWith(USER, ["barbell_bench_press", "my_dips"]);
+    expect(data.sessions.getLastFinishedWith).toHaveBeenCalledWith(USER, "barbell_bench_press");
+    expect(data.sessions.getLastFinishedWith).toHaveBeenCalledWith(USER, "my_dips");
+    const lastBench = { weightKg: 61.235, enteredUnit: "lb", enteredWeight: 135, reps: 8, completed: false };
     expect(data.sessions.startSession).toHaveBeenCalledWith(USER, {
       templateId: TEMPLATE_ID,
       name: "Push day",
       date: DATE,
       exercises: [
-        { exerciseSlug: "barbell_bench_press", exerciseName: "Barbell Bench Press", sets: [] },
-        { exerciseSlug: "my_dips", exerciseName: "my_dips", sets: [] },
+        {
+          exerciseSlug: "barbell_bench_press",
+          exerciseName: "Barbell Bench Press",
+          sets: [lastBench, { reps: 8, completed: false }],
+        },
+        { exerciseSlug: "my_dips", exerciseName: "my_dips", sets: [{ completed: false }] },
       ],
     });
   });
