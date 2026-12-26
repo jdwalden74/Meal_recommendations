@@ -792,21 +792,27 @@
       "pr": 86,
       "finished": "2026-12-26T02:18:00-05:00"
     },
-    "G4a-2": {
-      "name": "Live logging, part 2: the session screen",
-      "status": "in_review",
-      "notes": "round 1 (untested save flow, duplicated completedSets) fixed in 5fd0e0c; ~496 lines; round 2 review",
-      "branch": "nightly/2026-12-26-g4a-2",
-      "attempts": 1,
-      "review_rounds": 1,
-      "started": "2026-12-26T02:12:00-05:00",
-      "kind": "code",
-      "pr": 87
-    },
     "G4a-3": {
       "name": "Live logging, part 3: start, resume and finish",
       "status": "pending",
       "notes": "split from G4a: Start workout (template or empty) + resume banner on /workouts, add/remove exercise in a session, finish summary (duration, sets, volume); also: per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, check back/forward stale remount"
+    },
+    "G4a-2a": {
+      "name": "Live logging, part 2a: session set helpers + save queue",
+      "status": "in_review",
+      "notes": "split after round 2 (size); round 3 review of helpers-only PR",
+      "branch": "nightly/2026-12-26-g4a-2",
+      "attempts": 1,
+      "review_rounds": 2,
+      "started": "2026-12-26T02:12:00-05:00",
+      "kind": "code",
+      "pr": 87
+    },
+    "G4a-2b": {
+      "name": "Live logging, part 2b: the session screen",
+      "status": "pending",
+      "branch": "nightly/2026-12-26-g4a-2b",
+      "notes": "code already on branch nightly/2026-12-26-g4a-2b (wip df3a990, based on G4a-2a): session page + SessionLogger + page tests + completedSets; passed PR #87 review rounds 1-2 except size; rebase/merge main after G4a-2a merges, rerun checks, open PR"
     }
   }
 }
