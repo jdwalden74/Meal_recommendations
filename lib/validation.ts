@@ -415,14 +415,21 @@ export function validateNewExercise(body: Record<string, unknown>): string | nul
 /** The fields a validated exercise body stores; anything else in the body is ignored. */
 export function toNewExerciseFields(body: Record<string, unknown>): NewExerciseFields {
   const { name, kind, primaryMuscles, secondaryMuscles = [], equipment } = body as unknown as NewExerciseFields;
-  return { name: name.trim(), kind, primaryMuscles, secondaryMuscles, ...(equipment !== undefined && { equipment }) };
+  return {
+    name: name.trim(),
+    kind,
+    primaryMuscles: [...new Set(primaryMuscles)],
+    secondaryMuscles: [...new Set(secondaryMuscles)],
+    ...(equipment !== undefined && { equipment }),
+  };
 }
 
 /** The query of GET /api/workouts/exercises (`q`, `muscle`, `equipment`, each optional), or an error. */
 export function parseExerciseSearch(params: URLSearchParams): ExerciseSearch | string {
-  const q = params.get("q") ?? undefined;
-  const muscle = params.get("muscle") ?? undefined;
-  const equipment = params.get("equipment") ?? undefined;
+  // An empty value (e.g. "any muscle" selected) means no filter.
+  const q = params.get("q") || undefined;
+  const muscle = params.get("muscle") || undefined;
+  const equipment = params.get("equipment") || undefined;
   if (q !== undefined && q.length > MAX_NAME_LENGTH) return `q must be at most ${MAX_NAME_LENGTH} characters`;
   if (muscle !== undefined && !isMuscleGroup(muscle)) return `muscle must be one of ${MUSCLE_GROUP_NAMES.join(", ")}`;
   if (equipment !== undefined && equipment.length > MAX_LABEL_LENGTH) {

@@ -56,6 +56,7 @@ describe("exercise library: no session → 401", () => {
 describe("exercise library: GET search", () => {
   it.each([
     ["no filters", "", { q: undefined, muscle: undefined, equipment: undefined }],
+    ["empty filters", "?q=&muscle=&equipment=", { q: undefined, muscle: undefined, equipment: undefined }],
     ["all three filters", "?q=curl&muscle=biceps&equipment=cable", { q: "curl", muscle: "biceps", equipment: "cable" }],
   ])("%s reach the data layer for the signed-in user", async (_label, query, filters) => {
     data.exercises.searchExercises.mockResolvedValueOnce([valid]);
@@ -119,6 +120,11 @@ describe("exercise library: POST your own exercise", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ ...valid, secondaryMuscles: [], slug: "user-1", source: "user", userId: USER });
     expect(data.exercises.createExercise).toHaveBeenCalledWith(USER, { ...valid, secondaryMuscles: [] });
+  });
+
+  it("stores each muscle once, so weekly set counts don't count it twice", async () => {
+    expect((await post({ ...valid, primaryMuscles: ["biceps", "biceps"], secondaryMuscles: ["forearms", "forearms"] })).status).toBe(201);
+    expect(data.exercises.createExercise).toHaveBeenCalledWith(USER, { ...valid, secondaryMuscles: ["forearms"] });
   });
 
   it("keeps secondary muscles and equipment when given", async () => {
