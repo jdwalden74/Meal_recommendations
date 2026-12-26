@@ -199,7 +199,7 @@ export type ExerciseKind = "weight_reps" | "bodyweight_reps" | "duration";
 
 export interface Exercise {
   _id?: ObjectId;
-  slug: string;                 // stable id used everywhere, e.g. "barbell_bench_press"
+  slug: string;                 // stable id used everywhere: seed "Barbell_Bench_Press_-_Medium_Grip", own "user-<ObjectId>"
   name: string;
   kind: ExerciseKind;
   primaryMuscles: MuscleGroup[];
@@ -209,6 +209,16 @@ export interface Exercise {
   source: "seed" | "user";
   userId?: string;              // set only when source is "user"; seed exercises have none
   archived?: boolean;           // user exercises are archived, never deleted, so history keeps working
+}
+
+/** The fields a user gives for their own exercise; the slug, source and userId are set on create. */
+export type NewExerciseFields = Pick<Exercise, "name" | "kind" | "primaryMuscles" | "secondaryMuscles" | "equipment">;
+
+/** Filters for the exercise library search; each one is optional. */
+export interface ExerciseSearch {
+  q?: string;
+  muscle?: MuscleGroup;
+  equipment?: string;
 }
 
 export interface TemplateExercise {

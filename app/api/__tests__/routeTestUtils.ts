@@ -71,6 +71,9 @@ export const data = {
   },
   exercises: {
     getExercisesBySlugs: vi.fn(async (): Promise<unknown[]> => []),
+    searchExercises: vi.fn(async (): Promise<unknown[]> => []),
+    createExercise: vi.fn(async (userId: string, fields: object) => ({ ...fields, slug: "user-1", source: "user", userId })),
+    archiveExercise: vi.fn(async (): Promise<unknown> => null),
   },
   lists: {
     getLists: vi.fn(async () => []),

@@ -56,7 +56,9 @@ import {
   ShoppingListData,
   UserData,
   UserPreferencesData,
+  USER_EXERCISE_SLUG_PREFIX,
 } from "../datalayer";
+import { SEED_ROWS } from "../workouts/exerciseSeed";
 import type { DayMeals, MealRating } from "../interfaces";
 
 const NOW = new Date("2026-12-11T12:00:00Z");
@@ -483,6 +485,75 @@ describe("ExerciseData.getExercisesBySlugs", () => {
       slug: { $in: ["squat", "my_curl"] },
       $or: [{ source: "seed" }, { userId: user }],
     });
+  });
+});
+
+describe("ExerciseData.searchExercises", () => {
+  const ownOrSeed = (user: string) => ({
+    $or: [{ source: "seed" }, { source: "user", userId: user, archived: { $ne: true } }],
+  });
+
+  it.each([ALICE, BOB])("with no filters finds seed exercises plus %s's own unarchived ones", async (user) => {
+    await new ExerciseData().searchExercises(user, {});
+    expect(coll("exercises").find).toHaveBeenCalledWith(ownOrSeed(user));
+  });
+
+  it.each([
+    ["q matches the name anywhere, ignoring case", { q: "curl" }, { name: { $regex: "curl", $options: "i" } }],
+    ["q is matched as plain text", { q: "3/4 (sit-up)" }, { name: { $regex: "3/4 \\(sit-up\\)", $options: "i" } }],
+    ["muscle matches a main muscle group", { muscle: "biceps" as const }, { primaryMuscles: "biceps" }],
+    ["equipment matches exactly", { equipment: "dumbbell" }, { equipment: "dumbbell" }],
+  ])("%s", async (_label, search, extraFilter) => {
+    await new ExerciseData().searchExercises(ALICE, search);
+    expect(coll("exercises").find).toHaveBeenCalledWith({ ...ownOrSeed(ALICE), ...extraFilter });
+  });
+
+  it("lists your own exercises first, then by name, at most 100", async () => {
+    await new ExerciseData().searchExercises(ALICE, {});
+    expect(coll("exercises").sort).toHaveBeenCalledWith({ source: -1, name: 1 });
+    expect(coll("exercises").limit).toHaveBeenCalledWith(100);
+  });
+});
+
+describe("ExerciseData.createExercise", () => {
+  const fields = { name: "Cable Curl", kind: "weight_reps" as const, primaryMuscles: ["biceps" as const], secondaryMuscles: [] };
+
+  it("stores the user's exercise under a new user- slug and returns it", async () => {
+    const exercise = await new ExerciseData().createExercise(ALICE, fields);
+    expect(exercise).toEqual({ ...fields, slug: expect.stringMatching(/^user-[0-9a-f]{24}$/), source: "user", userId: ALICE });
+    expect(coll("exercises").insertOne).toHaveBeenCalledWith(exercise);
+  });
+
+  it("a userId, slug or source smuggled in the fields cannot override the server's", async () => {
+    const sneaky = { ...fields, userId: BOB, slug: "Barbell_Squat", source: "seed" } as typeof fields;
+    const exercise = await new ExerciseData().createExercise(ALICE, sneaky);
+    expect(exercise).toMatchObject({ userId: ALICE, source: "user", slug: expect.stringMatching(/^user-/) });
+  });
+
+  it("gives every new exercise its own slug", async () => {
+    const first = await new ExerciseData().createExercise(ALICE, fields);
+    const second = await new ExerciseData().createExercise(ALICE, fields);
+    expect(first.slug).not.toBe(second.slug);
+  });
+
+  it("no seed exercise's slug starts with the user prefix, so own slugs never collide", () => {
+    expect(SEED_ROWS.filter((row) => row.id.startsWith(USER_EXERCISE_SLUG_PREFIX))).toEqual([]);
+  });
+});
+
+describe("ExerciseData.archiveExercise", () => {
+  it.each([ALICE, BOB])("archives only %s's own exercise with that slug", async (user) => {
+    await new ExerciseData().archiveExercise(user, "user-64b7f0c2a1b2c3d4e5f60718");
+    expect(coll("exercises").findOneAndUpdate).toHaveBeenCalledWith(
+      { slug: "user-64b7f0c2a1b2c3d4e5f60718", source: "user", userId: user },
+      { $set: { archived: true } },
+      { returnDocument: "after", includeResultMetadata: false }
+    );
+  });
+
+  it("returns null when nothing matched (a seed exercise, or another user's)", async () => {
+    coll("exercises").findOneAndUpdate.mockResolvedValueOnce(null);
+    expect(await new ExerciseData().archiveExercise(ALICE, "Barbell_Squat")).toBeNull();
   });
 });
 
