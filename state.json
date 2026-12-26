@@ -751,16 +751,21 @@
       "status": "merged",
       "notes": "done via G2-1 (#81) + G2-2 (#83)"
     },
-    "G3": {
-      "name": "Workout template builder UI",
+    "G3-1": {
+      "name": "Workout template builder UI, part 1: new templates",
       "status": "in_review",
       "branch": "nightly/2026-12-26-g3",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-26T01:52:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review",
+      "notes": "round 1: split (edit/delete + nav -> G3-2) and z-50 sheet fix; round 2 review",
       "pr": 84
+    },
+    "G3-2": {
+      "name": "Workout template builder UI, part 2: edit + delete templates",
+      "status": "pending",
+      "notes": "split from G3 by G3-1 review: [id] page with names via getExercisesBySlugs, PUT/DELETE, NavBar Workouts link (desktop+mobile), list items link to edit"
     }
   }
 }
