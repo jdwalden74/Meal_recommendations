@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { clsx } from "clsx";
 import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
@@ -13,6 +13,7 @@ import {
   withSets,
   withWeight,
 } from "@/lib/workouts/sessionSets";
+import { createSaver } from "@/lib/workouts/saveQueue";
 
 interface SessionLoggerProps {
   sessionId: string;
@@ -35,36 +36,22 @@ function describeSet(set: WorkoutSet | undefined): string {
 export function SessionLogger({ sessionId, name, initialExercises, lastSets }: SessionLoggerProps) {
   const [exercises, setExercises] = useState(initialExercises);
   const [unsaved, setUnsaved] = useState(false);
-  const latest = useRef(initialExercises);
-  const saving = useRef(false);
-  const pending = useRef(false);
-
-  // One save at a time, always of the latest sets, so an older save can never land after a newer one.
-  async function save() {
-    if (saving.current) {
-      pending.current = true;
-      return;
-    }
-    saving.current = true;
-    let saved = false;
-    do {
-      pending.current = false;
+  const [save] = useState(() =>
+    createSaver(async (sets: SessionExercise[]) => {
       const res = await fetch(`/api/workouts/sessions/${sessionId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exercises: latest.current }),
-      }).catch(() => null);
-      saved = res?.ok ?? false;
-    } while (pending.current);
-    saving.current = false;
-    setUnsaved(!saved);
-  }
+        body: JSON.stringify({ exercises: sets }),
+      });
+      return res.ok;
+    }, (saved) => setUnsaved(!saved))
+  );
 
   // Retry when the phone comes back to the tab (e.g. after the screen locked in a dead spot).
   useEffect(() => {
     if (!unsaved) return;
     const retry = () => {
-      if (document.visibilityState === "visible") save();
+      if (document.visibilityState === "visible") save(exercises);
     };
     document.addEventListener("visibilitychange", retry);
     return () => document.removeEventListener("visibilitychange", retry);
@@ -72,9 +59,8 @@ export function SessionLogger({ sessionId, name, initialExercises, lastSets }: S
 
   function change(exerciseIndex: number, sets: WorkoutSet[]) {
     const next = withSets(exercises, exerciseIndex, sets);
-    latest.current = next;
     setExercises(next);
-    save();
+    save(next);
   }
 
   return (

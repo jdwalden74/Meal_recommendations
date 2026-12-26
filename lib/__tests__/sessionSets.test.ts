@@ -35,6 +35,10 @@ describe("withWeight", () => {
     });
   });
 
+  it("never stores a negative weight (a typed minus sign)", () => {
+    expect(withWeight({ completed: false }, -5)).toMatchObject({ enteredWeight: 0, weightKg: 0 });
+  });
+
   it("clears the weight, leaving no undefined fields", () => {
     expect(withWeight(lb135, undefined)).toStrictEqual({ enteredUnit: "lb", reps: 8, completed: false });
   });

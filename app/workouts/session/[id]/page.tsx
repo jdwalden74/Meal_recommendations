@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { WorkoutSessionData } from "@/lib/datalayer";
 import { SessionLogger } from "@/components/workouts/SessionLogger";
 import { isObjectId } from "@/lib/validation";
+import { completedSets } from "@/lib/workouts/prefill";
 import { notFound, redirect } from "next/navigation";
 
 export const metadata = { title: "Workout – NutriPlan" };
@@ -21,11 +22,9 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
 
   // What was done last time, per exercise, for the "last" column (design §5.3).
   const lastSets = await Promise.all(
-    workout.exercises.map(async ({ exerciseSlug }) => {
-      const last = await sessionData.getLastFinishedWith(userId, exerciseSlug);
-      const done = last?.exercises.find((exercise) => exercise.exerciseSlug === exerciseSlug);
-      return done?.sets.filter((set) => set.completed) ?? [];
-    })
+    workout.exercises.map(async ({ exerciseSlug }) =>
+      completedSets(await sessionData.getLastFinishedWith(userId, exerciseSlug), exerciseSlug)
+    )
   );
 
   return <SessionLogger sessionId={id} name={workout.name} initialExercises={workout.exercises} lastSets={lastSets} />;

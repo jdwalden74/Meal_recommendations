@@ -19,17 +19,17 @@ export function displayWeight(set: WorkoutSet): number | undefined {
   return Math.round(fromKg(set.weightKg, unitOf(set)) * 10) / 10;
 }
 
-/** The set with this weight, typed in the set's unit, stored as kg too; undefined clears it. */
+/** The set with this weight (never below 0), in the set's unit and as kg; undefined clears it. */
 export function withWeight(set: WorkoutSet, weight: number | undefined): WorkoutSet {
   if (weight === undefined) return definedOnly({ ...set, weightKg: undefined, enteredWeight: undefined });
   const unit = unitOf(set);
-  return { ...set, enteredUnit: unit, enteredWeight: weight, weightKg: toKg(weight, unit) };
+  const entered = Math.max(0, weight);
+  return { ...set, enteredUnit: unit, enteredWeight: entered, weightKg: toKg(entered, unit) };
 }
 
 /** One weight step (2.5 kg or 5 lb) up or down, never below 0. */
 export function stepWeight(set: WorkoutSet, direction: -1 | 1): WorkoutSet {
-  const weight = (displayWeight(set) ?? 0) + direction * WEIGHT_STEP[unitOf(set)];
-  return withWeight(set, Math.max(0, weight));
+  return withWeight(set, (displayWeight(set) ?? 0) + direction * WEIGHT_STEP[unitOf(set)]);
 }
 
 /** One rep up or down, never below 0. */
