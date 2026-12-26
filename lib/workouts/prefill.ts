@@ -28,6 +28,6 @@ export function prefillSets(lastSession: WorkoutSession | null, exercise: Templa
 }
 
 /** The set without its undefined fields, which MongoDB would otherwise store as null. */
-function definedOnly(set: WorkoutSet): WorkoutSet {
+export function definedOnly(set: WorkoutSet): WorkoutSet {
   return Object.fromEntries(Object.entries(set).filter(([, value]) => value !== undefined)) as WorkoutSet;
 }
