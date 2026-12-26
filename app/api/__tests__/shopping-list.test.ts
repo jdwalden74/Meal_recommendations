@@ -147,6 +147,14 @@ describe("shopping-list: valid requests are scoped to the signed-in user", () =>
       name: "Week",
       items: [item],
     });
+    expect(await res.json()).toEqual({ name: "Week" });
+  });
+
+  it("PUT a list that isn't the user's (nothing matched) → 404", async () => {
+    data.lists.updateList.mockResolvedValueOnce(null);
+    const res = await updateList(asNext(jsonRequest(ID_URL, "PUT", { name: "Week" })), idParams());
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Not found" });
   });
 
   it("DELETE deletes with the signed-in user", async () => {

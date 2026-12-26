@@ -108,7 +108,7 @@ describe("UserPreferencesData.upsertPreferences", () => {
     expect(c.findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE },
       { $set: { ...prefs, userId: ALICE, updatedAt: NOW } },
-      { upsert: true, returnDocument: "after" }
+      { upsert: true, returnDocument: "after", includeResultMetadata: false }
     );
     expect(mocks.dbNames).toEqual(["meal-recommendation-dev"]);
   });
@@ -126,7 +126,7 @@ describe("UserPreferencesData.upsertPreferences", () => {
     expect(coll("userPreferences").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE },
       { $set: { defaultServings: 3, updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -153,7 +153,7 @@ describe("MealRatingData.addRating", () => {
     expect(coll("mealRatings").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, mealId: "meal-1" },
       { $set: { ...rating, ratedAt: NOW } },
-      { upsert: true, returnDocument: "after" }
+      { upsert: true, returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -181,7 +181,7 @@ describe("MealRatingData.addRating", () => {
 
 // ─── MealPlanData.upsertDay ────────────────────────────────────────────────────
 
-describe("MealPlanData.upsertDay", () => {
+describe("MealPlanData.upsertDay and updateMealPlanDays", () => {
   const WEEK = "2026-12-07";
 
   it("creates the week with just this day when no plan exists", async () => {
@@ -211,7 +211,7 @@ describe("MealPlanData.upsertDay", () => {
     expect(c.findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, weekStartDate: WEEK },
       { $set: { days: [mon, newTue], updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -224,7 +224,17 @@ describe("MealPlanData.upsertDay", () => {
     expect(c.findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, weekStartDate: WEEK },
       { $set: { days: [mon, wed], updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
+    );
+  });
+
+  it("updateMealPlanDays replaces the days of the user's week and returns the document", async () => {
+    const days = [day("2026-12-07")];
+    await new MealPlanData().updateMealPlanDays(ALICE, WEEK, days);
+    expect(coll("mealPlans").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: ALICE, weekStartDate: WEEK },
+      { $set: { days, updatedAt: NOW } },
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -361,7 +371,7 @@ describe("RecipeData is always filtered by userId", () => {
     expect(coll("recipes").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: ALICE, _id: new ObjectId(ID) },
       { $set: { title: "New", updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 
@@ -438,7 +448,7 @@ describe("ShoppingListData is always filtered by userId", () => {
     expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: BOB, _id: new ObjectId(ID) },
       { $set: { items, updatedAt: NOW } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   });
 

@@ -28,7 +28,7 @@ export const data = {
     getUserMealPlans: vi.fn(async () => []),
     getMealPlan: vi.fn(async () => null),
     createMealPlan: vi.fn(async () => ({ insertedId: "plan-1" })),
-    updateMealPlanDays: vi.fn(async () => ({ ok: 1 })),
+    updateMealPlanDays: vi.fn(async (): Promise<unknown> => ({ weekStartDate: "2026-12-07", days: [] })),
     upsertDay: vi.fn(async () => ({ ok: 1 })),
   },
   ratings: {

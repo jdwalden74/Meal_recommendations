@@ -140,6 +140,13 @@ describe("meal-plan: valid bodies reach the data layer", () => {
     expect(data.meals.updateMealPlanDays).toHaveBeenCalledWith("user@example.com", "2026-12-07", [validDay]);
   });
 
+  it("PUT a week with no plan (nothing matched) → 404", async () => {
+    data.meals.updateMealPlanDays.mockResolvedValueOnce(null);
+    const res = await PUT(jsonRequest(URL, "PUT", validWeek));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "No meal plan found for week 2026-12-07." });
+  });
+
   it("PATCH upserts one day for the signed-in user", async () => {
     const res = await PATCH(jsonRequest(URL, "PATCH", { weekStartDate: "2026-12-07", day: validDay }));
     expect(res.status).toBe(200);
