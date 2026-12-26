@@ -724,19 +724,25 @@
     },
     "G2-2": {
       "name": "Exercise library, part 2: search + your own exercises",
-      "status": "pending",
-      "notes": "split from G2 by G2-1"
+      "status": "in_progress",
+      "notes": "claimed",
+      "branch": "nightly/2026-12-26-g2-2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-26T01:51:00-05:00",
+      "kind": "code"
     },
     "H5": {
       "name": "Fix update results wrapped by the MongoDB driver",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-26-h5",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-26T01:41:00-05:00",
       "kind": "code",
-      "notes": "PR #82 open, round 1 review",
-      "pr": 82
+      "notes": "merged after round-1 approve; 7 updates pass includeResultMetadata:false; 404 route tests for cookbook/shopping-list/meal-plan PUT; new-week save now falls back to POST (verify by hand); toggles ignoring res.ok pre-existing",
+      "pr": 82,
+      "finished": "2026-12-26T01:50:00-05:00"
     }
   }
 }
