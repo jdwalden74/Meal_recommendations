@@ -726,6 +726,16 @@
       "name": "Exercise library, part 2: search + your own exercises",
       "status": "pending",
       "notes": "split from G2 by G2-1"
+    },
+    "H5": {
+      "name": "Fix update results wrapped by the MongoDB driver",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-26-h5",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-26T01:41:00-05:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
