@@ -779,6 +779,16 @@
       "name": "Workout template builder UI",
       "status": "merged",
       "notes": "done via G3-1 (#84) + G3-2 (#85)"
+    },
+    "G4a": {
+      "name": "Live logging: sets and prefill",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-26-g4a",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-26T02:05:00-05:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
