@@ -298,7 +298,15 @@ describe("cookbook: valid requests are scoped to the signed-in user", () => {
       idParams()
     );
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ title: "New" });
     expect(data.recipes.updateRecipe).toHaveBeenCalledWith("user@example.com", "r1", { title: "New" });
+  });
+
+  it("PUT a recipe that isn't the user's (nothing matched) → 404", async () => {
+    data.recipes.updateRecipe.mockResolvedValueOnce(null);
+    const res = await updateRecipe(asNext(jsonRequest(ID_URL, "PUT", { title: "New" })), idParams());
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Not found" });
   });
 
   it("PUT stores structured steps as sent", async () => {

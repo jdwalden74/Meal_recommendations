@@ -19,6 +19,10 @@ import { MY_COOKBOOK_FILTER } from "./recipeViews";
 
 // ─── Base ──────────────────────────────────────────────────────────────────────
 
+// mongodb 5's findOneAndUpdate wraps the document in { value, ok, ... } unless includeResultMetadata
+// is false. Every update here passes false, so it returns the document, or null when nothing
+// matched (not the user's, or no longer in the expected state).
+
 const DB_NAME = "meal-recommendation-dev";
 
 /** Base for every data class: each one reads and writes a single collection of `T`. */
@@ -82,7 +86,7 @@ export class UserPreferencesData extends DataLayer<UserPreferences> {
           updatedAt: new Date(),
         },
       },
-      { upsert: true, returnDocument: "after" }
+      { upsert: true, returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -92,7 +96,7 @@ export class UserPreferencesData extends DataLayer<UserPreferences> {
     return collection.findOneAndUpdate(
       { userId },
       { $set: { defaultServings, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 }
@@ -139,7 +143,7 @@ export class MealPlanData extends DataLayer<MealPlan> {
     return collection.findOneAndUpdate(
       { userId, weekStartDate },
       { $set: { days, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -172,7 +176,7 @@ export class MealPlanData extends DataLayer<MealPlan> {
     return collection.findOneAndUpdate(
       { userId, weekStartDate },
       { $set: { days: updatedDays, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 }
@@ -223,7 +227,7 @@ export class MealRatingData extends DataLayer<MealRating> {
     return collection.findOneAndUpdate(
       { userId: rating.userId, mealId: rating.mealId },
       { $set: { ...rating, ratedAt: new Date() } },
-      { upsert: true, returnDocument: "after" }
+      { upsert: true, returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -318,7 +322,7 @@ export class RecipeData extends DataLayer<Recipe> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { ...updates, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -368,7 +372,7 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { ...updates, updatedAt: new Date() } },
-      { returnDocument: "after" }
+      { returnDocument: "after", includeResultMetadata: false }
     );
   }
 
@@ -393,10 +397,6 @@ export class ExerciseData extends DataLayer<Exercise> {
     return collection.find({ slug: { $in: slugs }, $or: [{ source: "seed" }, { userId }] }).toArray();
   }
 }
-
-// mongodb 5's findOneAndUpdate wraps the document in { value, ok, ... } unless includeResultMetadata
-// is false. The workout classes pass false, so their updates return the document, or null when
-// nothing matched (not the user's, or no longer in the expected state).
 
 export class WorkoutTemplateData extends DataLayer<WorkoutTemplate> {
   constructor() {
