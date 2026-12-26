@@ -794,8 +794,13 @@
     },
     "G4a-2": {
       "name": "Live logging, part 2: the session screen",
-      "status": "pending",
-      "notes": "split from G4a: /workouts/session/[id] with set rows (last-time column via getLastFinishedWith), one-tap complete that saves (PUT), weight/reps steppers (2.5 kg / 5 lb, \u00b11), add/remove set, not-saved-retrying badge"
+      "status": "in_progress",
+      "notes": "claimed",
+      "branch": "nightly/2026-12-26-g4a-2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-26T02:12:00-05:00",
+      "kind": "code"
     },
     "G4a-3": {
       "name": "Live logging, part 3: start, resume and finish",
