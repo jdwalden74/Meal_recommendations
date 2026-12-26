@@ -1,9 +1,13 @@
 import {
   DayMeals,
+  ExerciseKind,
+  ExerciseSearch,
   GeneratedRecipe,
   Meal,
   MealStatus,
   MealType,
+  MuscleGroup,
+  NewExerciseFields,
   NutritionalInfo,
   RecipeIngredient,
   RecipeStep,
@@ -380,6 +384,51 @@ export function toSessionExercises(exercises: unknown[]): SessionExercise[] {
       set.completedAt === undefined ? set : { ...set, completedAt: new Date(set.completedAt) }
     ),
   }));
+}
+
+// ─── Exercise library ──────────────────────────────────────────────────────────
+
+const MUSCLE_GROUP_NAMES: MuscleGroup[] = [
+  "chest", "back", "shoulders", "biceps", "triceps", "forearms",
+  "quads", "hamstrings", "glutes", "calves", "abs", "other",
+];
+const EXERCISE_KINDS: ExerciseKind[] = ["weight_reps", "bodyweight_reps", "duration"];
+
+function isMuscleGroup(value: unknown): value is MuscleGroup {
+  return MUSCLE_GROUP_NAMES.includes(value as MuscleGroup);
+}
+
+const NEW_EXERCISE_RULES: Record<string, FieldRule> = {
+  name: nameRule("name"),
+  kind: (value) =>
+    EXERCISE_KINDS.includes(value as ExerciseKind) ? null : `kind must be one of ${EXERCISE_KINDS.join(", ")}`,
+  primaryMuscles: sizedListRule("primaryMuscles", 1, MUSCLE_GROUP_NAMES.length, isMuscleGroup, "a muscle group"),
+  secondaryMuscles: sizedListRule("secondaryMuscles", 0, MUSCLE_GROUP_NAMES.length, isMuscleGroup, "a muscle group"),
+  equipment: textRule("equipment", MAX_LABEL_LENGTH),
+};
+
+/** Body of POST /api/workouts/exercises: `{ name, kind, primaryMuscles, secondaryMuscles?, equipment? }`. */
+export function validateNewExercise(body: Record<string, unknown>): string | null {
+  return firstError(body, NEW_EXERCISE_RULES, ["name", "kind", "primaryMuscles"]);
+}
+
+/** The fields a validated exercise body stores; anything else in the body is ignored. */
+export function toNewExerciseFields(body: Record<string, unknown>): NewExerciseFields {
+  const { name, kind, primaryMuscles, secondaryMuscles = [], equipment } = body as unknown as NewExerciseFields;
+  return { name: name.trim(), kind, primaryMuscles, secondaryMuscles, ...(equipment !== undefined && { equipment }) };
+}
+
+/** The query of GET /api/workouts/exercises (`q`, `muscle`, `equipment`, each optional), or an error. */
+export function parseExerciseSearch(params: URLSearchParams): ExerciseSearch | string {
+  const q = params.get("q") ?? undefined;
+  const muscle = params.get("muscle") ?? undefined;
+  const equipment = params.get("equipment") ?? undefined;
+  if (q !== undefined && q.length > MAX_NAME_LENGTH) return `q must be at most ${MAX_NAME_LENGTH} characters`;
+  if (muscle !== undefined && !isMuscleGroup(muscle)) return `muscle must be one of ${MUSCLE_GROUP_NAMES.join(", ")}`;
+  if (equipment !== undefined && equipment.length > MAX_LABEL_LENGTH) {
+    return `equipment must be at most ${MAX_LABEL_LENGTH} characters`;
+  }
+  return { q, muscle, equipment };
 }
 
 // ─── Generated-recipe validator ────────────────────────────────────────────────

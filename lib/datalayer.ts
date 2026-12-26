@@ -1,4 +1,4 @@
-import type { Document } from "mongodb";
+import type { Document, Filter } from "mongodb";
 import clientPromise from "./db";
 import {
   User,
@@ -11,6 +11,8 @@ import {
   RecipeView,
   ShoppingList,
   Exercise,
+  ExerciseSearch,
+  NewExerciseFields,
   WorkoutTemplate,
   WorkoutSession,
   SessionExercise,
@@ -386,6 +388,14 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
 
 // ─── Workouts ──────────────────────────────────────────────────────────────────
 
+/** Seed slugs are free-exercise-db ids, which never start with this (tested in datalayer.test.ts). */
+export const USER_EXERCISE_SLUG_PREFIX = "user-";
+const MAX_EXERCISE_RESULTS = 100;
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export class ExerciseData extends DataLayer<Exercise> {
   constructor() {
     super("exercises");
@@ -395,6 +405,46 @@ export class ExerciseData extends DataLayer<Exercise> {
   public async getExercisesBySlugs(userId: string, slugs: string[]) {
     const collection = await this.getCollection();
     return collection.find({ slug: { $in: slugs }, $or: [{ source: "seed" }, { userId }] }).toArray();
+  }
+
+  /**
+   * The library search: seed exercises plus the user's own unarchived ones, own first, then by name.
+   * `q` matches anywhere in the name, ignoring case; `muscle` matches a main muscle group.
+   */
+  public async searchExercises(userId: string, { q, muscle, equipment }: ExerciseSearch) {
+    const collection = await this.getCollection();
+    const filter: Filter<Exercise> = {
+      $or: [{ source: "seed" }, { source: "user", userId, archived: { $ne: true } }],
+    };
+    if (q) filter.name = { $regex: escapeRegex(q), $options: "i" };
+    if (muscle) filter.primaryMuscles = muscle;
+    if (equipment) filter.equipment = equipment;
+    // "user" sorts after "seed", so descending source puts the user's own exercises first.
+    return collection.find(filter).sort({ source: -1, name: 1 }).limit(MAX_EXERCISE_RESULTS).toArray();
+  }
+
+  /** Creates the user's own exercise under a new slug that no seed exercise can have. */
+  public async createExercise(userId: string, fields: NewExerciseFields) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    const exercise: Exercise = {
+      ...fields,
+      slug: `${USER_EXERCISE_SLUG_PREFIX}${new ObjectId().toHexString()}`,
+      source: "user",
+      userId,
+    };
+    await collection.insertOne(exercise);
+    return exercise;
+  }
+
+  /** Archives the user's own exercise (history keeps its slug). Returns it, or null when none matched. */
+  public async archiveExercise(userId: string, slug: string) {
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { slug, source: "user", userId },
+      { $set: { archived: true } },
+      { returnDocument: "after", includeResultMetadata: false }
+    );
   }
 }
 
