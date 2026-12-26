@@ -782,14 +782,15 @@
     },
     "G4a-1": {
       "name": "Live logging, part 1: prefill sets when a workout starts",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-26-g4a",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-26T02:05:00-05:00",
       "kind": "code",
-      "notes": "round 1 (skipped exercise wiped prefill) fixed in d808689; round 2 review",
-      "pr": 86
+      "notes": "merged after round-2 approve; template start prefills sets via getLastFinishedWith ($elemMatch slug + completed set) + prefillSets (no undefined keys); G4a-2 session screen, G4a-3 start/resume/finish left",
+      "pr": 86,
+      "finished": "2026-12-26T02:18:00-05:00"
     },
     "G4a-2": {
       "name": "Live logging, part 2: the session screen",
