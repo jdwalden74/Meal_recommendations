@@ -724,14 +724,15 @@
     },
     "G2-2": {
       "name": "Exercise library, part 2: search + your own exercises",
-      "status": "in_review",
-      "notes": "round 1 changes (empty muscle param 400) fixed in 009069b; round 2 review",
+      "status": "merged",
+      "notes": "merged after round-2 approve; search own+seed (escaped q, muscle=main group, exact equipment, cap 100), POST own exercise with user-<ObjectId> slug, DELETE archives; round 1 caught empty muscle param 400; nits: equipment case, no paging",
       "branch": "nightly/2026-12-26-g2-2",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-26T01:51:00-05:00",
       "kind": "code",
-      "pr": 83
+      "pr": 83,
+      "finished": "2026-12-26T01:51:00-05:00"
     },
     "H5": {
       "name": "Fix update results wrapped by the MongoDB driver",
@@ -744,6 +745,11 @@
       "notes": "merged after round-1 approve; 7 updates pass includeResultMetadata:false; 404 route tests for cookbook/shopping-list/meal-plan PUT; new-week save now falls back to POST (verify by hand); toggles ignoring res.ok pre-existing",
       "pr": 82,
       "finished": "2026-12-26T01:50:00-05:00"
+    },
+    "G2": {
+      "name": "Exercise library (seed + search)",
+      "status": "merged",
+      "notes": "done via G2-1 (#81) + G2-2 (#83)"
     }
   }
 }
