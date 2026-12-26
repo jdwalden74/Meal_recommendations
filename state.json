@@ -799,14 +799,15 @@
     },
     "G4a-2a": {
       "name": "Live logging, part 2a: session set helpers + save queue",
-      "status": "in_review",
-      "notes": "split after round 2 (size); round 3 review of helpers-only PR",
+      "status": "merged",
+      "notes": "merged after round-3 approve; createSaver (one request at a time, latest wins) + sessionSets helpers, unused until G4a-2b; split twice: round 1 untested save flow, round 2 size 496 lines",
       "branch": "nightly/2026-12-26-g4a-2",
       "attempts": 1,
       "review_rounds": 2,
       "started": "2026-12-26T02:12:00-05:00",
       "kind": "code",
-      "pr": 87
+      "pr": 87,
+      "finished": "2026-12-26T02:24:00-05:00"
     },
     "G4a-2b": {
       "name": "Live logging, part 2b: the session screen",
