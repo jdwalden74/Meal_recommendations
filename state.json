@@ -753,13 +753,14 @@
     },
     "G3": {
       "name": "Workout template builder UI",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-26-g3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-26T01:52:00-05:00",
       "kind": "code",
-      "notes": "claimed"
+      "notes": "PR open, round 1 review",
+      "pr": 84
     }
   }
 }
