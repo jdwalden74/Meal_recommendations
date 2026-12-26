@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { WorkoutTemplateData } from "@/lib/datalayer";
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "Workouts – NutriPlan" };
@@ -32,19 +32,14 @@ export default async function WorkoutsPage() {
         ) : (
           <ul className="space-y-2">
             {templates.map((template) => (
-              <li key={String(template._id)}>
-                <Link
-                  href={`/workouts/templates/${template._id}`}
-                  className="flex items-center justify-between bg-white dark:bg-slate-900 rounded-xl px-4 py-3 border border-slate-100 dark:border-slate-800"
-                >
-                  <span>
-                    <span className="block font-semibold text-slate-900 dark:text-white">{template.name}</span>
-                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                      {template.exercises.length} {template.exercises.length === 1 ? "exercise" : "exercises"}
-                    </span>
-                  </span>
-                  <ChevronRight className="w-5 h-5 text-slate-400" />
-                </Link>
+              <li
+                key={String(template._id)}
+                className="bg-white dark:bg-slate-900 rounded-xl px-4 py-3 border border-slate-100 dark:border-slate-800"
+              >
+                <span className="block font-semibold text-slate-900 dark:text-white">{template.name}</span>
+                <span className="text-sm text-slate-500 dark:text-slate-400">
+                  {template.exercises.length} {template.exercises.length === 1 ? "exercise" : "exercises"}
+                </span>
               </li>
             ))}
           </ul>

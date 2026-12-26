@@ -34,7 +34,7 @@ export function ExerciseSearchSheet({ onPick, onClose }: ExerciseSearchSheetProp
   }, [q, muscle]);
 
   return (
-    <div className="fixed inset-0 z-40 bg-white dark:bg-slate-950 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col">
       <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
         <Search className="w-5 h-5 text-slate-400" />
         <input
