@@ -536,11 +536,18 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
     );
   }
 
-  /** The user's latest finished session that has this exercise, or null (prefill, design §5.3). */
+  /**
+   * The user's latest finished session where they completed a set of this exercise, or null
+   * (prefill, design §5.3). A finished session where the exercise was skipped doesn't count.
+   */
   public async getLastFinishedWith(userId: string, exerciseSlug: string) {
     const collection = await this.getCollection();
     return collection.findOne(
-      { userId, finishedAt: { $exists: true }, "exercises.exerciseSlug": exerciseSlug },
+      {
+        userId,
+        finishedAt: { $exists: true },
+        exercises: { $elemMatch: { exerciseSlug, "sets.completed": true } },
+      },
       { sort: { date: -1, startedAt: -1 } }
     );
   }

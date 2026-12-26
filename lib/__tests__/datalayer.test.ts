@@ -633,10 +633,14 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     );
   });
 
-  it.each([ALICE, BOB])("getLastFinishedWith finds %s's latest finished session with that exercise", async (user) => {
+  it.each([ALICE, BOB])("getLastFinishedWith finds %s's latest finished session with a completed set of that exercise", async (user) => {
     await new WorkoutSessionData().getLastFinishedWith(user, "Barbell_Squat");
     expect(coll("workoutSessions").findOne).toHaveBeenCalledWith(
-      { userId: user, finishedAt: { $exists: true }, "exercises.exerciseSlug": "Barbell_Squat" },
+      {
+        userId: user,
+        finishedAt: { $exists: true },
+        exercises: { $elemMatch: { exerciseSlug: "Barbell_Squat", "sets.completed": true } },
+      },
       { sort: { date: -1, startedAt: -1 } }
     );
   });

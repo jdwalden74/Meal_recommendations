@@ -1,9 +1,9 @@
 import { ExerciseData, WorkoutSessionData, WorkoutTemplateData } from "@/lib/datalayer";
 import type { SessionExercise, WorkoutTemplate } from "@/lib/interfaces";
 import { readJsonObject } from "@/lib/requestBody";
-import { prefillSets } from "@/lib/workouts/prefill";
 import { getSessionUserId } from "@/lib/session";
 import { isValidIsoDate, validateSessionStart } from "@/lib/validation";
+import { prefillSets } from "@/lib/workouts/prefill";
 import { NextRequest, NextResponse } from "next/server";
 
 const QUICK_WORKOUT_NAME = "Workout";
