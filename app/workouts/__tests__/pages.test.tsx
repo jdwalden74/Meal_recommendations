@@ -7,23 +7,34 @@ const mocks = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
+  getSession: vi.fn(),
+  getLastFinishedWith: vi.fn(),
   TemplateBuilder: () => null,
+  SessionLogger: () => null,
 }));
 
 vi.mock("next-auth", () => ({ getServerSession: async () => ({ user: { email: "user@example.com" } }) }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
-vi.mock("next/navigation", () => ({ notFound: mocks.notFound, redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound, redirect: mocks.redirect }));
 vi.mock("@/lib/datalayer", () => ({
   WorkoutTemplateData: function WorkoutTemplateData() {
     return { getTemplate: mocks.getTemplate };
+  },
+  WorkoutSessionData: function WorkoutSessionData() {
+    return { getSession: mocks.getSession, getLastFinishedWith: mocks.getLastFinishedWith };
   },
   ExerciseData: function ExerciseData() {
     return { getExercisesBySlugs: mocks.getExercisesBySlugs };
   },
 }));
 vi.mock("@/components/workouts/TemplateBuilder", () => ({ TemplateBuilder: mocks.TemplateBuilder }));
+vi.mock("@/components/workouts/SessionLogger", () => ({ SessionLogger: mocks.SessionLogger }));
 
 import TemplatePage from "@/app/workouts/templates/[id]/page";
+import SessionPage from "@/app/workouts/session/[id]/page";
 
 const ID = "64b7f0c2a1b2c3d4e5f60718";
 const open = (id: string) => TemplatePage({ params: Promise.resolve({ id }) });
@@ -60,5 +71,43 @@ describe("template page", () => {
       name: "Push day",
       exercises: [{ exerciseSlug: "bench", exerciseName: "Bench Press", targetSets: 3 }],
     });
+  });
+});
+
+describe("session page", () => {
+  const openSession = (id: string) => SessionPage({ params: Promise.resolve({ id }) });
+  const done = { weightKg: 60, reps: 8, completed: true };
+  const skipped = { weightKg: 70, reps: 5, completed: false };
+  const bench = { exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ completed: false }] };
+  const dips = { exerciseSlug: "dips", exerciseName: "Dips", sets: [] };
+
+  it("an id that isn't an ObjectId is not found, without a lookup", async () => {
+    await expect(openSession("not-an-id")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.getSession).not.toHaveBeenCalled();
+  });
+
+  it("a session that is missing or another user's is not found", async () => {
+    mocks.getSession.mockResolvedValueOnce(null);
+    await expect(openSession(ID)).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.getSession).toHaveBeenCalledWith("user@example.com", ID);
+  });
+
+  it("a finished session goes back to /workouts", async () => {
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", exercises: [bench], finishedAt: new Date() });
+    await expect(openSession(ID)).rejects.toThrow("NEXT_REDIRECT /workouts");
+  });
+
+  it("opens the user's session with last time's completed sets per exercise", async () => {
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", exercises: [bench, dips] });
+    mocks.getLastFinishedWith
+      .mockResolvedValueOnce({ exercises: [dips, { ...bench, sets: [done, skipped] }] })
+      .mockResolvedValueOnce(null);
+
+    const page = (await openSession(ID)) as ReactElement<Record<string, unknown>>;
+
+    expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "bench");
+    expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "dips");
+    expect(page.type).toBe(mocks.SessionLogger);
+    expect(page.props).toEqual({ sessionId: ID, name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
   });
 });
