@@ -1,6 +1,7 @@
 import { ExerciseData, WorkoutSessionData, WorkoutTemplateData } from "@/lib/datalayer";
 import type { SessionExercise, WorkoutTemplate } from "@/lib/interfaces";
 import { readJsonObject } from "@/lib/requestBody";
+import { prefillSets } from "@/lib/workouts/prefill";
 import { getSessionUserId } from "@/lib/session";
 import { isValidIsoDate, validateSessionStart } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
@@ -57,11 +58,21 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ insertedId: result.insertedId }, { status: 201 });
 }
 
-/** The template's exercises with their current names snapshotted and no sets yet. */
+/**
+ * The template's exercises with their current names snapshotted and their sets prefilled from the
+ * last finished session that had each exercise (design §5.3).
+ */
 async function exercisesFromTemplate(userId: string, template: WorkoutTemplate): Promise<SessionExercise[]> {
   const slugs = template.exercises.map((exercise) => exercise.exerciseSlug);
   const library = await new ExerciseData().getExercisesBySlugs(userId, slugs);
   const names = new Map(library.map((exercise) => [exercise.slug, exercise.name]));
-  // Until the library is seeded (G2) a slug can have no exercise; the slug then stands in for its name.
-  return slugs.map((slug) => ({ exerciseSlug: slug, exerciseName: names.get(slug) ?? slug, sets: [] }));
+  const sessionData = new WorkoutSessionData();
+  return Promise.all(
+    template.exercises.map(async (exercise) => ({
+      exerciseSlug: exercise.exerciseSlug,
+      // A slug can match no exercise (e.g. the library isn't seeded); the slug then stands in for its name.
+      exerciseName: names.get(exercise.exerciseSlug) ?? exercise.exerciseSlug,
+      sets: prefillSets(await sessionData.getLastFinishedWith(userId, exercise.exerciseSlug), exercise),
+    }))
+  );
 }

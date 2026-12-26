@@ -68,6 +68,7 @@ export const data = {
     replaceExercises: vi.fn(async (): Promise<unknown> => null),
     finishSession: vi.fn(async (): Promise<unknown> => null),
     getSessionsInRange: vi.fn(async () => []),
+    getLastFinishedWith: vi.fn(async (): Promise<unknown> => null),
   },
   exercises: {
     getExercisesBySlugs: vi.fn(async (): Promise<unknown[]> => []),

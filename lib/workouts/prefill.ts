@@ -20,9 +20,14 @@ export function prefillSets(lastSession: WorkoutSession | null, exercise: Templa
 
   return Array.from({ length: exercise.targetSets }, (_, index) => {
     const last = lastSets[index];
-    if (!last) return { reps: targetReps, completed: false };
+    if (!last) return definedOnly({ reps: targetReps, completed: false });
     // What was lifted carries over; how that set went (tick, time, RPE, notes) does not.
     const { weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup } = last;
-    return { weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup, completed: false };
+    return definedOnly({ weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup, completed: false });
   });
+}
+
+/** The set without its undefined fields, which MongoDB would otherwise store as null. */
+function definedOnly(set: WorkoutSet): WorkoutSet {
+  return Object.fromEntries(Object.entries(set).filter(([, value]) => value !== undefined)) as WorkoutSet;
 }
