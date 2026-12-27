@@ -866,9 +866,9 @@
       "name": "Live logging, part 3c: add and remove exercises",
       "status": "in_review",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "kind": "code",
-      "notes": "PR #92 round 1 CHANGES (added exercise not prefilled) fixed; re-review",
+      "notes": "PR #92 round 2 CHANGES: stale closure in async addExercise (close/second pick during lookup) + fetch timeout; fixing, last review next",
       "branch": "nightly/2026-12-27-g4a-3c",
       "started": "2026-12-27T07:08:00Z",
       "pr": 92
