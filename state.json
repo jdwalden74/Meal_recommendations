@@ -813,9 +813,9 @@
       "name": "Live logging, part 2b: the session screen",
       "status": "in_review",
       "branch": "nightly/2026-12-26-g4a-2b",
-      "notes": "PR #88 opened at d174bbe (merged main, added SessionLogger render tests); in review",
+      "notes": "PR #88 round 1 CHANGES: test SessionLogger behaviour (extract SetRow, putExercises, wiring); fixing",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-27T06:40:00Z",
       "kind": "code",
       "pr": 88
