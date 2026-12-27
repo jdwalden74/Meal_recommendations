@@ -3,23 +3,29 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { startSession } from "@/lib/workouts/sessionApi";
 
-/** Starts a workout (from the template, or empty) and opens it. */
+type Status = "idle" | "starting" | "failed";
+
+/**
+ * Starts a workout (from the template, or empty) and opens it. Disabled while starting, and through
+ * the navigation after, so a double tap can't start two workouts.
+ */
 export function StartWorkoutButton({ templateId, label, className }: { templateId?: string; label: string; className: string }) {
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
 
   async function start() {
+    setStatus("starting");
     const sessionId = await startSession(templateId);
-    setFailed(sessionId === null);
-    if (sessionId) router.push(`/workouts/session/${sessionId}`);
+    if (!sessionId) return setStatus("failed");
+    router.push(`/workouts/session/${sessionId}`);
   }
 
   return (
     <>
-      <button onClick={start} className={className}>
+      <button onClick={start} disabled={status === "starting"} className={className}>
         {label}
       </button>
-      {failed && (
+      {status === "failed" && (
         <span role="alert" className="text-xs text-red-600">
           Couldn&apos;t start. Try again.
         </span>
