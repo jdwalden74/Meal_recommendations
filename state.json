@@ -794,8 +794,8 @@
     },
     "G4a-3": {
       "name": "Live logging, part 3: start, resume and finish",
-      "status": "split",
-      "notes": "split into G4a-3a (start + resume), G4a-3b (finish summary), G4a-3c (add/remove exercise + extras); done when all parts merge",
+      "status": "merged",
+      "notes": "all parts merged (3a #90, 3b #91, 3c #92)",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-27T06:55:00Z",
@@ -864,14 +864,20 @@
     },
     "G4a-3c": {
       "name": "Live logging, part 3c: add and remove exercises",
-      "status": "in_review",
+      "status": "merged",
       "attempts": 1,
       "review_rounds": 2,
       "kind": "code",
-      "notes": "PR #92 round 2 CHANGES: stale closure in async addExercise (close/second pick during lookup) + fetch timeout; fixing, last review next",
+      "notes": "add exercise (prefilled from GET exercises/[slug]/last, guarded while loading, 5 s timeout), remove with confirm, lastSets by slug, cap 30",
       "branch": "nightly/2026-12-27-g4a-3c",
       "started": "2026-12-27T07:08:00Z",
-      "pr": 92
+      "pr": 92,
+      "finished": "2026-12-27T07:30:00Z"
+    },
+    "G4a": {
+      "name": "Live logging: sets and prefill",
+      "status": "merged",
+      "notes": "all parts merged (G4a-1 #86, 2a #87, 2b-1 #89, 2b #88, 3a #90, 3b #91, 3c #92). Left for later: per-set kg/lb toggle, RPE/notes behind more, seconds input, PRs on finish card, Adding\u2026 indicator, finish nits from #91"
     }
   }
 }
