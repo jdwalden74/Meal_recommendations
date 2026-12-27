@@ -852,14 +852,15 @@
     },
     "G4a-3b": {
       "name": "Live logging, part 3b: finish summary",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-27-g4a-3",
       "attempts": 1,
       "review_rounds": 1,
       "kind": "code",
-      "notes": "PR #91 round 1 CHANGES: finish 404 after a lost reply must count as finished; fixing",
+      "notes": "Finish button (save then finish, 404 = already finished), FinishCard minutes/sets/volume lb",
       "started": "2026-12-27T07:02:00Z",
-      "pr": 91
+      "pr": 91,
+      "finished": "2026-12-27T07:20:00Z"
     },
     "G4a-3c": {
       "name": "Live logging, part 3c: add and remove exercises",
@@ -867,7 +868,7 @@
       "attempts": 0,
       "review_rounds": 0,
       "kind": "code",
-      "notes": "add/remove exercise in a session (reuse ExerciseSearchSheet); also per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, PRs on the finish card, stale remount on back/forward"
+      "notes": "add/remove exercise in a session (reuse ExerciseSearchSheet); also per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, PRs on the finish card, stale remount on back/forward; reviewer nits from #91: set rows editable while finishing, finish PUT bypasses save queue, badge can stay after finish fails, duration uses phone clock"
     }
   }
 }
