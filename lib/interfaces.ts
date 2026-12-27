@@ -255,6 +255,7 @@ export interface SessionExercise {
   exerciseSlug: string;
   exerciseName: string;         // snapshot, so renames don't rewrite history
   sets: WorkoutSet[];
+  restSeconds?: number;         // from the template: the rest timer after each ticked set
   notes?: string;
 }
 

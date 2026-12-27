@@ -73,6 +73,7 @@ async function exercisesFromTemplate(userId: string, template: WorkoutTemplate):
       // A slug can match no exercise (e.g. the library isn't seeded); the slug then stands in for its name.
       exerciseName: names.get(exercise.exerciseSlug) ?? exercise.exerciseSlug,
       sets: prefillSets(await sessionData.getLastFinishedWith(userId, exercise.exerciseSlug), exercise),
+      ...(exercise.restSeconds !== undefined && { restSeconds: exercise.restSeconds }),
     }))
   );
 }

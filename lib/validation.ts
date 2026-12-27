@@ -337,11 +337,12 @@ function isWorkoutSet(value: unknown): boolean {
 
 function isSessionExercise(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { exerciseSlug, exerciseName, sets, notes, ...unknownFields } = value;
+  const { exerciseSlug, exerciseName, sets, restSeconds, notes, ...unknownFields } = value;
   return (
     Object.keys(unknownFields).length === 0 &&
     isFilledText(exerciseSlug, MAX_NAME_LENGTH) &&
     isFilledText(exerciseName, MAX_NAME_LENGTH) &&
+    (restSeconds === undefined || isWholeNumberIn(restSeconds, 0, MAX_REST_SECONDS)) &&
     Array.isArray(sets) &&
     sets.length <= MAX_SETS_PER_EXERCISE &&
     sets.every(isWorkoutSet) &&
@@ -362,7 +363,8 @@ const SESSION_EXERCISES_RULES: Record<string, FieldRule> = {
     isSessionExercise,
     `{ exerciseSlug, exerciseName, sets: at most ${MAX_SETS_PER_EXERCISE} of { completed, weightKg? ≥ 0, ` +
       `enteredUnit? kg|lb, enteredWeight? ≥ 0, reps? whole 0–${MAX_REPS}, durationSeconds? whole 0–${MAX_SET_SECONDS}, ` +
-      `rpe? ${MIN_RPE}–${MAX_RPE} in 0.5 steps, isWarmup?, completedAt? ISO time, notes? }, notes? }`
+      `rpe? ${MIN_RPE}–${MAX_RPE} in 0.5 steps, isWarmup?, completedAt? ISO time, notes? }, ` +
+      `restSeconds? whole 0–${MAX_REST_SECONDS}, notes? }`
   ),
 };
 
