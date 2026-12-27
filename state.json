@@ -852,12 +852,12 @@
     },
     "G4a-3b": {
       "name": "Live logging, part 3b: finish summary",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-27-g4a-3",
       "attempts": 1,
       "review_rounds": 0,
       "kind": "code",
-      "notes": "code on nightly/2026-12-27-g4a-3 (wip b75810a, includes 3a): Finish button saves then finishes, FinishCard (minutes, sets, volume lb), sessionSummary; merge main after 3a",
+      "notes": "PR opened at 5c0f0d9; in review",
       "started": "2026-12-27T07:02:00Z"
     },
     "G4a-3c": {
