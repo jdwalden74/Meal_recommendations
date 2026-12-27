@@ -1,11 +1,38 @@
 import type { SessionExercise } from "@/lib/interfaces";
 
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
 /** Saves a session's exercises; true when the server accepted them. */
 export async function putExercises(sessionId: string, exercises: SessionExercise[]): Promise<boolean> {
   const res = await fetch(`/api/workouts/sessions/${sessionId}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ exercises }),
   });
   return res.ok;
+}
+
+/** The local calendar day as "YYYY-MM-DD": a session is dated by the user's day, like a meal plan. */
+export function localIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Starts a workout today, from a template or empty. Returns the session to open: the new one, or the
+ * unfinished one that stopped it starting (409); null when it couldn't start, offline included.
+ */
+export async function startSession(templateId?: string): Promise<string | null> {
+  try {
+    const res = await fetch("/api/workouts/sessions", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ date: localIsoDate(new Date()), templateId }),
+    });
+    if (res.status !== 201 && res.status !== 409) return null;
+    const body = await res.json();
+    return String(res.status === 201 ? body.insertedId : body.sessionId);
+  } catch {
+    return null;
+  }
 }

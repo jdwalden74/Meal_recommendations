@@ -12,8 +12,11 @@ const mocks = vi.hoisted(() => ({
   }),
   getSession: vi.fn(),
   getLastFinishedWith: vi.fn(),
+  getTemplates: vi.fn(),
+  getActiveSession: vi.fn(),
   TemplateBuilder: () => null,
   SessionLogger: () => null,
+  StartWorkoutButton: vi.fn(),
 }));
 
 vi.mock("next-auth", () => ({ getServerSession: async () => ({ user: { email: "user@example.com" } }) }));
@@ -21,10 +24,14 @@ vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound, redirect: mocks.redirect }));
 vi.mock("@/lib/datalayer", () => ({
   WorkoutTemplateData: function WorkoutTemplateData() {
-    return { getTemplate: mocks.getTemplate };
+    return { getTemplate: mocks.getTemplate, getTemplates: mocks.getTemplates };
   },
   WorkoutSessionData: function WorkoutSessionData() {
-    return { getSession: mocks.getSession, getLastFinishedWith: mocks.getLastFinishedWith };
+    return {
+      getSession: mocks.getSession,
+      getLastFinishedWith: mocks.getLastFinishedWith,
+      getActiveSession: mocks.getActiveSession,
+    };
   },
   ExerciseData: function ExerciseData() {
     return { getExercisesBySlugs: mocks.getExercisesBySlugs };
@@ -32,9 +39,12 @@ vi.mock("@/lib/datalayer", () => ({
 }));
 vi.mock("@/components/workouts/TemplateBuilder", () => ({ TemplateBuilder: mocks.TemplateBuilder }));
 vi.mock("@/components/workouts/SessionLogger", () => ({ SessionLogger: mocks.SessionLogger }));
+vi.mock("@/components/workouts/StartWorkoutButton", () => ({ StartWorkoutButton: mocks.StartWorkoutButton }));
 
 import TemplatePage from "@/app/workouts/templates/[id]/page";
 import SessionPage from "@/app/workouts/session/[id]/page";
+import WorkoutsPage from "@/app/workouts/page";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const ID = "64b7f0c2a1b2c3d4e5f60718";
 const open = (id: string) => TemplatePage({ params: Promise.resolve({ id }) });
@@ -109,5 +119,36 @@ describe("session page", () => {
     expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "dips");
     expect(page.type).toBe(mocks.SessionLogger);
     expect(page.props).toEqual({ sessionId: ID, name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
+  });
+});
+
+describe("workouts home", () => {
+  const template = { _id: ID, name: "Push day", exercises: [] };
+  const starts = (html: string) => [...html.matchAll(/data-start="([^"]*)"/g)].map(([, label]) => label);
+
+  beforeEach(() => {
+    mocks.StartWorkoutButton.mockImplementation(({ label, templateId }: { label: string; templateId?: string }) => (
+      <i data-start={`${label}:${templateId ?? ""}`} />
+    ));
+    mocks.getTemplates.mockResolvedValue([template]);
+  });
+
+  it("with no workout in progress, offers a quick workout and starting each template", async () => {
+    mocks.getActiveSession.mockResolvedValueOnce(null);
+
+    const html = renderToStaticMarkup(await WorkoutsPage());
+
+    expect(mocks.getActiveSession).toHaveBeenCalledWith("user@example.com");
+    expect(starts(html)).toEqual(["Quick workout:", `Start:${ID}`]);
+    expect(html).not.toContain("in progress");
+  });
+
+  it("with a workout in progress, links to resume it instead of starting another", async () => {
+    mocks.getActiveSession.mockResolvedValueOnce({ _id: "open1", name: "Leg day" });
+
+    const html = renderToStaticMarkup(await WorkoutsPage());
+
+    expect(html).toMatch(/href="\/workouts\/session\/open1"[^>]*>Leg day in progress/);
+    expect(starts(html)).toEqual([]);
   });
 });

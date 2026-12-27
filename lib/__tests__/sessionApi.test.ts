@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { putExercises } from "@/lib/workouts/sessionApi";
+import { localIsoDate, putExercises, startSession } from "@/lib/workouts/sessionApi";
 
 const exercises = [{ exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ reps: 8, completed: true }] }];
 
@@ -20,5 +20,60 @@ describe("putExercises", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ exercises }),
     });
+  });
+});
+
+describe("localIsoDate", () => {
+  it.each([
+    [new Date(2026, 0, 5, 0, 1), "2026-01-05"],
+    [new Date(2026, 11, 27, 23, 59), "2026-12-27"],
+  ])("%s is the local day %s", (date, day) => {
+    expect(localIsoDate(date)).toBe(day);
+  });
+});
+
+describe("startSession", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const reply = (status: number, body: unknown = {}) => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+
+  it("starts today's session from the template", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 27, 7, 30), toFake: ["Date"] });
+    const fetch = reply(201, { insertedId: "new1" });
+
+    await startSession("t1");
+
+    expect(fetch).toHaveBeenCalledWith("/api/workouts/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: "2026-12-27", templateId: "t1" }),
+    });
+  });
+
+  it.each([
+    ["the new session", 201, { insertedId: "new1" }, "new1"],
+    ["the unfinished session", 409, { error: "Finish your current workout first.", sessionId: "open1" }, "open1"],
+    ["nothing when the template is gone", 404, { error: "Template not found" }, null],
+    ["nothing on a server error", 500, {}, null],
+  ])("opens %s (%i)", async (_, status, body, opened) => {
+    reply(status, body);
+
+    await expect(startSession()).resolves.toBe(opened);
+  });
+
+  it.each([
+    ["the request fails (offline)", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the reply isn't JSON", async () => new Response("<html>", { status: 201 })],
+  ])("opens nothing when %s", async (_, fetch) => {
+    vi.stubGlobal("fetch", vi.fn(fetch));
+
+    await expect(startSession()).resolves.toBeNull();
   });
 });
