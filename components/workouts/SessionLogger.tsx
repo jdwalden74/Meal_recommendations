@@ -9,6 +9,8 @@ import { type SessionSummary, sessionSummary } from "@/lib/workouts/sessionSumma
 import { fromKg } from "@/lib/workouts/units";
 import { SetRow } from "@/components/workouts/SetRow";
 
+type FinishStatus = "idle" | "finishing" | "failed";
+
 interface SessionLoggerProps {
   sessionId: string;
   name: string;
@@ -22,7 +24,7 @@ interface SessionViewProps {
   exercises: SessionExercise[];
   lastSets: WorkoutSet[][];
   unsaved: boolean;
-  finishFailed: boolean;
+  finishStatus: FinishStatus;
   onChange: (exerciseIndex: number, sets: WorkoutSet[]) => void;
   onFinish: () => void;
 }
@@ -34,7 +36,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
   const [save] = useState(() =>
     createSaver((sets: SessionExercise[]) => putExercises(sessionId, sets), (saved) => setUnsaved(!saved))
   );
-  const [finishFailed, setFinishFailed] = useState(false);
+  const [finishStatus, setFinishStatus] = useState<FinishStatus>("idle");
   const [summary, setSummary] = useState<SessionSummary | null>(null);
 
   useEffect(() => {
@@ -49,9 +51,12 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
 
   // Saves the latest sets first, so a save that was still failing isn't lost when the session closes.
   async function finish() {
-    const finished = (await putExercises(sessionId, exercises)) && (await finishSession(sessionId));
-    setFinishFailed(!finished);
-    if (finished) setSummary(sessionSummary(exercises, startedAt, new Date()));
+    setFinishStatus("finishing");
+    const finished = await putExercises(sessionId, exercises)
+      .then((saved) => saved && finishSession(sessionId))
+      .catch(() => false);
+    if (!finished) return setFinishStatus("failed");
+    setSummary(sessionSummary(exercises, startedAt, new Date()));
   }
 
   if (summary) return <FinishCard name={name} summary={summary} />;
@@ -61,7 +66,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
       exercises={exercises}
       lastSets={lastSets}
       unsaved={unsaved}
-      finishFailed={finishFailed}
+      finishStatus={finishStatus}
       onChange={change}
       onFinish={finish}
     />
@@ -87,7 +92,7 @@ export function FinishCard({ name, summary }: { name: string; summary: SessionSu
   );
 }
 
-export function SessionView({ name, exercises, lastSets, unsaved, finishFailed, onChange, onFinish }: SessionViewProps) {
+export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, onChange, onFinish }: SessionViewProps) {
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
@@ -130,10 +135,14 @@ export function SessionView({ name, exercises, lastSets, unsaved, finishFailed, 
           </section>
         ))}
 
-        <button onClick={onFinish} className="w-full bg-emerald-500 text-white font-semibold py-3 rounded-xl">
+        <button
+          onClick={onFinish}
+          disabled={finishStatus === "finishing"}
+          className="w-full bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
+        >
           Finish workout
         </button>
-        {finishFailed && (
+        {finishStatus === "failed" && (
           <p role="alert" className="text-sm text-center text-red-600">
             Couldn&apos;t finish the workout. Check your connection and try again.
           </p>

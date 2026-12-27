@@ -23,7 +23,7 @@ vi.mock("react", async (importOriginal) => ({
 // SessionLogger's useState calls, in order.
 const EXERCISES_STATE = 0;
 const UNSAVED_STATE = 1;
-const FINISH_FAILED_STATE = 3;
+const FINISH_STATUS_STATE = 3;
 const SUMMARY_STATE = 4;
 const mocks = vi.hoisted(() => ({ putExercises: vi.fn(), finishSession: vi.fn() }));
 vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises, finishSession: mocks.finishSession }));
@@ -37,12 +37,12 @@ const bench: SessionExercise = { exerciseSlug: "bench", exerciseName: "Bench Pre
 const dips: SessionExercise = { exerciseSlug: "dips", exerciseName: "Dips", sets: [] };
 
 type ViewProps = Parameters<typeof SessionView>[0];
-const viewProps = (unsaved = false, finishFailed = false): ViewProps => ({
+const viewProps = (unsaved = false, finishStatus: ViewProps["finishStatus"] = "idle"): ViewProps => ({
   name: "Push day",
   exercises: [bench, dips],
   lastSets: [[done], []],
   unsaved,
-  finishFailed,
+  finishStatus,
   onChange: vi.fn(),
   onFinish: vi.fn(),
 });
@@ -110,10 +110,15 @@ describe("SessionView", () => {
   });
 
   it.each([
-    [false, false],
-    [true, true],
-  ])("finish failed %s → 'Couldn't finish' shown: %s", (finishFailed, shown) => {
-    expect(renderToStaticMarkup(<SessionView {...viewProps(false, finishFailed)} />).includes("finish the workout")).toBe(shown);
+    ["idle", false, false],
+    ["finishing", true, false],
+    ["failed", false, true],
+  ] as const)("while %s: Finish disabled %s, 'Couldn't finish' shown %s", (finishStatus, disabled, shown) => {
+    const props = viewProps(false, finishStatus);
+    const [finish] = findElements(SessionView(props), (element) => element.props.children === "Finish workout");
+
+    expect(finish.props.disabled).toBe(disabled);
+    expect(renderToStaticMarkup(<SessionView {...props} />).includes("finish the workout")).toBe(shown);
   });
 });
 
@@ -182,7 +187,7 @@ describe("SessionLogger", () => {
 
   describe("finishing", () => {
     const finish = () => (open().props.onFinish as () => Promise<void>)();
-    const [setFinishFailed, setSummary] = [() => hooks.setters[FINISH_FAILED_STATE], () => hooks.setters[SUMMARY_STATE]];
+    const [setFinishStatus, setSummary] = [() => hooks.setters[FINISH_STATUS_STATE], () => hooks.setters[SUMMARY_STATE]];
 
     it("saves the latest sets, finishes the session and shows the summary", async () => {
       mocks.putExercises.mockResolvedValue(true);
@@ -192,21 +197,23 @@ describe("SessionLogger", () => {
 
       expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, dips]);
       expect(mocks.finishSession).toHaveBeenCalledWith("s1");
-      expect(setFinishFailed()).toHaveBeenCalledWith(false);
+      expect(setFinishStatus().mock.calls).toEqual([["finishing"]]);
       expect(setSummary()).toHaveBeenCalledWith(expect.objectContaining({ sets: 1, volumeKg: 480 }));
     });
 
     it.each([
-      ["the last save fails", false, true, false],
-      ["finishing fails", true, false, true],
-    ])("when %s it says so and stays on the session", async (_, saved, finished, finishCalled) => {
-      mocks.putExercises.mockResolvedValue(saved);
-      mocks.finishSession.mockResolvedValue(finished);
+      ["the last save fails", () => Promise.resolve(false), () => Promise.resolve(true), false],
+      ["the last save can't be sent (offline)", () => Promise.reject(new TypeError("Failed to fetch")), () => Promise.resolve(true), false],
+      ["finishing fails", () => Promise.resolve(true), () => Promise.resolve(false), true],
+      ["finishing can't be sent (offline)", () => Promise.resolve(true), () => Promise.reject(new TypeError("Failed to fetch")), true],
+    ])("when %s it says so and stays on the session", async (_, save, finishResult, finishCalled) => {
+      mocks.putExercises.mockImplementation(save);
+      mocks.finishSession.mockImplementation(finishResult);
 
       await finish();
 
       expect(mocks.finishSession).toHaveBeenCalledTimes(finishCalled ? 1 : 0);
-      expect(setFinishFailed()).toHaveBeenCalledWith(true);
+      expect(setFinishStatus().mock.calls).toEqual([["finishing"], ["failed"]]);
       expect(setSummary()).not.toHaveBeenCalled();
     });
 

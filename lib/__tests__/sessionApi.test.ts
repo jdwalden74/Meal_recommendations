@@ -67,6 +67,15 @@ describe("startSession", () => {
 
     await expect(startSession()).resolves.toBe(opened);
   });
+
+  it.each([
+    ["the request fails (offline)", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the reply isn't JSON", async () => new Response("<html>", { status: 201 })],
+  ])("opens nothing when %s", async (_, fetch) => {
+    vi.stubGlobal("fetch", vi.fn(fetch));
+
+    await expect(startSession()).resolves.toBeNull();
+  });
 });
 
 describe("finishSession", () => {

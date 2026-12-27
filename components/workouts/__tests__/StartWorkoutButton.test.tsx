@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findElements } from "./elementTree";
 
-// Called as a plain function: useState hands back `failed` (default false) and records its setter.
-const mocks = vi.hoisted(() => ({ failed: false, setFailed: vi.fn(), push: vi.fn(), startSession: vi.fn() }));
+// Called as a plain function: useState hands back `status` and records its setter.
+const mocks = vi.hoisted(() => ({ status: "idle", setStatus: vi.fn(), push: vi.fn(), startSession: vi.fn() }));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
-  useState: () => [mocks.failed, mocks.setFailed],
+  useState: () => [mocks.status, mocks.setStatus],
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/workouts/sessionApi", () => ({ startSession: mocks.startSession }));
@@ -14,14 +14,12 @@ vi.mock("@/lib/workouts/sessionApi", () => ({ startSession: mocks.startSession }
 import { StartWorkoutButton } from "@/components/workouts/StartWorkoutButton";
 
 const button = (templateId?: string) => StartWorkoutButton({ templateId, label: "Start", className: "" });
-const click = (templateId?: string) => {
-  const [start] = findElements(button(templateId), (element) => element.type === "button");
-  return (start.props.onClick as () => Promise<void>)();
-};
+const buttonElement = (templateId?: string) => findElements(button(templateId), (element) => element.type === "button")[0];
+const click = (templateId?: string) => (buttonElement(templateId).props.onClick as () => Promise<void>)();
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.failed = false;
+  mocks.status = "idle";
 });
 
 describe("StartWorkoutButton", () => {
@@ -31,8 +29,8 @@ describe("StartWorkoutButton", () => {
     await click(templateId);
 
     expect(mocks.startSession).toHaveBeenCalledWith(templateId);
+    expect(mocks.setStatus.mock.calls).toEqual([["starting"]]);
     expect(mocks.push).toHaveBeenCalledWith("/workouts/session/s1");
-    expect(mocks.setFailed).toHaveBeenCalledWith(false);
   });
 
   it("when it can't start, stays put and says so", async () => {
@@ -41,15 +39,17 @@ describe("StartWorkoutButton", () => {
     await click("t1");
 
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(mocks.setFailed).toHaveBeenCalledWith(true);
+    expect(mocks.setStatus.mock.calls).toEqual([["starting"], ["failed"]]);
   });
 
   it.each([
-    [false, false],
-    [true, true],
-  ])("failed %s → 'Couldn't start' shown: %s", (failed, shown) => {
-    mocks.failed = failed;
+    ["idle", false, false],
+    ["starting", true, false],
+    ["failed", false, true],
+  ])("while %s: disabled %s, 'Couldn't start' shown %s", (status, disabled, shown) => {
+    mocks.status = status;
 
+    expect(buttonElement().props.disabled).toBe(disabled);
     expect(renderToStaticMarkup(button()).includes("start. Try again")).toBe(shown);
   });
 });

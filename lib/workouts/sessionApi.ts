@@ -20,17 +20,21 @@ export function localIsoDate(date: Date): string {
 
 /**
  * Starts a workout today, from a template or empty. Returns the session to open: the new one, or the
- * unfinished one that stopped it starting (409); null when it couldn't start.
+ * unfinished one that stopped it starting (409); null when it couldn't start, offline included.
  */
 export async function startSession(templateId?: string): Promise<string | null> {
-  const res = await fetch("/api/workouts/sessions", {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ date: localIsoDate(new Date()), templateId }),
-  });
-  if (res.status !== 201 && res.status !== 409) return null;
-  const body = await res.json();
-  return String(res.status === 201 ? body.insertedId : body.sessionId);
+  try {
+    const res = await fetch("/api/workouts/sessions", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ date: localIsoDate(new Date()), templateId }),
+    });
+    if (res.status !== 201 && res.status !== 409) return null;
+    const body = await res.json();
+    return String(res.status === 201 ? body.insertedId : body.sessionId);
+  } catch {
+    return null;
+  }
 }
 
 /** Finishes the session; true when the server marked it finished. */
