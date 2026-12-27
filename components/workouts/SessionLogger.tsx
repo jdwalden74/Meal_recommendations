@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Exercise, SessionExercise, WorkoutSet } from "@/lib/interfaces";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
@@ -46,6 +46,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [searching, setSearching] = useState(false);
   const [lastSets, setLastSets] = useState(initialLastSets);
+  const adding = useRef(false);
 
   useEffect(() => {
     if (unsaved) return retryWhenVisible(document, () => save(exercises));
@@ -62,12 +63,16 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
     update(withoutExercise(exercises, index));
   }
 
-  // The library sheet stays open (covering the sets) until the exercise is added.
+  // While the pick's last sets load, the library sheet stays open and ignores further picks and
+  // closing, so nothing can change the exercises this add builds on.
   async function addExercise(exercise: Exercise) {
+    if (adding.current) return;
+    adding.current = true;
     const last = await fetchLastSets(exercise.slug);
     setLastSets({ ...lastSets, [exercise.slug]: last });
     update(withExercise(exercises, exercise, last));
     setSearching(false);
+    adding.current = false;
   }
 
   // Saves the latest sets first, so a save that was still failing isn't lost when the session closes.
@@ -96,7 +101,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
       />
       {searching && (
         <ExerciseSearchSheet
-          onClose={() => setSearching(false)}
+          onClose={() => adding.current || setSearching(false)}
           onPick={addExercise}
         />
       )}

@@ -106,12 +106,13 @@ describe("fetchLastSets", () => {
 
     await expect(fetchLastSets("user-1 a")).resolves.toEqual(sets);
 
-    expect(fetch).toHaveBeenCalledWith("/api/workouts/exercises/user-1%20a/last");
+    expect(fetch).toHaveBeenCalledWith("/api/workouts/exercises/user-1%20a/last", { signal: expect.any(AbortSignal) });
   });
 
   it.each([
     ["the server says no", () => Promise.resolve(new Response("{}", { status: 500 }))],
     ["the request fails (offline)", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the request times out", () => Promise.reject(new DOMException("signal timed out", "TimeoutError"))],
   ])("is empty when %s", async (_, fetch) => {
     vi.stubGlobal("fetch", vi.fn(fetch));
 

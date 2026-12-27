@@ -20,6 +20,7 @@ vi.mock("react", async (importOriginal) => ({
     return [value, hooks.setters[index]];
   },
   useEffect: (effect: () => unknown) => hooks.effects.push(effect),
+  useRef: (initial: unknown) => ({ current: initial }),
 }));
 // SessionLogger's useState calls, in order.
 const EXERCISES_STATE = 0;
@@ -68,6 +69,7 @@ beforeEach(() => {
   hooks.effects.length = 0;
   mocks.putExercises.mockReset();
   mocks.finishSession.mockReset();
+  mocks.fetchLastSets.mockReset();
 });
 
 describe("SessionView", () => {
@@ -281,6 +283,7 @@ describe("SessionLogger", () => {
     const setSearching = () => hooks.setters[SEARCHING_STATE];
 
     beforeEach(() => mocks.putExercises.mockResolvedValue(true));
+
     it("Add exercise opens the library; closing it closes it", () => {
       expect(sheet()).toBeUndefined();
       view().onAddExercise();
@@ -306,6 +309,27 @@ describe("SessionLogger", () => {
       expect(setExercises()).toHaveBeenCalledWith(next);
       expect(mocks.putExercises).toHaveBeenCalledWith("s1", next);
       expect(setSearching()).toHaveBeenLastCalledWith(false);
+    });
+
+    it("while a pick's last sets load, another pick and closing the library are ignored", async () => {
+      let resolve: (sets: WorkoutSet[]) => void = () => {};
+      mocks.fetchLastSets.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+      hooks.state.set(SEARCHING_STATE, true);
+      const { onPick, onClose } = sheet().props as { onPick: (exercise: unknown) => Promise<void>; onClose: () => void };
+
+      const first = onPick({ slug: "squat", name: "Squat" });
+      await onPick({ slug: "dips", name: "Dips" });
+      onClose();
+      expect(setSearching()).not.toHaveBeenCalled();
+      resolve([]);
+      await first;
+
+      expect(mocks.fetchLastSets).toHaveBeenCalledOnce();
+      expect(mocks.putExercises).toHaveBeenCalledOnce();
+      expect(setSearching().mock.calls).toEqual([[false]]);
+
+      onClose(); // once added, closing works again
+      expect(setSearching().mock.calls).toEqual([[false], [false]]);
     });
 
     it.each([
