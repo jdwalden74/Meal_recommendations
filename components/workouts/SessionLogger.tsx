@@ -9,10 +9,15 @@ import { fetchLastSets, finishSession, putExercises } from "@/lib/workouts/sessi
 import { MAX_SESSION_EXERCISES } from "@/lib/validation";
 import { type SessionSummary, sessionSummary } from "@/lib/workouts/sessionSummary";
 import { fromKg } from "@/lib/workouts/units";
+import { restEndsAt, restSecondsLeft } from "@/lib/workouts/restTimer";
 import { SetRow } from "@/components/workouts/SetRow";
+import { RestBar } from "@/components/workouts/RestBar";
+import { useTimerAlarm } from "@/hooks/useTimerAlarm";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import { ExerciseSearchSheet } from "@/components/workouts/ExerciseSearchSheet";
 
 type FinishStatus = "idle" | "finishing" | "failed";
+const TICK_MS = 1_000;
 type LastSets = Record<string, WorkoutSet[]>; // by exercise slug: last time's completed sets
 
 interface SessionLoggerProps {
@@ -47,14 +52,36 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
   const [searching, setSearching] = useState(false);
   const [lastSets, setLastSets] = useState(initialLastSets);
   const adding = useRef(false);
+  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const unlockSound = useTimerAlarm(restEnd !== null && restSecondsLeft(restEnd, now) === 0);
+  useWakeLock();
 
   useEffect(() => {
     if (unsaved) return retryWhenVisible(document, () => save(exercises));
   }, [unsaved, exercises, save]);
 
+  useEffect(() => {
+    if (restEnd === null) return;
+    const interval = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(interval);
+  }, [restEnd]);
+
   function update(next: SessionExercise[]) {
     setExercises(next);
     save(next);
+  }
+
+  // Ticking a set starts the rest timer; the tick is a tap, so the alarm's sound is unlocked then.
+  function change(exerciseIndex: number, sets: WorkoutSet[]) {
+    const startedAt = Date.now();
+    const endsAt = restEndsAt(exercises[exerciseIndex], sets, startedAt);
+    if (endsAt !== null) {
+      unlockSound();
+      setRestEnd(endsAt);
+      setNow(startedAt);
+    }
+    update(withSets(exercises, exerciseIndex, sets));
   }
 
   function removeExercise(index: number) {
@@ -82,6 +109,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
       .then((saved) => saved && finishSession(sessionId))
       .catch(() => false);
     if (!finished) return setFinishStatus("failed");
+    setRestEnd(null);
     setSummary(sessionSummary(exercises, startedAt, new Date()));
   }
 
@@ -94,11 +122,12 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
         lastSets={lastSets}
         unsaved={unsaved}
         finishStatus={finishStatus}
-        onChange={(exerciseIndex, sets) => update(withSets(exercises, exerciseIndex, sets))}
+        onChange={change}
         onRemoveExercise={removeExercise}
         onAddExercise={() => setSearching(true)}
         onFinish={finish}
       />
+      {restEnd !== null && <RestBar secondsLeft={restSecondsLeft(restEnd, now)} onDismiss={() => setRestEnd(null)} />}
       {searching && (
         <ExerciseSearchSheet
           onClose={() => adding.current || setSearching(false)}
@@ -141,7 +170,7 @@ export function SessionView({
 }: SessionViewProps) {
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
+      <div className="container mx-auto px-4 pt-6 pb-24 max-w-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{name}</h1>
           {unsaved && (

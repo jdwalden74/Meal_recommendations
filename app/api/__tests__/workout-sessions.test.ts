@@ -32,7 +32,7 @@ const bench = { exerciseSlug: "barbell_bench_press", exerciseName: "Barbell Benc
 const pushDay = {
   name: "Push day",
   exercises: [
-    { exerciseSlug: "barbell_bench_press", targetSets: 2, targetReps: "8-12" },
+    { exerciseSlug: "barbell_bench_press", targetSets: 2, targetReps: "8-12", restSeconds: 90 },
     { exerciseSlug: "my_dips", targetSets: 1 },
   ],
 };
@@ -96,7 +96,7 @@ describe("POST /api/workouts/sessions (start)", () => {
     expect(data.sessions.startSession).toHaveBeenCalledWith(USER, { name: "Workout", date: DATE, exercises: [] });
   });
 
-  it("starts from the user's template with names snapshotted and sets prefilled from last time", async () => {
+  it("starts from the user's template with names snapshotted, sets prefilled from last time and rest copied", async () => {
     data.templates.getTemplate.mockResolvedValueOnce(pushDay);
     data.exercises.getExercisesBySlugs.mockResolvedValueOnce([{ slug: "barbell_bench_press", name: "Barbell Bench Press" }]);
     data.sessions.getLastFinishedWith.mockResolvedValueOnce({ exercises: [bench] }); // bench; none for dips
@@ -117,6 +117,7 @@ describe("POST /api/workouts/sessions (start)", () => {
           exerciseSlug: "barbell_bench_press",
           exerciseName: "Barbell Bench Press",
           sets: [lastBench, { reps: 8, completed: false }],
+          restSeconds: 90,
         },
         { exerciseSlug: "my_dips", exerciseName: "my_dips", sets: [{ completed: false }] },
       ],
@@ -157,7 +158,7 @@ describe("PUT /api/workouts/sessions/[id] (save sets)", () => {
   const ITEM_ERROR =
     "each of exercises must be { exerciseSlug, exerciseName, sets: at most 30 of { completed, weightKg? ≥ 0, " +
     "enteredUnit? kg|lb, enteredWeight? ≥ 0, reps? whole 0–100, durationSeconds? whole 0–3600, " +
-    "rpe? 6–10 in 0.5 steps, isWarmup?, completedAt? ISO time, notes? }, notes? }";
+    "rpe? 6–10 in 0.5 steps, isWarmup?, completedAt? ISO time, notes? }, restSeconds? whole 0–600, notes? }";
 
   it("saves the exercises for the user's session, with completedAt stored as a Date", async () => {
     data.sessions.replaceExercises.mockResolvedValueOnce({ _id: ID, exercises: [bench] });
@@ -179,6 +180,11 @@ describe("PUT /api/workouts/sessions/[id] (save sets)", () => {
   ])("accepts %s", async (_label, changes) => {
     data.sessions.replaceExercises.mockResolvedValueOnce({ _id: ID });
     expect((await save(withSet(changes))).status).toBe(200);
+  });
+
+  it.each([0, 600])("accepts a rest of %i seconds", async (restSeconds) => {
+    data.sessions.replaceExercises.mockResolvedValueOnce({ _id: ID });
+    expect((await save(withExercise({ restSeconds }))).status).toBe(200);
   });
 
   it("accepts an exercise with no sets yet and a session with no exercises", async () => {
@@ -215,6 +221,8 @@ describe("PUT /api/workouts/sessions/[id] (save sets)", () => {
     ["exercise notes too long", withExercise({ notes: "x".repeat(5001) }), ITEM_ERROR],
     ["exerciseName too long", withExercise({ exerciseName: "x".repeat(201) }), ITEM_ERROR],
     ["exerciseSlug too long", withExercise({ exerciseSlug: "x".repeat(201) }), ITEM_ERROR],
+    ["rest over 10 minutes", withExercise({ restSeconds: 601 }), ITEM_ERROR],
+    ["rest 1.5 seconds", withExercise({ restSeconds: 1.5 }), ITEM_ERROR],
   ])("400 for %s", async (_label, body, error) => {
     // JSON drops undefined fields, as a real client's request would.
     const res = await save(body);

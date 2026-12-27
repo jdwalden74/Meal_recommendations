@@ -29,11 +29,19 @@ const FINISH_STATUS_STATE = 3;
 const SUMMARY_STATE = 4;
 const SEARCHING_STATE = 5;
 const LAST_SETS_STATE = 6;
+const REST_END_STATE = 7;
+const NOW_STATE = 8;
+// Its effects, in order.
+const RETRY_EFFECT = 0;
+const TICK_EFFECT = 1;
 const mocks = vi.hoisted(() => ({
   putExercises: vi.fn(),
   finishSession: vi.fn(),
   fetchLastSets: vi.fn(),
   ExerciseSearchSheet: vi.fn(),
+  useTimerAlarm: vi.fn(),
+  unlockSound: vi.fn(),
+  useWakeLock: vi.fn(),
 }));
 vi.mock("@/lib/workouts/sessionApi", () => ({
   putExercises: mocks.putExercises,
@@ -41,9 +49,12 @@ vi.mock("@/lib/workouts/sessionApi", () => ({
   fetchLastSets: mocks.fetchLastSets,
 }));
 vi.mock("@/components/workouts/ExerciseSearchSheet", () => ({ ExerciseSearchSheet: mocks.ExerciseSearchSheet }));
+vi.mock("@/hooks/useTimerAlarm", () => ({ useTimerAlarm: mocks.useTimerAlarm }));
+vi.mock("@/hooks/useWakeLock", () => ({ useWakeLock: mocks.useWakeLock }));
 
 import { FinishCard, SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
 import { SetRow } from "@/components/workouts/SetRow";
+import { RestBar } from "@/components/workouts/RestBar";
 
 const done: WorkoutSet = { weightKg: 60, reps: 8, completed: true };
 const todo: WorkoutSet = { reps: 8, completed: false };
@@ -70,6 +81,9 @@ beforeEach(() => {
   mocks.putExercises.mockReset();
   mocks.finishSession.mockReset();
   mocks.fetchLastSets.mockReset();
+  mocks.unlockSound.mockReset();
+  mocks.useTimerAlarm.mockReset().mockReturnValue(mocks.unlockSound);
+  mocks.useWakeLock.mockReset();
 });
 
 describe("SessionView", () => {
@@ -222,7 +236,7 @@ describe("SessionLogger", () => {
     hooks.state.set(UNSAVED_STATE, true);
 
     open();
-    const cleanup = hooks.effects[0]() as () => void;
+    const cleanup = hooks.effects[RETRY_EFFECT]() as () => void;
     page.dispatchEvent(new Event("visibilitychange"));
     cleanup();
     page.dispatchEvent(new Event("visibilitychange"));
@@ -234,7 +248,7 @@ describe("SessionLogger", () => {
   it("while saved, coming back to the page does nothing", () => {
     open();
 
-    expect(hooks.effects[0]()).toBeUndefined();
+    expect(hooks.effects[RETRY_EFFECT]()).toBeUndefined();
   });
 
   describe("finishing", () => {
@@ -352,6 +366,85 @@ describe("SessionLogger", () => {
 
       expect(setExercises()).not.toHaveBeenCalled();
       expect(mocks.putExercises).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("rest timer and screen", () => {
+    const NOW = 1_000_000;
+    const restBar = () => findElements(open(), (element) => element.type === RestBar)[0];
+    const [setRestEnd, setNow] = [() => hooks.setters[REST_END_STATE], () => hooks.setters[NOW_STATE]];
+
+    beforeEach(() => {
+      mocks.putExercises.mockResolvedValue(true);
+      vi.useFakeTimers({ now: NOW });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("keeps the screen on", () => {
+      open();
+
+      expect(mocks.useWakeLock).toHaveBeenCalled();
+    });
+
+    it("ticking a set unlocks the alarm's sound and starts the exercise's rest", () => {
+      (viewOf(open()).props.onChange as ViewProps["onChange"])(1, [{ ...todo, completed: true }]);
+
+      expect(mocks.unlockSound).toHaveBeenCalledOnce();
+      expect(setRestEnd()).toHaveBeenCalledWith(NOW + 120_000); // dips has no rest of its own: the default
+      expect(setNow()).toHaveBeenCalledWith(NOW);
+    });
+
+    it("an edit that ticks no set starts no rest", () => {
+      (viewOf(open()).props.onChange as ViewProps["onChange"])(0, [done, { ...todo, reps: 9 }]);
+
+      expect(mocks.unlockSound).not.toHaveBeenCalled();
+      expect(setRestEnd()).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [null, NOW, undefined, false],
+      [NOW + 30_000, NOW, 30, false],
+      [NOW + 30_000, NOW + 30_000, 0, true],
+    ])("rest ending at %s, now %i: bar shows %s s left, alarm ringing %s", (restEnd, now, secondsLeft, ringing) => {
+      hooks.state.set(REST_END_STATE, restEnd);
+      hooks.state.set(NOW_STATE, now);
+
+      expect(restBar()?.props.secondsLeft).toBe(secondsLeft);
+      expect(mocks.useTimerAlarm).toHaveBeenLastCalledWith(ringing);
+    });
+
+    it("dismissing the bar ends the rest", () => {
+      hooks.state.set(REST_END_STATE, NOW + 30_000);
+
+      (restBar().props.onDismiss as () => void)();
+
+      expect(setRestEnd()).toHaveBeenCalledWith(null);
+    });
+
+    it("while resting, the clock ticks every second until cleaned up", () => {
+      hooks.state.set(REST_END_STATE, NOW + 30_000);
+      open();
+      const cleanup = hooks.effects[TICK_EFFECT]() as () => void;
+
+      vi.advanceTimersByTime(2_000);
+      cleanup();
+      vi.advanceTimersByTime(5_000);
+
+      expect(setNow().mock.calls).toEqual([[NOW + 1_000], [NOW + 2_000]]);
+    });
+
+    it("with no rest running, the clock doesn't tick", () => {
+      open();
+
+      expect(hooks.effects[TICK_EFFECT]()).toBeUndefined();
+    });
+
+    it("finishing ends the rest, so the alarm can't ring on the finish card", async () => {
+      mocks.finishSession.mockResolvedValue(true);
+
+      await (viewOf(open()).props.onFinish as () => Promise<void>)();
+
+      expect(setRestEnd()).toHaveBeenCalledWith(null);
     });
   });
 });
