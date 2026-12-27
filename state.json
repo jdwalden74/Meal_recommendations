@@ -881,13 +881,14 @@
     },
     "G4b": {
       "name": "Live logging: rest timer + keep screen on",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-27-g4b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-27T07:21:00Z",
       "kind": "code",
-      "notes": ""
+      "notes": "PR opened, in review",
+      "pr": 93
     }
   }
 }
