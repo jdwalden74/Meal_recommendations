@@ -83,7 +83,8 @@ describe("finishSession", () => {
 
   it.each([
     [200, true],
-    [404, false],
+    [404, true], // already finished: an earlier finish's reply was lost
+    [500, false],
   ])("POSTs to the session's finish route; a %i reply means finished = %s", async (status, finished) => {
     const fetch = vi.fn().mockResolvedValue(new Response("{}", { status }));
     vi.stubGlobal("fetch", fetch);
