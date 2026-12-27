@@ -840,14 +840,15 @@
     },
     "G4a-3a": {
       "name": "Live logging, part 3a: start and resume a workout",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-27-g4a-3a",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-27T07:05:00Z",
       "kind": "code",
-      "notes": "PR #90 round 1 CHANGES: catch network failure in start, disable button while starting; fixing",
-      "pr": 90
+      "notes": "start (quick/template) + resume link on /workouts; offline + double-tap handled",
+      "pr": 90,
+      "finished": "2026-12-27T07:20:00Z"
     },
     "G4a-3b": {
       "name": "Live logging, part 3b: finish summary",
