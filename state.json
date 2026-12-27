@@ -794,8 +794,13 @@
     },
     "G4a-3": {
       "name": "Live logging, part 3: start, resume and finish",
-      "status": "pending",
-      "notes": "split from G4a: Start workout (template or empty) + resume banner on /workouts, add/remove exercise in a session, finish summary (duration, sets, volume); also: per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, check back/forward stale remount"
+      "status": "in_progress",
+      "notes": "split from G4a: Start workout (template or empty) + resume banner on /workouts, add/remove exercise in a session, finish summary (duration, sets, volume); also: per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, check back/forward stale remount",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-27T06:55:00Z",
+      "kind": "code",
+      "branch": "nightly/2026-12-27-g4a-3"
     },
     "G4a-2a": {
       "name": "Live logging, part 2a: session set helpers + save queue",
