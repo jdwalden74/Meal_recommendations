@@ -304,7 +304,7 @@ export function toTemplateFields(body: Record<string, unknown>): Pick<WorkoutTem
 
 // ─── Workout-session validators ─────────────────────────────────────────────────
 
-const MAX_SESSION_EXERCISES = 30;
+export const MAX_SESSION_EXERCISES = 30;
 const MAX_SETS_PER_EXERCISE = 30;
 const MAX_REPS = 100;
 const MAX_SET_SECONDS = 60 * 60;

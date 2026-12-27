@@ -125,7 +125,7 @@ describe("session page", () => {
       name: "Push day",
       startedAt,
       initialExercises: [bench, dips, bench],
-      lastSets: { bench: [done], dips: [] },
+      initialLastSets: { bench: [done], dips: [] },
     });
   });
 });

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
+import type { Exercise, SessionExercise, WorkoutSet } from "@/lib/interfaces";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { DEFAULT_WEIGHT_UNIT, nextSet, withExercise, withSets, withoutExercise } from "@/lib/workouts/sessionSets";
 import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
-import { finishSession, putExercises } from "@/lib/workouts/sessionApi";
+import { fetchLastSets, finishSession, putExercises } from "@/lib/workouts/sessionApi";
+import { MAX_SESSION_EXERCISES } from "@/lib/validation";
 import { type SessionSummary, sessionSummary } from "@/lib/workouts/sessionSummary";
 import { fromKg } from "@/lib/workouts/units";
 import { SetRow } from "@/components/workouts/SetRow";
@@ -19,7 +20,7 @@ interface SessionLoggerProps {
   name: string;
   startedAt: Date;
   initialExercises: SessionExercise[];
-  lastSets: LastSets;
+  initialLastSets: LastSets;
 }
 
 interface SessionViewProps {
@@ -35,7 +36,7 @@ interface SessionViewProps {
 }
 
 /** The live logging screen (design §5.3): every change is saved; a failed save is retried. */
-export function SessionLogger({ sessionId, name, startedAt, initialExercises, lastSets }: SessionLoggerProps) {
+export function SessionLogger({ sessionId, name, startedAt, initialExercises, initialLastSets }: SessionLoggerProps) {
   const [exercises, setExercises] = useState(initialExercises);
   const [unsaved, setUnsaved] = useState(false);
   const [save] = useState(() =>
@@ -44,6 +45,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
   const [finishStatus, setFinishStatus] = useState<FinishStatus>("idle");
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [searching, setSearching] = useState(false);
+  const [lastSets, setLastSets] = useState(initialLastSets);
 
   useEffect(() => {
     if (unsaved) return retryWhenVisible(document, () => save(exercises));
@@ -58,6 +60,14 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
     const { exerciseName, sets } = exercises[index];
     if (sets.some((set) => set.completed) && !confirm(`Remove ${exerciseName} and its done sets?`)) return;
     update(withoutExercise(exercises, index));
+  }
+
+  // The library sheet stays open (covering the sets) until the exercise is added.
+  async function addExercise(exercise: Exercise) {
+    const last = await fetchLastSets(exercise.slug);
+    setLastSets({ ...lastSets, [exercise.slug]: last });
+    update(withExercise(exercises, exercise, last));
+    setSearching(false);
   }
 
   // Saves the latest sets first, so a save that was still failing isn't lost when the session closes.
@@ -87,10 +97,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
       {searching && (
         <ExerciseSearchSheet
           onClose={() => setSearching(false)}
-          onPick={(exercise) => {
-            update(withExercise(exercises, exercise));
-            setSearching(false);
-          }}
+          onPick={addExercise}
         />
       )}
     </>
@@ -116,7 +123,17 @@ export function FinishCard({ name, summary }: { name: string; summary: SessionSu
   );
 }
 
-export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, onChange, onRemoveExercise, onAddExercise, onFinish }: SessionViewProps) {
+export function SessionView({
+  name,
+  exercises,
+  lastSets,
+  unsaved,
+  finishStatus,
+  onChange,
+  onRemoveExercise,
+  onAddExercise,
+  onFinish,
+}: SessionViewProps) {
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
@@ -168,13 +185,15 @@ export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, 
           </section>
         ))}
 
-        <button
-          onClick={onAddExercise}
-          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl py-3 text-slate-600 dark:text-slate-300"
-        >
-          <Plus className="w-4 h-4" />
-          Add exercise
-        </button>
+        {exercises.length < MAX_SESSION_EXERCISES && (
+          <button
+            onClick={onAddExercise}
+            className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl py-3 text-slate-600 dark:text-slate-300"
+          >
+            <Plus className="w-4 h-4" />
+            Add exercise
+          </button>
+        )}
 
         <button
           onClick={onFinish}

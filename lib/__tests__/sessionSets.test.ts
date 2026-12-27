@@ -104,10 +104,19 @@ describe("adding and removing exercises", () => {
   const bench = { exerciseSlug: "bench", exerciseName: "Bench", sets: [lb135] };
   const squat = { exerciseSlug: "squat", exerciseName: "Squat", sets: [] };
 
-  it("adds a library exercise at the end with one empty set", () => {
-    const row = { slug: "dips", name: "Dips" } as Exercise;
+  const row = { slug: "dips", name: "Dips" } as Exercise;
 
-    expect(withExercise([bench], row)).toEqual([bench, { exerciseSlug: "dips", exerciseName: "Dips", sets: [{ completed: false }] }]);
+  it("adds a library exercise at the end with one empty set when it has no history", () => {
+    expect(withExercise([bench], row, [])).toEqual([bench, { exerciseSlug: "dips", exerciseName: "Dips", sets: [{ completed: false }] }]);
+  });
+
+  it("adds it with last time's sets as unticked starting points", () => {
+    const last = { weightKg: 10, enteredUnit: "kg" as const, enteredWeight: 10, reps: 12, rpe: 8, completed: true, completedAt: new Date() };
+
+    expect(withExercise([], row, [last, last])[0].sets).toEqual([
+      { weightKg: 10, enteredUnit: "kg", enteredWeight: 10, reps: 12, completed: false },
+      { weightKg: 10, enteredUnit: "kg", enteredWeight: 10, reps: 12, completed: false },
+    ]);
   });
 
   it.each([

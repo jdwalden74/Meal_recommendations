@@ -23,11 +23,15 @@ export function prefillSets(lastSession: WorkoutSession | null, exercise: Templa
 
   return Array.from({ length: exercise.targetSets }, (_, index) => {
     const last = lastSets[index];
-    if (!last) return definedOnly({ reps: targetReps, completed: false });
-    // What was lifted carries over; how that set went (tick, time, RPE, notes) does not.
-    const { weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup } = last;
-    return definedOnly({ weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup, completed: false });
+    return last ? carryOver(last) : definedOnly({ reps: targetReps, completed: false });
   });
+}
+
+/** A set done last time, as this time's unticked starting point. */
+export function carryOver(last: WorkoutSet): WorkoutSet {
+  // What was lifted carries over; how that set went (tick, time, RPE, notes) does not.
+  const { weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup } = last;
+  return definedOnly({ weightKg, enteredUnit, enteredWeight, reps, durationSeconds, isWarmup, completed: false });
 }
 
 /** The set without its undefined fields, which MongoDB would otherwise store as null. */

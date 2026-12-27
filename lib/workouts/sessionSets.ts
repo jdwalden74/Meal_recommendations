@@ -1,5 +1,5 @@
 import type { Exercise, SessionExercise, WeightUnit, WorkoutSet } from "@/lib/interfaces";
-import { definedOnly } from "@/lib/workouts/prefill";
+import { carryOver, definedOnly } from "@/lib/workouts/prefill";
 import { fromKg, toKg } from "@/lib/workouts/units";
 
 // Changes to sets on the live logging screen (design §5.3). Each returns a new set or list.
@@ -57,9 +57,13 @@ export function withSets(exercises: SessionExercise[], index: number, sets: Work
   return exercises.map((exercise, i) => (i === index ? { ...exercise, sets } : exercise));
 }
 
-/** The exercises with this library exercise added at the end, with one empty set to fill in. */
-export function withExercise(exercises: SessionExercise[], exercise: Exercise): SessionExercise[] {
-  return [...exercises, { exerciseSlug: exercise.slug, exerciseName: exercise.name, sets: [{ completed: false }] }];
+/**
+ * The exercises with this library exercise added at the end, its sets prefilled from what was done
+ * last time (`lastSets`), else one empty set to fill in.
+ */
+export function withExercise(exercises: SessionExercise[], exercise: Exercise, lastSets: WorkoutSet[]): SessionExercise[] {
+  const sets = lastSets.length > 0 ? lastSets.map(carryOver) : [{ completed: false }];
+  return [...exercises, { exerciseSlug: exercise.slug, exerciseName: exercise.name, sets }];
 }
 
 /** The exercises without the one at `index`. */
