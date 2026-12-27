@@ -23,10 +23,12 @@ vi.mock("react", async (importOriginal) => ({
 // SessionLogger's useState calls, in order.
 const EXERCISES_STATE = 0;
 const UNSAVED_STATE = 1;
-const mocks = vi.hoisted(() => ({ putExercises: vi.fn() }));
-vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises }));
+const FINISH_FAILED_STATE = 3;
+const SUMMARY_STATE = 4;
+const mocks = vi.hoisted(() => ({ putExercises: vi.fn(), finishSession: vi.fn() }));
+vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises, finishSession: mocks.finishSession }));
 
-import { SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
+import { FinishCard, SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
 import { SetRow } from "@/components/workouts/SetRow";
 
 const done: WorkoutSet = { weightKg: 60, reps: 8, completed: true };
@@ -35,13 +37,22 @@ const bench: SessionExercise = { exerciseSlug: "bench", exerciseName: "Bench Pre
 const dips: SessionExercise = { exerciseSlug: "dips", exerciseName: "Dips", sets: [] };
 
 type ViewProps = Parameters<typeof SessionView>[0];
-const viewProps = (unsaved = false): ViewProps => ({ name: "Push day", exercises: [bench, dips], lastSets: [[done], []], unsaved, onChange: vi.fn() });
+const viewProps = (unsaved = false, finishFailed = false): ViewProps => ({
+  name: "Push day",
+  exercises: [bench, dips],
+  lastSets: [[done], []],
+  unsaved,
+  finishFailed,
+  onChange: vi.fn(),
+  onFinish: vi.fn(),
+});
 
 beforeEach(() => {
   hooks.setters.length = 0;
   hooks.state.clear();
   hooks.effects.length = 0;
   mocks.putExercises.mockReset();
+  mocks.finishSession.mockReset();
 });
 
 describe("SessionView", () => {
@@ -88,10 +99,41 @@ describe("SessionView", () => {
   ])("unsaved %s → 'Not saved, retrying' badge shown: %s", (unsaved, shown) => {
     expect(renderToStaticMarkup(<SessionView {...viewProps(unsaved)} />).includes("Not saved, retrying")).toBe(shown);
   });
+
+  it("Finish workout calls onFinish", () => {
+    const props = viewProps();
+    const [finish] = findElements(SessionView(props), (element) => element.props.children === "Finish workout");
+
+    (finish.props.onClick as () => void)();
+
+    expect(props.onFinish).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])("finish failed %s → 'Couldn't finish' shown: %s", (finishFailed, shown) => {
+    expect(renderToStaticMarkup(<SessionView {...viewProps(false, finishFailed)} />).includes("finish the workout")).toBe(shown);
+  });
+});
+
+describe("FinishCard", () => {
+  it.each([
+    [{ minutes: 52, sets: 12, volumeKg: 2268 }, "52 min · 12 sets · 5000 lb lifted"],
+    [{ minutes: 3, sets: 1, volumeKg: 0 }, "3 min · 1 set · 0 lb lifted"],
+  ])("shows %o as %j", (summary, text) => {
+    const html = renderToStaticMarkup(<FinishCard name="Push day" summary={summary} />);
+
+    expect(html).toContain("Push day done");
+    expect(html).toContain(text);
+    expect(html).toContain('href="/workouts"');
+  });
 });
 
 describe("SessionLogger", () => {
-  const open = () => SessionLogger({ sessionId: "s1", name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
+  const STARTED = new Date("2026-12-27T10:00:00Z");
+  const open = () =>
+    SessionLogger({ sessionId: "s1", name: "Push day", startedAt: STARTED, initialExercises: [bench, dips], lastSets: [[done], []] });
   const [setExercises, setUnsaved] = [() => hooks.setters[EXERCISES_STATE], () => hooks.setters[UNSAVED_STATE]];
 
   afterEach(() => vi.unstubAllGlobals());
@@ -136,5 +178,43 @@ describe("SessionLogger", () => {
     open();
 
     expect(hooks.effects[0]()).toBeUndefined();
+  });
+
+  describe("finishing", () => {
+    const finish = () => (open().props.onFinish as () => Promise<void>)();
+    const [setFinishFailed, setSummary] = [() => hooks.setters[FINISH_FAILED_STATE], () => hooks.setters[SUMMARY_STATE]];
+
+    it("saves the latest sets, finishes the session and shows the summary", async () => {
+      mocks.putExercises.mockResolvedValue(true);
+      mocks.finishSession.mockResolvedValue(true);
+
+      await finish();
+
+      expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, dips]);
+      expect(mocks.finishSession).toHaveBeenCalledWith("s1");
+      expect(setFinishFailed()).toHaveBeenCalledWith(false);
+      expect(setSummary()).toHaveBeenCalledWith(expect.objectContaining({ sets: 1, volumeKg: 480 }));
+    });
+
+    it.each([
+      ["the last save fails", false, true, false],
+      ["finishing fails", true, false, true],
+    ])("when %s it says so and stays on the session", async (_, saved, finished, finishCalled) => {
+      mocks.putExercises.mockResolvedValue(saved);
+      mocks.finishSession.mockResolvedValue(finished);
+
+      await finish();
+
+      expect(mocks.finishSession).toHaveBeenCalledTimes(finishCalled ? 1 : 0);
+      expect(setFinishFailed()).toHaveBeenCalledWith(true);
+      expect(setSummary()).not.toHaveBeenCalled();
+    });
+
+    it("once finished, shows the finish card instead of the sets", () => {
+      const summary = { minutes: 40, sets: 9, volumeKg: 1000 };
+      hooks.state.set(SUMMARY_STATE, summary);
+
+      expect(open()).toEqual(<FinishCard name="Push day" summary={summary} />);
+    });
   });
 });
