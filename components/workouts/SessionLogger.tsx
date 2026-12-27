@@ -2,30 +2,35 @@
 import { useEffect, useState } from "react";
 import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
 import Link from "next/link";
-import { DEFAULT_WEIGHT_UNIT, nextSet, withSets } from "@/lib/workouts/sessionSets";
+import { Plus, Trash2 } from "lucide-react";
+import { DEFAULT_WEIGHT_UNIT, nextSet, withExercise, withSets, withoutExercise } from "@/lib/workouts/sessionSets";
 import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
 import { finishSession, putExercises } from "@/lib/workouts/sessionApi";
 import { type SessionSummary, sessionSummary } from "@/lib/workouts/sessionSummary";
 import { fromKg } from "@/lib/workouts/units";
 import { SetRow } from "@/components/workouts/SetRow";
+import { ExerciseSearchSheet } from "@/components/workouts/ExerciseSearchSheet";
 
 type FinishStatus = "idle" | "finishing" | "failed";
+type LastSets = Record<string, WorkoutSet[]>; // by exercise slug: last time's completed sets
 
 interface SessionLoggerProps {
   sessionId: string;
   name: string;
   startedAt: Date;
   initialExercises: SessionExercise[];
-  lastSets: WorkoutSet[][]; // per exercise, in order: last time's completed sets
+  lastSets: LastSets;
 }
 
 interface SessionViewProps {
   name: string;
   exercises: SessionExercise[];
-  lastSets: WorkoutSet[][];
+  lastSets: LastSets;
   unsaved: boolean;
   finishStatus: FinishStatus;
   onChange: (exerciseIndex: number, sets: WorkoutSet[]) => void;
+  onRemoveExercise: (exerciseIndex: number) => void;
+  onAddExercise: () => void;
   onFinish: () => void;
 }
 
@@ -38,15 +43,21 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
   );
   const [finishStatus, setFinishStatus] = useState<FinishStatus>("idle");
   const [summary, setSummary] = useState<SessionSummary | null>(null);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     if (unsaved) return retryWhenVisible(document, () => save(exercises));
   }, [unsaved, exercises, save]);
 
-  function change(exerciseIndex: number, sets: WorkoutSet[]) {
-    const next = withSets(exercises, exerciseIndex, sets);
+  function update(next: SessionExercise[]) {
     setExercises(next);
     save(next);
+  }
+
+  function removeExercise(index: number) {
+    const { exerciseName, sets } = exercises[index];
+    if (sets.some((set) => set.completed) && !confirm(`Remove ${exerciseName} and its done sets?`)) return;
+    update(withoutExercise(exercises, index));
   }
 
   // Saves the latest sets first, so a save that was still failing isn't lost when the session closes.
@@ -61,15 +72,28 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, la
 
   if (summary) return <FinishCard name={name} summary={summary} />;
   return (
-    <SessionView
-      name={name}
-      exercises={exercises}
-      lastSets={lastSets}
-      unsaved={unsaved}
-      finishStatus={finishStatus}
-      onChange={change}
-      onFinish={finish}
-    />
+    <>
+      <SessionView
+        name={name}
+        exercises={exercises}
+        lastSets={lastSets}
+        unsaved={unsaved}
+        finishStatus={finishStatus}
+        onChange={(exerciseIndex, sets) => update(withSets(exercises, exerciseIndex, sets))}
+        onRemoveExercise={removeExercise}
+        onAddExercise={() => setSearching(true)}
+        onFinish={finish}
+      />
+      {searching && (
+        <ExerciseSearchSheet
+          onClose={() => setSearching(false)}
+          onPick={(exercise) => {
+            update(withExercise(exercises, exercise));
+            setSearching(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -92,7 +116,7 @@ export function FinishCard({ name, summary }: { name: string; summary: SessionSu
   );
 }
 
-export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, onChange, onFinish }: SessionViewProps) {
+export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, onChange, onRemoveExercise, onAddExercise, onFinish }: SessionViewProps) {
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
@@ -110,7 +134,16 @@ export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, 
             key={`${exercise.exerciseSlug}-${exerciseIndex}`}
             className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800"
           >
-            <h2 className="font-semibold text-slate-900 dark:text-white mb-2">{exercise.exerciseName}</h2>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-semibold text-slate-900 dark:text-white">{exercise.exerciseName}</h2>
+              <button
+                onClick={() => onRemoveExercise(exerciseIndex)}
+                aria-label={`Remove ${exercise.exerciseName}`}
+                className="p-1.5 text-slate-400"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
             <ol className="space-y-3">
               {exercise.sets.map((set, setIndex) => (
                 <SetRow
@@ -118,7 +151,7 @@ export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, 
                   key={setIndex}
                   set={set}
                   number={setIndex + 1}
-                  last={lastSets[exerciseIndex]?.[setIndex]}
+                  last={lastSets[exercise.exerciseSlug]?.[setIndex]}
                   onChange={(changed) =>
                     onChange(exerciseIndex, exercise.sets.map((current, i) => (i === setIndex ? changed : current)))
                   }
@@ -134,6 +167,14 @@ export function SessionView({ name, exercises, lastSets, unsaved, finishStatus, 
             </button>
           </section>
         ))}
+
+        <button
+          onClick={onAddExercise}
+          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl py-3 text-slate-600 dark:text-slate-300"
+        >
+          <Plus className="w-4 h-4" />
+          Add exercise
+        </button>
 
         <button
           onClick={onFinish}

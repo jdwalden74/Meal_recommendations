@@ -1,4 +1,4 @@
-import type { SessionExercise, WeightUnit, WorkoutSet } from "@/lib/interfaces";
+import type { Exercise, SessionExercise, WeightUnit, WorkoutSet } from "@/lib/interfaces";
 import { definedOnly } from "@/lib/workouts/prefill";
 import { fromKg, toKg } from "@/lib/workouts/units";
 
@@ -55,4 +55,14 @@ export function nextSet(sets: WorkoutSet[]): WorkoutSet {
 /** The exercises with one exercise's sets replaced. */
 export function withSets(exercises: SessionExercise[], index: number, sets: WorkoutSet[]): SessionExercise[] {
   return exercises.map((exercise, i) => (i === index ? { ...exercise, sets } : exercise));
+}
+
+/** The exercises with this library exercise added at the end, with one empty set to fill in. */
+export function withExercise(exercises: SessionExercise[], exercise: Exercise): SessionExercise[] {
+  return [...exercises, { exerciseSlug: exercise.slug, exerciseName: exercise.name, sets: [{ completed: false }] }];
+}
+
+/** The exercises without the one at `index`. */
+export function withoutExercise(exercises: SessionExercise[], index: number): SessionExercise[] {
+  return exercises.filter((_, i) => i !== index);
 }
