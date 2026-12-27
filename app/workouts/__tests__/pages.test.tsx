@@ -107,9 +107,9 @@ describe("session page", () => {
     await expect(openSession(ID)).rejects.toThrow("NEXT_REDIRECT /workouts");
   });
 
-  it("opens the user's session with last time's completed sets per exercise", async () => {
+  it("opens the user's session with last time's completed sets per exercise, looked up once each", async () => {
     const startedAt = new Date("2026-12-27T10:00:00Z");
-    mocks.getSession.mockResolvedValueOnce({ name: "Push day", startedAt, exercises: [bench, dips] });
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", startedAt, exercises: [bench, dips, bench] });
     mocks.getLastFinishedWith
       .mockResolvedValueOnce({ exercises: [dips, { ...bench, sets: [done, skipped] }] })
       .mockResolvedValueOnce(null);
@@ -118,13 +118,14 @@ describe("session page", () => {
 
     expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "bench");
     expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "dips");
+    expect(mocks.getLastFinishedWith).toHaveBeenCalledTimes(2);
     expect(page.type).toBe(mocks.SessionLogger);
     expect(page.props).toEqual({
       sessionId: ID,
       name: "Push day",
       startedAt,
-      initialExercises: [bench, dips],
-      lastSets: [[done], []],
+      initialExercises: [bench, dips, bench],
+      initialLastSets: { bench: [done], dips: [] },
     });
   });
 });

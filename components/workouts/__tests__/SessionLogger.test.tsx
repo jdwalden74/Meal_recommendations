@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
@@ -19,14 +20,27 @@ vi.mock("react", async (importOriginal) => ({
     return [value, hooks.setters[index]];
   },
   useEffect: (effect: () => unknown) => hooks.effects.push(effect),
+  useRef: (initial: unknown) => ({ current: initial }),
 }));
 // SessionLogger's useState calls, in order.
 const EXERCISES_STATE = 0;
 const UNSAVED_STATE = 1;
 const FINISH_STATUS_STATE = 3;
 const SUMMARY_STATE = 4;
-const mocks = vi.hoisted(() => ({ putExercises: vi.fn(), finishSession: vi.fn() }));
-vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises, finishSession: mocks.finishSession }));
+const SEARCHING_STATE = 5;
+const LAST_SETS_STATE = 6;
+const mocks = vi.hoisted(() => ({
+  putExercises: vi.fn(),
+  finishSession: vi.fn(),
+  fetchLastSets: vi.fn(),
+  ExerciseSearchSheet: vi.fn(),
+}));
+vi.mock("@/lib/workouts/sessionApi", () => ({
+  putExercises: mocks.putExercises,
+  finishSession: mocks.finishSession,
+  fetchLastSets: mocks.fetchLastSets,
+}));
+vi.mock("@/components/workouts/ExerciseSearchSheet", () => ({ ExerciseSearchSheet: mocks.ExerciseSearchSheet }));
 
 import { FinishCard, SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
 import { SetRow } from "@/components/workouts/SetRow";
@@ -40,10 +54,12 @@ type ViewProps = Parameters<typeof SessionView>[0];
 const viewProps = (unsaved = false, finishStatus: ViewProps["finishStatus"] = "idle"): ViewProps => ({
   name: "Push day",
   exercises: [bench, dips],
-  lastSets: [[done], []],
+  lastSets: { bench: [done] },
   unsaved,
   finishStatus,
   onChange: vi.fn(),
+  onRemoveExercise: vi.fn(),
+  onAddExercise: vi.fn(),
   onFinish: vi.fn(),
 });
 
@@ -53,6 +69,7 @@ beforeEach(() => {
   hooks.effects.length = 0;
   mocks.putExercises.mockReset();
   mocks.finishSession.mockReset();
+  mocks.fetchLastSets.mockReset();
 });
 
 describe("SessionView", () => {
@@ -65,6 +82,36 @@ describe("SessionView", () => {
       [done, 1, done],
       [todo, 2, undefined],
     ]);
+  });
+
+  it("an exercise added twice shows last time's sets both times", () => {
+    const rows = rowsOf({ ...viewProps(), exercises: [bench, bench] });
+
+    expect(rows.map(({ props }) => props.last)).toEqual([done, undefined, done, undefined]);
+  });
+
+  it.each([
+    ["Remove Dips", "onRemoveExercise", [1]],
+    ["Add exercise", "onAddExercise", []],
+  ] as const)("%s calls %s", (name, handler, args) => {
+    const props = viewProps();
+    const [button] = findElements(
+      SessionView(props),
+      (element) => element.type === "button" && (element.props["aria-label"] === name || [element.props.children].flat().includes(name))
+    );
+
+    (button.props.onClick as () => void)();
+
+    expect(props[handler]).toHaveBeenCalledWith(...args);
+  });
+
+  it.each([
+    [29, true],
+    [30, false],
+  ])("with %i exercises, Add exercise is offered: %s (a session holds at most 30)", (count, offered) => {
+    const html = renderToStaticMarkup(<SessionView {...viewProps()} exercises={Array(count).fill(dips)} />);
+
+    expect(html.includes("Add exercise")).toBe(offered);
   });
 
   it("a changed set replaces that set of that exercise", () => {
@@ -137,8 +184,13 @@ describe("FinishCard", () => {
 
 describe("SessionLogger", () => {
   const STARTED = new Date("2026-12-27T10:00:00Z");
-  const open = () =>
-    SessionLogger({ sessionId: "s1", name: "Push day", startedAt: STARTED, initialExercises: [bench, dips], lastSets: [[done], []] });
+  // One render: the hooks then hold this render's setters and effect.
+  const open = () => {
+    hooks.setters.length = 0;
+    hooks.effects.length = 0;
+    return SessionLogger({ sessionId: "s1", name: "Push day", startedAt: STARTED, initialExercises: [bench, dips], initialLastSets: { bench: [done] } });
+  };
+  const viewOf = (element: ReactNode) => findElements(element, (child) => child.type === SessionView)[0];
   const [setExercises, setUnsaved] = [() => hooks.setters[EXERCISES_STATE], () => hooks.setters[UNSAVED_STATE]];
 
   afterEach(() => vi.unstubAllGlobals());
@@ -147,7 +199,7 @@ describe("SessionLogger", () => {
     mocks.putExercises.mockResolvedValue(true);
     const changed = { ...todo, completed: true };
 
-    (open().props.onChange as ViewProps["onChange"])(0, [done, changed]);
+    (viewOf(open()).props.onChange as ViewProps["onChange"])(0, [done, changed]);
 
     const next = [{ ...bench, sets: [done, changed] }, dips];
     expect(setExercises()).toHaveBeenCalledWith(next);
@@ -158,7 +210,7 @@ describe("SessionLogger", () => {
   it("a failed save marks the session unsaved", async () => {
     mocks.putExercises.mockResolvedValue(false);
 
-    (open().props.onChange as ViewProps["onChange"])(1, [todo]);
+    (viewOf(open()).props.onChange as ViewProps["onChange"])(1, [todo]);
 
     await vi.waitFor(() => expect(setUnsaved()).toHaveBeenLastCalledWith(true));
   });
@@ -186,7 +238,7 @@ describe("SessionLogger", () => {
   });
 
   describe("finishing", () => {
-    const finish = () => (open().props.onFinish as () => Promise<void>)();
+    const finish = () => (viewOf(open()).props.onFinish as () => Promise<void>)();
     const [setFinishStatus, setSummary] = [() => hooks.setters[FINISH_STATUS_STATE], () => hooks.setters[SUMMARY_STATE]];
 
     it("saves the latest sets, finishes the session and shows the summary", async () => {
@@ -222,6 +274,84 @@ describe("SessionLogger", () => {
       hooks.state.set(SUMMARY_STATE, summary);
 
       expect(open()).toEqual(<FinishCard name="Push day" summary={summary} />);
+    });
+  });
+
+  describe("exercises", () => {
+    const view = () => viewOf(open()).props as unknown as ViewProps;
+    const sheet = () => findElements(open(), (element) => element.type === mocks.ExerciseSearchSheet)[0];
+    const setSearching = () => hooks.setters[SEARCHING_STATE];
+
+    beforeEach(() => mocks.putExercises.mockResolvedValue(true));
+
+    it("Add exercise opens the library; closing it closes it", () => {
+      expect(sheet()).toBeUndefined();
+      view().onAddExercise();
+      expect(setSearching()).toHaveBeenLastCalledWith(true);
+
+      hooks.state.set(SEARCHING_STATE, true);
+      (sheet().props.onClose as () => void)();
+      expect(setSearching()).toHaveBeenLastCalledWith(false);
+    });
+
+    it.each([
+      ["what was done last time", [done], [{ weightKg: 60, reps: 8, completed: false }]],
+      ["one empty set when there's no history", [], [{ completed: false }]],
+    ])("picking an exercise adds it with %s, shows last time's sets, saves, and closes the library", async (_, last, sets) => {
+      mocks.fetchLastSets.mockResolvedValueOnce(last);
+      hooks.state.set(SEARCHING_STATE, true);
+
+      await (sheet().props.onPick as (exercise: unknown) => Promise<void>)({ slug: "squat", name: "Squat" });
+
+      const next = [bench, dips, { exerciseSlug: "squat", exerciseName: "Squat", sets }];
+      expect(mocks.fetchLastSets).toHaveBeenCalledWith("squat");
+      expect(hooks.setters[LAST_SETS_STATE]).toHaveBeenCalledWith({ bench: [done], squat: last });
+      expect(setExercises()).toHaveBeenCalledWith(next);
+      expect(mocks.putExercises).toHaveBeenCalledWith("s1", next);
+      expect(setSearching()).toHaveBeenLastCalledWith(false);
+    });
+
+    it("while a pick's last sets load, another pick and closing the library are ignored", async () => {
+      let resolve: (sets: WorkoutSet[]) => void = () => {};
+      mocks.fetchLastSets.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+      hooks.state.set(SEARCHING_STATE, true);
+      const { onPick, onClose } = sheet().props as { onPick: (exercise: unknown) => Promise<void>; onClose: () => void };
+
+      const first = onPick({ slug: "squat", name: "Squat" });
+      await onPick({ slug: "dips", name: "Dips" });
+      onClose();
+      expect(setSearching()).not.toHaveBeenCalled();
+      resolve([]);
+      await first;
+
+      expect(mocks.fetchLastSets).toHaveBeenCalledOnce();
+      expect(mocks.putExercises).toHaveBeenCalledOnce();
+      expect(setSearching().mock.calls).toEqual([[false]]);
+
+      onClose(); // once added, closing works again
+      expect(setSearching().mock.calls).toEqual([[false], [false]]);
+    });
+
+    it.each([
+      ["with no done sets, without asking", 1, undefined, [bench]],
+      ["with done sets, once confirmed", 0, true, [dips]],
+    ])("removes an exercise %s", (_, index, confirmed, left) => {
+      const confirm = vi.fn(() => confirmed);
+      vi.stubGlobal("confirm", confirm);
+
+      view().onRemoveExercise(index);
+
+      expect(confirm).toHaveBeenCalledTimes(confirmed === undefined ? 0 : 1);
+      expect(mocks.putExercises).toHaveBeenCalledWith("s1", left);
+    });
+
+    it("keeps an exercise with done sets when removing it isn't confirmed", () => {
+      vi.stubGlobal("confirm", vi.fn(() => false));
+
+      view().onRemoveExercise(0);
+
+      expect(setExercises()).not.toHaveBeenCalled();
+      expect(mocks.putExercises).not.toHaveBeenCalled();
     });
   });
 });

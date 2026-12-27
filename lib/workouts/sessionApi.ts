@@ -1,6 +1,7 @@
-import type { SessionExercise } from "@/lib/interfaces";
+import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+const LAST_SETS_TIMEOUT_MS = 5000; // then the exercise is added without last time's sets
 
 /** Saves a session's exercises; true when the server accepted them. */
 export async function putExercises(sessionId: string, exercises: SessionExercise[]): Promise<boolean> {
@@ -34,6 +35,18 @@ export async function startSession(templateId?: string): Promise<string | null> 
     return String(res.status === 201 ? body.insertedId : body.sessionId);
   } catch {
     return null;
+  }
+}
+
+/** What was done last time for this exercise: its completed sets, or none (also when the lookup fails). */
+export async function fetchLastSets(exerciseSlug: string): Promise<WorkoutSet[]> {
+  try {
+    const res = await fetch(`/api/workouts/exercises/${encodeURIComponent(exerciseSlug)}/last`, {
+      signal: AbortSignal.timeout(LAST_SETS_TIMEOUT_MS),
+    });
+    return res.ok ? await res.json() : [];
+  } catch {
+    return [];
   }
 }
 

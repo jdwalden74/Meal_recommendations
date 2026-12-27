@@ -18,6 +18,7 @@ vi.mock("@/lib/datalayer", async () => (await import("./routeTestUtils")).datala
 
 import { GET as searchExercises, POST as createExercise } from "@/app/api/workouts/exercises/route";
 import { DELETE as archiveExercise } from "@/app/api/workouts/exercises/[slug]/route";
+import { GET as getLastSets } from "@/app/api/workouts/exercises/[slug]/last/route";
 
 const USER = "user@example.com";
 const URL = "/api/workouts/exercises";
@@ -30,6 +31,8 @@ const search = (query = "") => searchExercises(asNext(getRequest(`${URL}${query}
 const post = (body: unknown) => createExercise(asNext(jsonRequest(URL, "POST", body)));
 const archive = (slug = SLUG) =>
   archiveExercise(asNext(getRequest(`${URL}/${slug}`)), { params: Promise.resolve({ slug }) });
+const lastSets = (slug = "bench") =>
+  getLastSets(asNext(getRequest(`${URL}/${slug}/last`)), { params: Promise.resolve({ slug }) });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,6 +44,7 @@ describe("exercise library: no session → 401", () => {
     ["GET search", () => search()],
     ["POST", () => post(valid)],
     ["DELETE (archive)", () => archive()],
+    ["GET last sets", () => lastSets()],
   ];
 
   for (const [sessionLabel, session] of signedOutSessions) {
@@ -147,5 +151,28 @@ describe("exercise library: DELETE archives your own exercise", () => {
     const res = await archive("Barbell_Squat");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Not found" });
+  });
+});
+
+describe("exercise library: GET last time's sets", () => {
+  const done = { weightKg: 60, reps: 8, completed: true };
+
+  it("returns the completed sets of the user's last finished session with the exercise", async () => {
+    data.sessions.getLastFinishedWith.mockResolvedValueOnce({
+      exercises: [{ exerciseSlug: "bench", exerciseName: "Bench", sets: [done, { ...done, completed: false }] }],
+    });
+
+    const res = await lastSets();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([done]);
+    expect(data.sessions.getLastFinishedWith).toHaveBeenCalledWith(USER, "bench");
+  });
+
+  it("with no such session, returns no sets", async () => {
+    const res = await lastSets("never-done");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
   });
 });

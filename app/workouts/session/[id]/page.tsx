@@ -20,12 +20,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   if (!workout) notFound();
   if (workout.finishedAt) redirect("/workouts");
 
-  // What was done last time, per exercise, for the "last" column (design §5.3).
-  const lastSets = await Promise.all(
-    workout.exercises.map(async ({ exerciseSlug }) =>
-      completedSets(await sessionData.getLastFinishedWith(userId, exerciseSlug), exerciseSlug)
+  // What was done last time, by exercise, for the "last" column (design §5.3).
+  const slugs = [...new Set(workout.exercises.map((exercise) => exercise.exerciseSlug))];
+  const lastSets = Object.fromEntries(
+    await Promise.all(
+      slugs.map(async (slug) => [slug, completedSets(await sessionData.getLastFinishedWith(userId, slug), slug)])
     )
   );
 
-  return <SessionLogger sessionId={id} name={workout.name} startedAt={workout.startedAt} initialExercises={workout.exercises} lastSets={lastSets} />;
+  return <SessionLogger sessionId={id} name={workout.name} startedAt={workout.startedAt} initialExercises={workout.exercises} initialLastSets={lastSets} />;
 }

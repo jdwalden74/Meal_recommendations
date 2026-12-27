@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { finishSession, localIsoDate, putExercises, startSession } from "@/lib/workouts/sessionApi";
+import { fetchLastSets, finishSession, localIsoDate, putExercises, startSession } from "@/lib/workouts/sessionApi";
 
 const exercises = [{ exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ reps: 8, completed: true }] }];
 
@@ -92,5 +92,30 @@ describe("finishSession", () => {
     await expect(finishSession("s1")).resolves.toBe(finished);
 
     expect(fetch).toHaveBeenCalledWith("/api/workouts/sessions/s1/finish", { method: "POST" });
+  });
+});
+
+describe("fetchLastSets", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const sets = [{ weightKg: 60, reps: 8, completed: true }];
+
+  it("asks for this exercise's last sets", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(sets)));
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(fetchLastSets("user-1 a")).resolves.toEqual(sets);
+
+    expect(fetch).toHaveBeenCalledWith("/api/workouts/exercises/user-1%20a/last", { signal: expect.any(AbortSignal) });
+  });
+
+  it.each([
+    ["the server says no", () => Promise.resolve(new Response("{}", { status: 500 }))],
+    ["the request fails (offline)", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the request times out", () => Promise.reject(new DOMException("signal timed out", "TimeoutError"))],
+  ])("is empty when %s", async (_, fetch) => {
+    vi.stubGlobal("fetch", vi.fn(fetch));
+
+    await expect(fetchLastSets("bench")).resolves.toEqual([]);
   });
 });

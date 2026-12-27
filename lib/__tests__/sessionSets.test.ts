@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { WorkoutSet } from "@/lib/interfaces";
+import type { Exercise, WorkoutSet } from "@/lib/interfaces";
 import {
   displayWeight,
   nextSet,
   stepReps,
   stepWeight,
   toggleSet,
+  withExercise,
+  withoutExercise,
   withSets,
   withWeight,
 } from "@/lib/workouts/sessionSets";
@@ -95,5 +97,32 @@ describe("withSets", () => {
     const bench = { exerciseSlug: "bench", exerciseName: "Bench", sets: [lb135] };
     const squat = { exerciseSlug: "squat", exerciseName: "Squat", sets: [] };
     expect(withSets([bench, squat], 1, [lb135])).toEqual([bench, { ...squat, sets: [lb135] }]);
+  });
+});
+
+describe("adding and removing exercises", () => {
+  const bench = { exerciseSlug: "bench", exerciseName: "Bench", sets: [lb135] };
+  const squat = { exerciseSlug: "squat", exerciseName: "Squat", sets: [] };
+
+  const row = { slug: "dips", name: "Dips" } as Exercise;
+
+  it("adds a library exercise at the end with one empty set when it has no history", () => {
+    expect(withExercise([bench], row, [])).toEqual([bench, { exerciseSlug: "dips", exerciseName: "Dips", sets: [{ completed: false }] }]);
+  });
+
+  it("adds it with last time's sets as unticked starting points", () => {
+    const last = { weightKg: 10, enteredUnit: "kg" as const, enteredWeight: 10, reps: 12, rpe: 8, completed: true, completedAt: new Date() };
+
+    expect(withExercise([], row, [last, last])[0].sets).toEqual([
+      { weightKg: 10, enteredUnit: "kg", enteredWeight: 10, reps: 12, completed: false },
+      { weightKg: 10, enteredUnit: "kg", enteredWeight: 10, reps: 12, completed: false },
+    ]);
+  });
+
+  it.each([
+    [0, [squat]],
+    [1, [bench]],
+  ])("removes only the exercise at %i", (index, left) => {
+    expect(withoutExercise([bench, squat], index)).toEqual(left);
   });
 });
