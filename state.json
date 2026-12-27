@@ -811,9 +811,13 @@
     },
     "G4a-2b": {
       "name": "Live logging, part 2b: the session screen",
-      "status": "pending",
+      "status": "in_progress",
       "branch": "nightly/2026-12-26-g4a-2b",
-      "notes": "code already on branch nightly/2026-12-26-g4a-2b (wip df3a990, based on G4a-2a): session page + SessionLogger + page tests + completedSets; passed PR #87 review rounds 1-2 except size; rebase/merge main after G4a-2a merges, rerun checks, open PR"
+      "notes": "code already on branch nightly/2026-12-26-g4a-2b (wip df3a990, based on G4a-2a): session page + SessionLogger + page tests + completedSets; passed PR #87 review rounds 1-2 except size; rebase/merge main after G4a-2a merges, rerun checks, open PR",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-27T06:40:00Z",
+      "kind": "code"
     }
   }
 }
