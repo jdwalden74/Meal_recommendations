@@ -843,10 +843,11 @@
       "status": "in_review",
       "branch": "nightly/2026-12-27-g4a-3a",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-27T07:05:00Z",
       "kind": "code",
-      "notes": "PR opening; finish part waits on branch nightly/2026-12-27-g4a-3 (wip b75810a)"
+      "notes": "PR #90 round 1 CHANGES: catch network failure in start, disable button while starting; fixing",
+      "pr": 90
     },
     "G4a-3b": {
       "name": "Live logging, part 3b: finish summary",
