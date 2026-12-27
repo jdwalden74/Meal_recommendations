@@ -20,6 +20,9 @@ vi.mock("react", async (importOriginal) => ({
   },
   useEffect: (effect: () => unknown) => hooks.effects.push(effect),
 }));
+// SessionLogger's useState calls, in order.
+const EXERCISES_STATE = 0;
+const UNSAVED_STATE = 1;
 const mocks = vi.hoisted(() => ({ putExercises: vi.fn() }));
 vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises }));
 
@@ -89,7 +92,7 @@ describe("SessionView", () => {
 
 describe("SessionLogger", () => {
   const open = () => SessionLogger({ sessionId: "s1", name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
-  const [setExercises, setUnsaved] = [() => hooks.setters[0], () => hooks.setters[1]];
+  const [setExercises, setUnsaved] = [() => hooks.setters[EXERCISES_STATE], () => hooks.setters[UNSAVED_STATE]];
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -117,7 +120,7 @@ describe("SessionLogger", () => {
     mocks.putExercises.mockResolvedValue(true);
     const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
     vi.stubGlobal("document", page);
-    hooks.state.set(1, true);
+    hooks.state.set(UNSAVED_STATE, true);
 
     open();
     const cleanup = hooks.effects[0]() as () => void;
