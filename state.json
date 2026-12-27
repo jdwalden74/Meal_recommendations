@@ -855,10 +855,11 @@
       "status": "in_review",
       "branch": "nightly/2026-12-27-g4a-3",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "kind": "code",
-      "notes": "PR opened at 5c0f0d9; in review",
-      "started": "2026-12-27T07:02:00Z"
+      "notes": "PR #91 round 1 CHANGES: finish 404 after a lost reply must count as finished; fixing",
+      "started": "2026-12-27T07:02:00Z",
+      "pr": 91
     },
     "G4a-3c": {
       "name": "Live logging, part 3c: add and remove exercises",
