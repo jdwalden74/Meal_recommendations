@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSaver } from "@/lib/workouts/saveQueue";
+import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
 
 /** A put whose requests finish only when the test says so, recording what each one sent. */
 function controllablePut() {
@@ -59,5 +59,32 @@ describe("createSaver", () => {
     await save("tick 1");
     await save("tick 2");
     expect(onResult.mock.calls).toEqual([[false], [true]]);
+  });
+});
+
+describe("retryWhenVisible", () => {
+  const pageIn = (visibilityState: string) => Object.assign(new EventTarget(), { visibilityState }) as unknown as Document;
+
+  it.each([
+    ["visible", 1],
+    ["hidden", 0],
+  ])("retries when the page turns %s: %i time(s)", (visibilityState, times) => {
+    const retry = vi.fn();
+    const page = pageIn(visibilityState);
+
+    retryWhenVisible(page, retry);
+    page.dispatchEvent(new Event("visibilitychange"));
+
+    expect(retry).toHaveBeenCalledTimes(times);
+  });
+
+  it("stops after cleanup", () => {
+    const retry = vi.fn();
+    const page = pageIn("visible");
+
+    retryWhenVisible(page, retry)();
+    page.dispatchEvent(new Event("visibilitychange"));
+
+    expect(retry).not.toHaveBeenCalled();
   });
 });

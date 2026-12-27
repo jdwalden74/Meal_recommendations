@@ -25,3 +25,12 @@ export function createSaver<T>(
     onResult(saved);
   };
 }
+
+/** Calls `retry` whenever the page becomes visible again (e.g. the phone is unlocked); returns the cleanup. */
+export function retryWhenVisible(doc: Document, retry: () => void): () => void {
+  const onChange = () => {
+    if (doc.visibilityState === "visible") retry();
+  };
+  doc.addEventListener("visibilitychange", onChange);
+  return () => doc.removeEventListener("visibilitychange", onChange);
+}

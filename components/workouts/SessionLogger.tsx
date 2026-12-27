@@ -1,19 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Minus, Plus, X } from "lucide-react";
-import { clsx } from "clsx";
 import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
-import {
-  displayWeight,
-  nextSet,
-  stepReps,
-  stepWeight,
-  toggleSet,
-  unitOf,
-  withSets,
-  withWeight,
-} from "@/lib/workouts/sessionSets";
-import { createSaver } from "@/lib/workouts/saveQueue";
+import { nextSet, withSets } from "@/lib/workouts/sessionSets";
+import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
+import { putExercises } from "@/lib/workouts/sessionApi";
+import { SetRow } from "@/components/workouts/SetRow";
 
 interface SessionLoggerProps {
   sessionId: string;
@@ -22,14 +13,12 @@ interface SessionLoggerProps {
   lastSets: WorkoutSet[][]; // per exercise, in order: last time's completed sets
 }
 
-const stepperClass = "p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800";
-const numberClass =
-  "w-14 text-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-slate-900 dark:text-white";
-
-function describeSet(set: WorkoutSet | undefined): string {
-  if (!set) return "–";
-  const weight = displayWeight(set);
-  return weight === undefined ? `${set.reps ?? 0} reps` : `${weight} ${unitOf(set)} × ${set.reps ?? 0}`;
+interface SessionViewProps {
+  name: string;
+  exercises: SessionExercise[];
+  lastSets: WorkoutSet[][];
+  unsaved: boolean;
+  onChange: (exerciseIndex: number, sets: WorkoutSet[]) => void;
 }
 
 /** The live logging screen (design §5.3): every change is saved; a failed save is retried. */
@@ -37,25 +26,12 @@ export function SessionLogger({ sessionId, name, initialExercises, lastSets }: S
   const [exercises, setExercises] = useState(initialExercises);
   const [unsaved, setUnsaved] = useState(false);
   const [save] = useState(() =>
-    createSaver(async (sets: SessionExercise[]) => {
-      const res = await fetch(`/api/workouts/sessions/${sessionId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exercises: sets }),
-      });
-      return res.ok;
-    }, (saved) => setUnsaved(!saved))
+    createSaver((sets: SessionExercise[]) => putExercises(sessionId, sets), (saved) => setUnsaved(!saved))
   );
 
-  // Retry when the phone comes back to the tab (e.g. after the screen locked in a dead spot).
   useEffect(() => {
-    if (!unsaved) return;
-    const retry = () => {
-      if (document.visibilityState === "visible") save(exercises);
-    };
-    document.addEventListener("visibilitychange", retry);
-    return () => document.removeEventListener("visibilitychange", retry);
-  });
+    if (unsaved) return retryWhenVisible(document, () => save(exercises));
+  }, [unsaved, exercises, save]);
 
   function change(exerciseIndex: number, sets: WorkoutSet[]) {
     const next = withSets(exercises, exerciseIndex, sets);
@@ -63,6 +39,10 @@ export function SessionLogger({ sessionId, name, initialExercises, lastSets }: S
     save(next);
   }
 
+  return <SessionView name={name} exercises={exercises} lastSets={lastSets} unsaved={unsaved} onChange={change} />;
+}
+
+export function SessionView({ name, exercises, lastSets, unsaved, onChange }: SessionViewProps) {
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
@@ -75,79 +55,35 @@ export function SessionLogger({ sessionId, name, initialExercises, lastSets }: S
           )}
         </div>
 
-        {exercises.map((exercise, exerciseIndex) => {
-          const update = (setIndex: number, set: WorkoutSet) =>
-            change(exerciseIndex, exercise.sets.map((current, i) => (i === setIndex ? set : current)));
-          return (
-            <section
-              key={`${exercise.exerciseSlug}-${exerciseIndex}`}
-              className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800"
+        {exercises.map((exercise, exerciseIndex) => (
+          <section
+            key={`${exercise.exerciseSlug}-${exerciseIndex}`}
+            className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800"
+          >
+            <h2 className="font-semibold text-slate-900 dark:text-white mb-2">{exercise.exerciseName}</h2>
+            <ol className="space-y-3">
+              {exercise.sets.map((set, setIndex) => (
+                <SetRow
+                  // Sets have no id; inputs are controlled, so a removed set can't leave a stale value behind.
+                  key={setIndex}
+                  set={set}
+                  number={setIndex + 1}
+                  last={lastSets[exerciseIndex]?.[setIndex]}
+                  onChange={(changed) =>
+                    onChange(exerciseIndex, exercise.sets.map((current, i) => (i === setIndex ? changed : current)))
+                  }
+                  onRemove={() => onChange(exerciseIndex, exercise.sets.filter((_, i) => i !== setIndex))}
+                />
+              ))}
+            </ol>
+            <button
+              onClick={() => onChange(exerciseIndex, [...exercise.sets, nextSet(exercise.sets)])}
+              className="mt-3 text-sm font-semibold text-emerald-600"
             >
-              <h2 className="font-semibold text-slate-900 dark:text-white mb-2">{exercise.exerciseName}</h2>
-              <ol className="space-y-3">
-                {exercise.sets.map((set, setIndex) => (
-                  <li key={setIndex} className={clsx(set.completed && "opacity-60")}>
-                    <p className="text-xs text-slate-500">
-                      Set {setIndex + 1} · last {describeSet(lastSets[exerciseIndex]?.[setIndex])}
-                    </p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <button onClick={() => update(setIndex, stepWeight(set, -1))} aria-label="Less weight" className={stepperClass}>
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        aria-label={`Set ${setIndex + 1} weight`}
-                        value={displayWeight(set) ?? ""}
-                        onChange={(e) =>
-                          update(setIndex, withWeight(set, e.target.value === "" ? undefined : e.target.valueAsNumber))
-                        }
-                        className={numberClass}
-                      />
-                      <button onClick={() => update(setIndex, stepWeight(set, 1))} aria-label="More weight" className={stepperClass}>
-                        <Plus className="w-4 h-4" />
-                      </button>
-                      <span className="text-xs text-slate-500 w-5">{unitOf(set)}</span>
-                      <button onClick={() => update(setIndex, stepReps(set, -1))} aria-label="Fewer reps" className={stepperClass}>
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <span aria-label={`Set ${setIndex + 1} reps`} className="w-8 text-center text-slate-900 dark:text-white">
-                        {set.reps ?? 0}
-                      </span>
-                      <button onClick={() => update(setIndex, stepReps(set, 1))} aria-label="More reps" className={stepperClass}>
-                        <Plus className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => update(setIndex, toggleSet(set, new Date()))}
-                        aria-label={set.completed ? "Untick set" : "Complete set"}
-                        aria-pressed={set.completed}
-                        className={clsx(
-                          "ml-auto p-2 rounded-lg",
-                          set.completed ? "bg-emerald-500 text-white" : "bg-slate-100 dark:bg-slate-800"
-                        )}
-                      >
-                        <Check className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={() => change(exerciseIndex, exercise.sets.filter((_, i) => i !== setIndex))}
-                        aria-label="Remove set"
-                        className="p-2 text-slate-400"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <button
-                onClick={() => change(exerciseIndex, [...exercise.sets, nextSet(exercise.sets)])}
-                className="mt-3 text-sm font-semibold text-emerald-600"
-              >
-                + Set
-              </button>
-            </section>
-          );
-        })}
+              + Set
+            </button>
+          </section>
+        ))}
       </div>
     </main>
   );

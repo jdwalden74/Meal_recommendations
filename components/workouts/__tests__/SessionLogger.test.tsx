@@ -1,43 +1,137 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { SessionLogger } from "@/components/workouts/SessionLogger";
-import type { SessionExercise } from "@/lib/interfaces";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SessionExercise, WorkoutSet } from "@/lib/interfaces";
+import { findElements } from "./elementTree";
 
-const render = (initialExercises: SessionExercise[], lastSets: SessionExercise["sets"][]) =>
-  renderToStaticMarkup(
-    <SessionLogger sessionId="s1" name="Push day" initialExercises={initialExercises} lastSets={lastSets} />
-  );
+// SessionLogger is called as a plain function. useState hands back its initial value (or the one in
+// `state` for that call) and records each setter in call order: exercises, unsaved, save.
+// useEffect records the effect.
+const hooks = vi.hoisted(() => ({
+  setters: [] as ReturnType<typeof vi.fn>[],
+  state: new Map<number, unknown>(),
+  effects: [] as (() => unknown)[],
+}));
+vi.mock("react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react")>()),
+  useState: (initial: unknown) => {
+    const index = hooks.setters.push(vi.fn()) - 1;
+    const value = hooks.state.has(index) ? hooks.state.get(index) : typeof initial === "function" ? initial() : initial;
+    return [value, hooks.setters[index]];
+  },
+  useEffect: (effect: () => unknown) => hooks.effects.push(effect),
+}));
+const mocks = vi.hoisted(() => ({ putExercises: vi.fn() }));
+vi.mock("@/lib/workouts/sessionApi", () => ({ putExercises: mocks.putExercises }));
+
+import { SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
+import { SetRow } from "@/components/workouts/SetRow";
+
+const done: WorkoutSet = { weightKg: 60, reps: 8, completed: true };
+const todo: WorkoutSet = { reps: 8, completed: false };
+const bench: SessionExercise = { exerciseSlug: "bench", exerciseName: "Bench Press", sets: [done, todo] };
+const dips: SessionExercise = { exerciseSlug: "dips", exerciseName: "Dips", sets: [] };
+
+type ViewProps = Parameters<typeof SessionView>[0];
+const viewProps = (unsaved = false): ViewProps => ({ name: "Push day", exercises: [bench, dips], lastSets: [[done], []], unsaved, onChange: vi.fn() });
+
+beforeEach(() => {
+  hooks.setters.length = 0;
+  hooks.state.clear();
+  hooks.effects.length = 0;
+  mocks.putExercises.mockReset();
+});
+
+describe("SessionView", () => {
+  const rowsOf = (props: ViewProps) => findElements(SessionView(props), (element) => element.type === SetRow);
+
+  it("gives each set its number and the same set from last time", () => {
+    const rows = rowsOf(viewProps());
+
+    expect(rows.map(({ props }) => [props.set, props.number, props.last])).toEqual([
+      [done, 1, done],
+      [todo, 2, undefined],
+    ]);
+  });
+
+  it("a changed set replaces that set of that exercise", () => {
+    const props = viewProps();
+    const changed = { ...todo, completed: true };
+
+    (rowsOf(props)[1].props.onChange as (set: WorkoutSet) => void)(changed);
+
+    expect(props.onChange).toHaveBeenCalledWith(0, [done, changed]);
+  });
+
+  it("a removed set leaves the others", () => {
+    const props = viewProps();
+
+    (rowsOf(props)[0].props.onRemove as () => void)();
+
+    expect(props.onChange).toHaveBeenCalledWith(0, [todo]);
+  });
+
+  it("+ Set adds a set copying the last one, to that exercise only", () => {
+    const props = viewProps();
+    const addButtons = findElements(SessionView(props), (element) => element.props.children === "+ Set");
+
+    (addButtons[1].props.onClick as () => void)();
+
+    expect(props.onChange).toHaveBeenCalledWith(1, [{ completed: false }]);
+  });
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])("unsaved %s → 'Not saved, retrying' badge shown: %s", (unsaved, shown) => {
+    expect(renderToStaticMarkup(<SessionView {...viewProps(unsaved)} />).includes("Not saved, retrying")).toBe(shown);
+  });
+});
 
 describe("SessionLogger", () => {
-  const bench: SessionExercise = {
-    exerciseSlug: "bench",
-    exerciseName: "Bench Press",
-    sets: [
-      { enteredUnit: "kg", enteredWeight: 60, weightKg: 60, reps: 8, completed: true },
-      { reps: 10, completed: false },
-    ],
-  };
+  const open = () => SessionLogger({ sessionId: "s1", name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
+  const [setExercises, setUnsaved] = [() => hooks.setters[0], () => hooks.setters[1]];
 
-  it("shows each set with what was done last time, or a dash when there was no such set", () => {
-    const html = render([bench], [[{ enteredUnit: "kg", enteredWeight: 57.5, weightKg: 57.5, reps: 8, completed: true }]]);
+  afterEach(() => vi.unstubAllGlobals());
 
-    expect(html).toContain("Push day");
-    expect(html).toContain("Bench Press");
-    expect(html).toContain("Set 1 · last 57.5 kg × 8");
-    expect(html).toContain("Set 2 · last –");
+  it("an edit shows the new exercises and saves them to this session", async () => {
+    mocks.putExercises.mockResolvedValue(true);
+    const changed = { ...todo, completed: true };
+
+    (open().props.onChange as ViewProps["onChange"])(0, [done, changed]);
+
+    const next = [{ ...bench, sets: [done, changed] }, dips];
+    expect(setExercises()).toHaveBeenCalledWith(next);
+    expect(mocks.putExercises).toHaveBeenCalledWith("s1", next);
+    await vi.waitFor(() => expect(setUnsaved()).toHaveBeenLastCalledWith(false));
   });
 
-  it("shows a set's weight in the unit it was entered in, with its reps, and marks ticked sets", () => {
-    const html = render([bench], [[]]);
+  it("a failed save marks the session unsaved", async () => {
+    mocks.putExercises.mockResolvedValue(false);
 
-    expect(html).toMatch(/aria-label="Set 1 weight"[^>]*value="60"/);
-    expect(html).toMatch(/aria-label="Set 1 reps"[^>]*>8</);
-    expect(html).toMatch(/aria-label="Set 2 reps"[^>]*>10</);
-    expect(html).toMatch(/aria-label="Untick set" aria-pressed="true"/);
-    expect(html).toMatch(/aria-label="Complete set" aria-pressed="false"/);
+    (open().props.onChange as ViewProps["onChange"])(1, [todo]);
+
+    await vi.waitFor(() => expect(setUnsaved()).toHaveBeenLastCalledWith(true));
   });
 
-  it("starts without the not-saved badge", () => {
-    expect(render([bench], [[]])).not.toContain("Not saved, retrying");
+  it("while unsaved, coming back to the page saves the exercises again, until the effect is cleaned up", () => {
+    mocks.putExercises.mockResolvedValue(true);
+    const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("document", page);
+    hooks.state.set(1, true);
+
+    open();
+    const cleanup = hooks.effects[0]() as () => void;
+    page.dispatchEvent(new Event("visibilitychange"));
+    cleanup();
+    page.dispatchEvent(new Event("visibilitychange"));
+
+    expect(mocks.putExercises).toHaveBeenCalledOnce();
+    expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, dips]);
+  });
+
+  it("while saved, coming back to the page does nothing", () => {
+    open();
+
+    expect(hooks.effects[0]()).toBeUndefined();
   });
 });
