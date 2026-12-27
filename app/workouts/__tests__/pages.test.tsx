@@ -108,7 +108,8 @@ describe("session page", () => {
   });
 
   it("opens the user's session with last time's completed sets per exercise", async () => {
-    mocks.getSession.mockResolvedValueOnce({ name: "Push day", exercises: [bench, dips] });
+    const startedAt = new Date("2026-12-27T10:00:00Z");
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", startedAt, exercises: [bench, dips] });
     mocks.getLastFinishedWith
       .mockResolvedValueOnce({ exercises: [dips, { ...bench, sets: [done, skipped] }] })
       .mockResolvedValueOnce(null);
@@ -118,7 +119,13 @@ describe("session page", () => {
     expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "bench");
     expect(mocks.getLastFinishedWith).toHaveBeenCalledWith("user@example.com", "dips");
     expect(page.type).toBe(mocks.SessionLogger);
-    expect(page.props).toEqual({ sessionId: ID, name: "Push day", initialExercises: [bench, dips], lastSets: [[done], []] });
+    expect(page.props).toEqual({
+      sessionId: ID,
+      name: "Push day",
+      startedAt,
+      initialExercises: [bench, dips],
+      lastSets: [[done], []],
+    });
   });
 });
 

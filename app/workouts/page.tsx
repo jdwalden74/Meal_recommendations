@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 
 export const metadata = { title: "Workouts – NutriPlan" };
 
-const startClass = "bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-xl";
+const startClass = "bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-xl";
 
 export default async function WorkoutsPage() {
   const session = await getServerSession(authOptions);

@@ -27,5 +27,5 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     )
   );
 
-  return <SessionLogger sessionId={id} name={workout.name} initialExercises={workout.exercises} lastSets={lastSets} />;
+  return <SessionLogger sessionId={id} name={workout.name} startedAt={workout.startedAt} initialExercises={workout.exercises} lastSets={lastSets} />;
 }

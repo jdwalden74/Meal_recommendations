@@ -36,3 +36,12 @@ export async function startSession(templateId?: string): Promise<string | null> 
     return null;
   }
 }
+
+/**
+ * Finishes the session; true when it is finished. Call it only after a save of this session
+ * succeeded: the session is then the user's, so a 404 means an earlier finish whose reply was lost.
+ */
+export async function finishSession(sessionId: string): Promise<boolean> {
+  const res = await fetch(`/api/workouts/sessions/${sessionId}/finish`, { method: "POST" });
+  return res.ok || res.status === 404;
+}

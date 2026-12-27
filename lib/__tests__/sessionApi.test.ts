@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localIsoDate, putExercises, startSession } from "@/lib/workouts/sessionApi";
+import { finishSession, localIsoDate, putExercises, startSession } from "@/lib/workouts/sessionApi";
 
 const exercises = [{ exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ reps: 8, completed: true }] }];
 
@@ -75,5 +75,22 @@ describe("startSession", () => {
     vi.stubGlobal("fetch", vi.fn(fetch));
 
     await expect(startSession()).resolves.toBeNull();
+  });
+});
+
+describe("finishSession", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    [200, true],
+    [404, true], // already finished: an earlier finish's reply was lost
+    [500, false],
+  ])("POSTs to the session's finish route; a %i reply means finished = %s", async (status, finished) => {
+    const fetch = vi.fn().mockResolvedValue(new Response("{}", { status }));
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(finishSession("s1")).resolves.toBe(finished);
+
+    expect(fetch).toHaveBeenCalledWith("/api/workouts/sessions/s1/finish", { method: "POST" });
   });
 });
