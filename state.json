@@ -822,14 +822,15 @@
     },
     "G4a-2b-1": {
       "name": "Live logging, part 2b-1: set row + save helpers",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-27-g4a-2b-1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-27T06:55:00Z",
       "kind": "code",
-      "notes": "PR #89 at b689670, in review",
-      "pr": 89
+      "notes": "SetRow, putExercises, retryWhenVisible + tests; merged after 1 review",
+      "pr": 89,
+      "finished": "2026-12-27T06:58:00Z"
     }
   }
 }
