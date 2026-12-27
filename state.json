@@ -866,9 +866,9 @@
       "name": "Live logging, part 3c: add and remove exercises",
       "status": "in_review",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "kind": "code",
-      "notes": "add/remove exercise in a session (reuse ExerciseSearchSheet); also per-set kg/lb toggle, RPE/notes behind more, duration seconds input, save timeout, PRs on the finish card, stale remount on back/forward; reviewer nits from #91: set rows editable while finishing, finish PUT bypasses save queue, badge can stay after finish fails, duration uses phone clock",
+      "notes": "PR #92 round 1 CHANGES (added exercise not prefilled) fixed; re-review",
       "branch": "nightly/2026-12-27-g4a-3c",
       "started": "2026-12-27T07:08:00Z",
       "pr": 92
