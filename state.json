@@ -949,10 +949,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-28-g6-1",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-28T02:05:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review"
+      "notes": "round 1 changes: it.each titles printed dates not streak; fixing"
     }
   }
 }
