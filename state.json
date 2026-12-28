@@ -917,13 +917,13 @@
     },
     "G5-3": {
       "name": "History + per-exercise progress, part 3: progress chart",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-28-g5-3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-28T01:52:00-05:00",
       "kind": "code",
-      "notes": "plain-SVG chart with e1RM / best set / volume tabs on the exercise page; chart shaping pure + tested"
+      "notes": "PR open, round 1 review"
     }
   }
 }
