@@ -25,7 +25,7 @@ const workout = {
 
 const render = () => renderToStaticMarkup(<WorkoutRecord workout={workout} />);
 const setsOf = (html: string, name: string) =>
-  [...html.split(`>${name}</h2>`)[1].split("</section>")[0].matchAll(/<li>(.*?)<\/li>/g)].map(([, set]) => set);
+  [...html.split(`>${name}</a></h2>`)[1].split("</section>")[0].matchAll(/<li>(.*?)<\/li>/g)].map(([, set]) => set);
 
 describe("WorkoutRecord", () => {
   it("heads the record with the name, day and the finish summary of working sets", () => {
@@ -43,7 +43,11 @@ describe("WorkoutRecord", () => {
   });
 
   it("marks an exercise with no ticked sets as not done", () => {
-    expect(render()).toMatch(/Cable Fly<\/h2><p[^>]*>Not done</);
+    expect(render()).toMatch(/Cable Fly<\/a><\/h2><p[^>]*>Not done</);
+  });
+
+  it("links each exercise to its progress page", () => {
+    expect([...render().matchAll(/href="\/workouts\/exercise\/(\w+)"/g)].map(([, slug]) => slug)).toEqual(["bench", "dips", "flyes"]);
   });
 
   it("offers no way to change anything", () => {

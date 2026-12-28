@@ -1,6 +1,5 @@
 import type { SessionExercise } from "@/lib/interfaces";
-import { DEFAULT_WEIGHT_UNIT } from "@/lib/workouts/sessionSets";
-import { fromKg } from "@/lib/workouts/units";
+import { describeWeight } from "@/lib/workouts/sessionSets";
 
 export interface SessionSummary {
   minutes: number;
@@ -22,6 +21,5 @@ export function sessionSummary(exercises: SessionExercise[], startedAt: Date, fi
 
 /** The summary as one line, e.g. "52 min · 12 sets · 5000 lb lifted". */
 export function describeSummary({ minutes, sets, volumeKg }: SessionSummary): string {
-  const volume = Math.round(fromKg(volumeKg, DEFAULT_WEIGHT_UNIT));
-  return `${minutes} min · ${sets} ${sets === 1 ? "set" : "sets"} · ${volume} ${DEFAULT_WEIGHT_UNIT} lifted`;
+  return `${minutes} min · ${sets} ${sets === 1 ? "set" : "sets"} · ${describeWeight(volumeKg)} lifted`;
 }
