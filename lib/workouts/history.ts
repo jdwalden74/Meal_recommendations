@@ -6,11 +6,16 @@ export interface HistoryWeek {
   sessions: WorkoutSession[];
 }
 
+/** The Sunday starting the week of a "YYYY-MM-DD" date, as "YYYY-MM-DD" (like the meal calendar). */
+export function weekStartOf(date: string): string {
+  return format(startOfWeek(parseISO(date)), "yyyy-MM-dd");
+}
+
 /** Newest-first sessions grouped by the week of their date (design §5.4), keeping their order. */
 export function groupByWeek(sessions: WorkoutSession[]): HistoryWeek[] {
   const weeks: HistoryWeek[] = [];
   for (const session of sessions) {
-    const weekStart = format(startOfWeek(parseISO(session.date)), "yyyy-MM-dd");
+    const weekStart = weekStartOf(session.date);
     const current = weeks.at(-1);
     if (current?.weekStart === weekStart) current.sessions.push(session);
     else weeks.push({ weekStart, sessions: [session] });
