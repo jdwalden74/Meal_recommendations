@@ -2,14 +2,14 @@ import type { WorkoutSession } from "@/lib/interfaces";
 import { estimateOneRepMax } from "@/lib/workouts/oneRepMax";
 
 /** A ticked, non-warm-up set of at least one rep. Bodyweight sets have no weight: 0 kg added. */
-type LiftedSet = { weightKg: number; reps: number };
+export type LiftedSet = { weightKg: number; reps: number };
 
 export type PersonalRecord =
   | { exerciseSlug: string; kind: "heaviest_weight"; weightKg: number; reps: number }
   | { exerciseSlug: string; kind: "best_e1rm"; weightKg: number; reps: number; e1rmKg: number }
   | { exerciseSlug: string; kind: "most_reps"; weightKg: number; reps: number };
 
-function liftedSets(sessions: WorkoutSession[], exerciseSlug: string): LiftedSet[] {
+export function liftedSets(sessions: WorkoutSession[], exerciseSlug: string): LiftedSet[] {
   return sessions
     .flatMap((session) => session.exercises)
     .filter((done) => done.exerciseSlug === exerciseSlug)
@@ -27,14 +27,14 @@ function loaded(sets: LiftedSet[]): LiftedSet[] {
 }
 
 /** Loaded sets that have an estimated 1RM (12 reps or fewer), with it. */
-function withEstimates(sets: LiftedSet[]): EstimatedSet[] {
+export function withEstimates(sets: LiftedSet[]): EstimatedSet[] {
   return loaded(sets).flatMap((set) => {
     const e1rmKg = estimateOneRepMax(set.weightKg, set.reps);
     return e1rmKg === null ? [] : [{ ...set, e1rmKg }];
   });
 }
 
-function maxBy<T>(items: T[], score: (item: T) => number): T | undefined {
+export function maxBy<T>(items: T[], score: (item: T) => number): T | undefined {
   return items.reduce<T | undefined>((best, item) => (best === undefined || score(item) > score(best) ? item : best), undefined);
 }
 
