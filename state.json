@@ -943,6 +943,16 @@
       "name": "History + per-exercise progress (est. 1RM)",
       "status": "merged",
       "notes": "all parts merged: G5-1 #94, G5-2 #95, G5-3 #96, G5-4 #97"
+    },
+    "G6-1": {
+      "name": "Weekly summary, part 1: muscle volume + week streak",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-28-g6-1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-28T02:05:00-05:00",
+      "kind": "code",
+      "notes": "G6 split: part 1 pure functions (volume per muscle, sessions per week, streak); later: weekly goal preference, /workouts/week page"
     }
   }
 }
