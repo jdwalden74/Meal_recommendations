@@ -119,12 +119,13 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
     setSummary(sessionSummary(exercises, startedAt, new Date()));
   }
 
-  // Saves the latest sets, then goes back to the read-only session.
+  // Saves the latest sets, then goes back to the read-only session. Replace, not push: Back must not
+  // reopen the editor with its cached, pre-edit sets, which a tap would save over the edit.
   async function doneEditing() {
     setFinishStatus("finishing");
     const saved = await putExercises(sessionId, exercises).catch(() => false);
     if (!saved) return setFinishStatus("failed");
-    router.push(`/workouts/session/${sessionId}`);
+    router.replace(`/workouts/session/${sessionId}`);
   }
 
   if (summary) return <FinishCard name={name} summary={summary} />;

@@ -42,7 +42,7 @@ const mocks = vi.hoisted(() => ({
   useTimerAlarm: vi.fn(),
   unlockSound: vi.fn(),
   useWakeLock: vi.fn(),
-  push: vi.fn(),
+  replace: vi.fn(),
 }));
 vi.mock("@/lib/workouts/sessionApi", () => ({
   putExercises: mocks.putExercises,
@@ -52,7 +52,7 @@ vi.mock("@/lib/workouts/sessionApi", () => ({
 vi.mock("@/components/workouts/ExerciseSearchSheet", () => ({ ExerciseSearchSheet: mocks.ExerciseSearchSheet }));
 vi.mock("@/hooks/useTimerAlarm", () => ({ useTimerAlarm: mocks.useTimerAlarm }));
 vi.mock("@/hooks/useWakeLock", () => ({ useWakeLock: mocks.useWakeLock }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 
 import { FinishCard, SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
 import { SetRow } from "@/components/workouts/SetRow";
@@ -87,7 +87,7 @@ beforeEach(() => {
   mocks.unlockSound.mockReset();
   mocks.useTimerAlarm.mockReset().mockReturnValue(mocks.unlockSound);
   mocks.useWakeLock.mockReset();
-  mocks.push.mockReset();
+  mocks.replace.mockReset();
 });
 
 describe("SessionView", () => {
@@ -185,7 +185,6 @@ describe("SessionView", () => {
     expect(finish.props.disabled).toBe(disabled);
     expect(renderToStaticMarkup(<SessionView {...props} />).includes("finish the workout")).toBe(shown);
   });
-
 
   it("when editing, the button is 'Done editing' and a failure says the changes weren't saved", () => {
     const props = viewProps(false, "failed", true);
@@ -309,6 +308,10 @@ describe("SessionLogger", () => {
     const doneEditing = () => (viewOf(open(true)).props.onFinish as () => Promise<void>)();
     const setFinishStatus = () => hooks.setters[FINISH_STATUS_STATE];
 
+    it.each([true, false])("passes editing=%s to the view", (editing) => {
+      expect(viewOf(open(editing)).props.editing).toBe(editing);
+    });
+
     it("Done editing saves the latest sets and goes back to the session, without finishing it again", async () => {
       mocks.putExercises.mockResolvedValue(true);
 
@@ -317,7 +320,7 @@ describe("SessionLogger", () => {
       expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, dips]);
       expect(mocks.finishSession).not.toHaveBeenCalled();
       expect(setFinishStatus().mock.calls).toEqual([["finishing"]]);
-      expect(mocks.push).toHaveBeenCalledWith("/workouts/session/s1");
+      expect(mocks.replace).toHaveBeenCalledWith("/workouts/session/s1"); // replace: Back mustn't reopen the editor
     });
 
     it.each([
@@ -329,7 +332,7 @@ describe("SessionLogger", () => {
       await doneEditing();
 
       expect(setFinishStatus().mock.calls).toEqual([["finishing"], ["failed"]]);
-      expect(mocks.push).not.toHaveBeenCalled();
+      expect(mocks.replace).not.toHaveBeenCalled();
     });
 
     it("ticking a set saves it but starts no rest", () => {
