@@ -4,7 +4,7 @@ import { estimateOneRepMax } from "@/lib/workouts/oneRepMax";
 import { findPersonalRecords } from "@/lib/workouts/personalRecords";
 import { prefillSets } from "@/lib/workouts/prefill";
 import { fromKg, KG_PER_LB, toKg } from "@/lib/workouts/units";
-import { weeklyMuscleSets } from "@/lib/workouts/weeklyMuscleSets";
+import { weeklyMuscleSets, weeklyMuscleVolume } from "@/lib/workouts/weeklyMuscleSets";
 
 // ─── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -159,6 +159,34 @@ describe("weeklyMuscleSets", () => {
   it("is empty for a week with no working sets", () => {
     expect(weeklyMuscleSets([], library)).toEqual({});
     expect(weeklyMuscleSets([session({ bench: [done(60, 8, { completed: false })] })], library)).toEqual({});
+  });
+});
+
+describe("weeklyMuscleVolume", () => {
+  const library = [
+    { slug: "bench", primaryMuscles: ["chest" as const], secondaryMuscles: ["triceps" as const] },
+    { slug: "dips", primaryMuscles: ["triceps" as const], secondaryMuscles: ["chest" as const] },
+  ];
+
+  it("adds weight × reps in full to each main muscle and half to each helper muscle, across sessions", () => {
+    const week = [
+      session({ bench: [done(60, 8), done(60, 5)] }, "2026-12-21"), // 780 kg
+      session({ dips: [done(20, 10)] }, "2026-12-23"), // 200 kg
+    ];
+
+    expect(weeklyMuscleVolume(week, library)).toEqual({ chest: 780 + 100, triceps: 390 + 200 });
+  });
+
+  it("leaves out warm-ups, unticked sets, unknown exercises and bodyweight-only exercises", () => {
+    const week = [
+      session({
+        bench: [done(40, 10, { isWarmup: true }), done(100, 5, { completed: false }), done(50, 10)],
+        dips: [{ reps: 12, completed: true }],
+        mystery_lift: [done(50, 5)],
+      }),
+    ];
+
+    expect(weeklyMuscleVolume(week, library)).toEqual({ chest: 500, triceps: 250 });
   });
 });
 
