@@ -1,7 +1,7 @@
 import { UserPreferencesData } from "@/lib/datalayer";
 import { UserPreferences } from "@/lib/interfaces";
 import { getSessionUserId } from "@/lib/session";
-import { isServingCount, MAX_SERVINGS } from "@/lib/validation";
+import { isServingCount, isWeeklyWorkoutGoal, MAX_SERVINGS, MAX_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
 
 // ─── GET /api/preferences ──────────────────────────────────────────────────────
 // Returns the stored preferences for the authenticated user.
@@ -81,6 +81,9 @@ export async function PUT(request: Request) {
     if (body.defaultServings !== undefined && !isServingCount(body.defaultServings)) {
       errors.push(`defaultServings must be a whole number from 1 to ${MAX_SERVINGS} if provided.`);
     }
+    if (body.weeklyWorkoutGoal !== undefined && !isWeeklyWorkoutGoal(body.weeklyWorkoutGoal)) {
+      errors.push(`weeklyWorkoutGoal must be a whole number from 1 to ${MAX_WEEKLY_WORKOUT_GOAL} if provided.`);
+    }
 
     if (errors.length > 0) {
       return Response.json({ errors }, { status: 400 });
@@ -98,6 +101,7 @@ export async function PUT(request: Request) {
         maxCookTimeMinutes: body.maxCookTimeMinutes,
       }),
       ...(body.defaultServings !== undefined && { defaultServings: body.defaultServings }),
+      ...(body.weeklyWorkoutGoal !== undefined && { weeklyWorkoutGoal: body.weeklyWorkoutGoal }),
     };
 
     const prefsData = new UserPreferencesData();
