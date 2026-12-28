@@ -926,6 +926,16 @@
       "notes": "merged round 1; G5 left: edit a finished session (G5-4)",
       "pr": 96,
       "finished": "2026-12-28T01:57:00-05:00"
+    },
+    "G5-4": {
+      "name": "History + per-exercise progress, part 4: edit a finished session",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-28-g5-4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-28T01:58:00-05:00",
+      "kind": "code",
+      "notes": "Edit link on the record -> ?edit=1 opens SessionLogger in editing mode (no rest timer, Done editing saves and returns)"
     }
   }
 }
