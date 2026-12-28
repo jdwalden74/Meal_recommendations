@@ -905,13 +905,15 @@
     },
     "G5-2": {
       "name": "History + per-exercise progress, part 2: exercise progress data + table",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-28-g5-2",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-28T01:46:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes: best set rounded to whole lb; fixing"
+      "notes": "merged round 2; G5 left: SVG chart (G5-3), edit a finished session (G5-4)",
+      "pr": 95,
+      "finished": "2026-12-28T01:55:00-05:00"
     }
   }
 }
