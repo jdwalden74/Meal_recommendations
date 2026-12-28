@@ -955,6 +955,16 @@
       "notes": "merged round 2; G6 left: weekly goal preference (G6-2), weekly summary page (G6-3)",
       "pr": 98,
       "finished": "2026-12-28T02:15:00-05:00"
+    },
+    "G6-2": {
+      "name": "Weekly summary, part 2: weekly workout goal setting",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-28-g6-2",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-28T02:11:00-05:00",
+      "kind": "code",
+      "notes": "weeklyWorkoutGoal preference (1-7, default 3): interface, validation, PUT /api/preferences, profile field"
     }
   }
 }
