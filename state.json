@@ -890,6 +890,16 @@
       "notes": "end-time rest timer (restSeconds copied from template, default 2 min), RestBar countdown\u2192alert, useTimerAlarm beep+vibrate, useWakeLock; nits: 0 s rest rings, wake lock on finish card, alert under sheet",
       "pr": 93,
       "finished": "2026-12-27T07:28:00Z"
+    },
+    "G5-1": {
+      "name": "History + per-exercise progress, part 1: history list + finished session view",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-28-g5-1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-28T01:45:00-05:00",
+      "kind": "code",
+      "notes": "G5 split: part 1 history list + read-only finished session; later parts: edit a finished session, exercise progress page"
     }
   }
 }
