@@ -142,7 +142,7 @@ export default function ProfilePage() {
       budgetPerWeek: prefs.budgetPerWeek || undefined,
       maxCookTimeMinutes: prefs.maxCookTimeMinutes || undefined,
       defaultServings: prefs.defaultServings || undefined,
-      weeklyWorkoutGoal: prefs.weeklyWorkoutGoal || undefined,
+      weeklyWorkoutGoal: prefs.weeklyWorkoutGoal || DEFAULT_WEEKLY_WORKOUT_GOAL, // cleared → back to the default
     };
 
     try {
@@ -364,7 +364,7 @@ export default function ProfilePage() {
                 }
               />
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your goal for the weekly workout summary and its streak.
+                How many workouts a week you&apos;re aiming for.
               </p>
             </div>
           </CardContent>
