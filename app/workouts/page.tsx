@@ -25,6 +25,9 @@ export default async function WorkoutsPage() {
       <div className="container mx-auto px-4 py-6 max-w-2xl">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Workouts</h1>
+          <Link href="/workouts/history" className="ml-auto mr-4 text-sm font-semibold text-emerald-600">
+            History
+          </Link>
           <Link
             href="/workouts/templates/new"
             className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"

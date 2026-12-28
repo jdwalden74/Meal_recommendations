@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { WorkoutSessionData } from "@/lib/datalayer";
 import { SessionLogger } from "@/components/workouts/SessionLogger";
+import { WorkoutRecord } from "@/components/workouts/WorkoutRecord";
 import { isObjectId } from "@/lib/validation";
 import { completedSets } from "@/lib/workouts/prefill";
 import { notFound, redirect } from "next/navigation";
@@ -18,7 +19,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const sessionData = new WorkoutSessionData();
   const workout = await sessionData.getSession(userId, id);
   if (!workout) notFound();
-  if (workout.finishedAt) redirect("/workouts");
+  if (workout.finishedAt) return <WorkoutRecord workout={{ ...workout, finishedAt: workout.finishedAt }} />;
 
   // What was done last time, by exercise, for the "last" column (design §5.3).
   const slugs = [...new Set(workout.exercises.map((exercise) => exercise.exerciseSlug))];

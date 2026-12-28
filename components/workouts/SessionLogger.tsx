@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Exercise, SessionExercise, WorkoutSet } from "@/lib/interfaces";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { DEFAULT_WEIGHT_UNIT, nextSet, withExercise, withSets, withoutExercise } from "@/lib/workouts/sessionSets";
+import { nextSet, withExercise, withSets, withoutExercise } from "@/lib/workouts/sessionSets";
 import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
 import { fetchLastSets, finishSession, putExercises } from "@/lib/workouts/sessionApi";
 import { MAX_SESSION_EXERCISES } from "@/lib/validation";
-import { type SessionSummary, sessionSummary } from "@/lib/workouts/sessionSummary";
-import { fromKg } from "@/lib/workouts/units";
+import { type SessionSummary, describeSummary, sessionSummary } from "@/lib/workouts/sessionSummary";
 import { restEndsAt, restSecondsLeft } from "@/lib/workouts/restTimer";
 import { SetRow } from "@/components/workouts/SetRow";
 import { RestBar } from "@/components/workouts/RestBar";
@@ -139,14 +138,13 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
 }
 
 export function FinishCard({ name, summary }: { name: string; summary: SessionSummary }) {
-  const volume = Math.round(fromKg(summary.volumeKg, DEFAULT_WEIGHT_UNIT));
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="container mx-auto px-4 py-6 max-w-2xl">
         <section className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-100 dark:border-slate-800 text-center space-y-2">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{name} done</h1>
           <p className="text-slate-600 dark:text-slate-300">
-            {summary.minutes} min · {summary.sets} {summary.sets === 1 ? "set" : "sets"} · {volume} {DEFAULT_WEIGHT_UNIT} lifted
+            {describeSummary(summary)}
           </p>
           <Link href="/workouts" className="inline-block mt-2 text-sm font-semibold text-emerald-600">
             Back to workouts

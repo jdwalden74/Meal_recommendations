@@ -14,8 +14,10 @@ const mocks = vi.hoisted(() => ({
   getLastFinishedWith: vi.fn(),
   getTemplates: vi.fn(),
   getActiveSession: vi.fn(),
+  getFinishedSessions: vi.fn(),
   TemplateBuilder: () => null,
   SessionLogger: () => null,
+  WorkoutRecord: () => null,
   StartWorkoutButton: vi.fn(),
 }));
 
@@ -31,6 +33,7 @@ vi.mock("@/lib/datalayer", () => ({
       getSession: mocks.getSession,
       getLastFinishedWith: mocks.getLastFinishedWith,
       getActiveSession: mocks.getActiveSession,
+      getFinishedSessions: mocks.getFinishedSessions,
     };
   },
   ExerciseData: function ExerciseData() {
@@ -39,11 +42,13 @@ vi.mock("@/lib/datalayer", () => ({
 }));
 vi.mock("@/components/workouts/TemplateBuilder", () => ({ TemplateBuilder: mocks.TemplateBuilder }));
 vi.mock("@/components/workouts/SessionLogger", () => ({ SessionLogger: mocks.SessionLogger }));
+vi.mock("@/components/workouts/WorkoutRecord", () => ({ WorkoutRecord: mocks.WorkoutRecord }));
 vi.mock("@/components/workouts/StartWorkoutButton", () => ({ StartWorkoutButton: mocks.StartWorkoutButton }));
 
 import TemplatePage from "@/app/workouts/templates/[id]/page";
 import SessionPage from "@/app/workouts/session/[id]/page";
 import WorkoutsPage from "@/app/workouts/page";
+import WorkoutHistoryPage from "@/app/workouts/history/page";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const ID = "64b7f0c2a1b2c3d4e5f60718";
@@ -102,9 +107,15 @@ describe("session page", () => {
     expect(mocks.getSession).toHaveBeenCalledWith("user@example.com", ID);
   });
 
-  it("a finished session goes back to /workouts", async () => {
-    mocks.getSession.mockResolvedValueOnce({ name: "Push day", exercises: [bench], finishedAt: new Date() });
-    await expect(openSession(ID)).rejects.toThrow("NEXT_REDIRECT /workouts");
+  it("a finished session opens read-only, without looking up last time's sets", async () => {
+    const finished = { name: "Push day", exercises: [bench], finishedAt: new Date() };
+    mocks.getSession.mockResolvedValueOnce(finished);
+
+    const page = (await openSession(ID)) as ReactElement<Record<string, unknown>>;
+
+    expect(page.type).toBe(mocks.WorkoutRecord);
+    expect(page.props).toEqual({ workout: finished });
+    expect(mocks.getLastFinishedWith).not.toHaveBeenCalled();
   });
 
   it("opens the user's session with last time's completed sets per exercise, looked up once each", async () => {
@@ -158,5 +169,42 @@ describe("workouts home", () => {
 
     expect(html).toMatch(/href="\/workouts\/session\/open1"[^>]*>Leg day in progress/);
     expect(starts(html)).toEqual([]);
+  });
+
+  it("links to the workout history", async () => {
+    mocks.getActiveSession.mockResolvedValueOnce(null);
+    expect(renderToStaticMarkup(await WorkoutsPage())).toMatch(/href="\/workouts\/history"[^>]*>History</);
+  });
+});
+
+describe("workout history", () => {
+  const STARTED = new Date("2026-12-26T10:00:00Z");
+  const workout = (id: string, name: string, date: string) => ({
+    _id: id,
+    name,
+    date,
+    startedAt: STARTED,
+    finishedAt: new Date("2026-12-26T10:40:00Z"),
+    exercises: [{ exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ weightKg: 100, reps: 5, completed: true }] }],
+  });
+
+  it("lists the user's last 100 finished workouts by week, newest first, each linking to its record", async () => {
+    mocks.getFinishedSessions.mockResolvedValueOnce([
+      workout("s3", "Legs", "2026-12-26"),
+      workout("s2", "Push", "2026-12-21"),
+      workout("s1", "Pull", "2026-12-18"),
+    ]);
+
+    const html = renderToStaticMarkup(await WorkoutHistoryPage());
+
+    expect(mocks.getFinishedSessions).toHaveBeenCalledWith("user@example.com", 100);
+    expect([...html.matchAll(/Week of ([^<]*)/g)].map(([, week]) => week)).toEqual(["Sun, Dec 20", "Sun, Dec 13"]);
+    expect([...html.matchAll(/href="\/workouts\/session\/(\w+)"/g)].map(([, id]) => id)).toEqual(["s3", "s2", "s1"]);
+    expect(html).toContain("Sat, Dec 26 · 40 min · 1 set · 1102 lb lifted");
+  });
+
+  it("says so when nothing is finished yet", async () => {
+    mocks.getFinishedSessions.mockResolvedValueOnce([]);
+    expect(renderToStaticMarkup(await WorkoutHistoryPage())).toContain("No finished workouts yet.");
   });
 });
