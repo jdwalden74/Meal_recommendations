@@ -53,6 +53,7 @@ import WorkoutsPage from "@/app/workouts/page";
 import WorkoutHistoryPage from "@/app/workouts/history/page";
 import ExerciseProgressPage from "@/app/workouts/exercise/[slug]/page";
 import { renderToStaticMarkup } from "react-dom/server";
+import { toKg } from "@/lib/workouts/units";
 
 const ID = "64b7f0c2a1b2c3d4e5f60718";
 const open = (id: string) => TemplatePage({ params: Promise.resolve({ id }) });
@@ -240,16 +241,18 @@ describe("exercise progress", () => {
     mocks.getFinishedSessionsWith.mockResolvedValueOnce([
       finished("s2", "2026-12-26", [{ weightKg: 100, reps: 5 }, { weightKg: 90, reps: 8 }]),
       finished("s1", "2026-12-19", [{ reps: 15 }]),
+      finished("s0", "2026-12-12", [{ weightKg: toKg(22.5, "lb"), reps: 10 }]),
     ]);
 
     const html = await openExercise("bench");
 
     expect(html).toContain("Bench Press</h1>");
     expect(rows(html)).toEqual([
-      ["Sat, Dec 26", "220 lb × 5", "257 lb", "2690 lb"],
-      ["Sat, Dec 19", "15 reps", "–", "0 lb"],
+      ["Sat, Dec 26", "220.5 lb × 5", "257 lb", "2690 lb"],
+      ["Sat, Dec 19", "15 reps", "–", "–"],
+      ["Sat, Dec 12", "22.5 lb × 10", "30 lb", "225 lb"], // the set as lifted; totals in whole lb
     ]);
-    expect([...html.matchAll(/href="\/workouts\/session\/(\w+)"/g)].map(([, id]) => id)).toEqual(["s2", "s1"]);
+    expect([...html.matchAll(/href="\/workouts\/session\/(\w+)"/g)].map(([, id]) => id)).toEqual(["s2", "s1", "s0"]);
   });
 
   it("names an exercise missing from the library after its latest session", async () => {

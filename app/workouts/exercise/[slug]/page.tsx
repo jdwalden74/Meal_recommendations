@@ -3,18 +3,13 @@ import { authOptions } from "@/lib/auth";
 import { ExerciseData, WorkoutSessionData } from "@/lib/datalayer";
 import { exerciseProgress } from "@/lib/workouts/exerciseProgress";
 import { describeDate } from "@/lib/workouts/history";
-import { describeWeight } from "@/lib/workouts/sessionSets";
-import type { LiftedSet } from "@/lib/workouts/personalRecords";
+import { describeSet, describeWeight } from "@/lib/workouts/sessionSets";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 export const metadata = { title: "Exercise progress – NutriPlan" };
 
 const PROGRESS_LIMIT = 50; // sessions with this exercise, newest first
-
-function describeBestSet({ weightKg, reps }: LiftedSet): string {
-  return weightKg === 0 ? `${reps} reps` : `${describeWeight(weightKg)} × ${reps}`;
-}
 
 /** An exercise's progress (design §5.5): per session, the best estimated 1RM, best set and volume. */
 export default async function ExerciseProgressPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -59,9 +54,12 @@ export default async function ExerciseProgressPage({ params }: { params: Promise
                   <td className="p-3">
                     <Link href={`/workouts/session/${point.sessionId}`}>{describeDate(point.date)}</Link>
                   </td>
-                  <td className="p-3">{describeBestSet(point.bestSet)}</td>
+                  <td className="p-3">
+                    {/* To one decimal, like the session record, so it's the weight actually lifted; 0 kg reads as reps. */}
+                    {describeSet({ weightKg: point.bestSet.weightKg || undefined, reps: point.bestSet.reps, completed: true })}
+                  </td>
                   <td className="p-3">{point.e1rmKg === null ? "–" : describeWeight(point.e1rmKg)}</td>
-                  <td className="p-3">{describeWeight(point.volumeKg)}</td>
+                  <td className="p-3">{point.volumeKg === 0 ? "–" : describeWeight(point.volumeKg)}</td>
                 </tr>
               ))}
             </tbody>
