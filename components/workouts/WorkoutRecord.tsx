@@ -23,7 +23,9 @@ export function WorkoutRecord({ workout }: { workout: WorkoutSession & { finishe
           const done = exercise.sets.filter((set) => set.completed);
           return (
             <section key={index} className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-100 dark:border-slate-800">
-              <h2 className="font-semibold text-slate-900 dark:text-white">{exercise.exerciseName}</h2>
+              <h2 className="font-semibold text-slate-900 dark:text-white">
+                <Link href={`/workouts/exercise/${exercise.exerciseSlug}`}>{exercise.exerciseName}</Link>
+              </h2>
               {done.length === 0 ? (
                 <p className="text-sm text-slate-500">Not done</p>
               ) : (

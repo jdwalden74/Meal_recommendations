@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   getTemplates: vi.fn(),
   getActiveSession: vi.fn(),
   getFinishedSessions: vi.fn(),
+  getFinishedSessionsWith: vi.fn(),
   TemplateBuilder: () => null,
   SessionLogger: () => null,
   WorkoutRecord: () => null,
@@ -34,6 +35,7 @@ vi.mock("@/lib/datalayer", () => ({
       getLastFinishedWith: mocks.getLastFinishedWith,
       getActiveSession: mocks.getActiveSession,
       getFinishedSessions: mocks.getFinishedSessions,
+      getFinishedSessionsWith: mocks.getFinishedSessionsWith,
     };
   },
   ExerciseData: function ExerciseData() {
@@ -49,7 +51,9 @@ import TemplatePage from "@/app/workouts/templates/[id]/page";
 import SessionPage from "@/app/workouts/session/[id]/page";
 import WorkoutsPage from "@/app/workouts/page";
 import WorkoutHistoryPage from "@/app/workouts/history/page";
+import ExerciseProgressPage from "@/app/workouts/exercise/[slug]/page";
 import { renderToStaticMarkup } from "react-dom/server";
+import { toKg } from "@/lib/workouts/units";
 
 const ID = "64b7f0c2a1b2c3d4e5f60718";
 const open = (id: string) => TemplatePage({ params: Promise.resolve({ id }) });
@@ -206,5 +210,69 @@ describe("workout history", () => {
   it("says so when nothing is finished yet", async () => {
     mocks.getFinishedSessions.mockResolvedValueOnce([]);
     expect(renderToStaticMarkup(await WorkoutHistoryPage())).toContain("No finished workouts yet.");
+  });
+});
+
+describe("exercise progress", () => {
+  const openExercise = async (slug: string) =>
+    renderToStaticMarkup(await ExerciseProgressPage({ params: Promise.resolve({ slug }) }));
+  const finished = (id: string, date: string, sets: object[], exerciseName = "Bench Press") => ({
+    _id: id,
+    date,
+    exercises: [{ exerciseSlug: "bench", exerciseName, sets: sets.map((set) => ({ completed: true, ...set })) }],
+  });
+  const rows = (html: string) =>
+    [...html.matchAll(/<tr[^>]*><td[^>]*>(.*?)<\/tr>/g)].map(([, row]) =>
+      [...row.matchAll(/>([^<>]+)</g)].map(([, cell]) => cell)
+    );
+
+  it("looks up the user's exercise and their last 50 finished sessions with it", async () => {
+    mocks.getExercisesBySlugs.mockResolvedValueOnce([{ slug: "bench", name: "Bench Press" }]);
+    mocks.getFinishedSessionsWith.mockResolvedValueOnce([]);
+
+    await openExercise("bench");
+
+    expect(mocks.getExercisesBySlugs).toHaveBeenCalledWith("user@example.com", ["bench"]);
+    expect(mocks.getFinishedSessionsWith).toHaveBeenCalledWith("user@example.com", "bench", 50);
+  });
+
+  it("shows a row per session, newest first, with best set, estimated 1RM and volume in lb, linking to the session", async () => {
+    mocks.getExercisesBySlugs.mockResolvedValueOnce([{ slug: "bench", name: "Bench Press" }]);
+    mocks.getFinishedSessionsWith.mockResolvedValueOnce([
+      finished("s2", "2026-12-26", [{ weightKg: 100, reps: 5 }, { weightKg: 90, reps: 8 }]),
+      finished("s1", "2026-12-19", [{ reps: 15 }]),
+      finished("s0", "2026-12-12", [{ weightKg: toKg(22.5, "lb"), reps: 10 }]),
+    ]);
+
+    const html = await openExercise("bench");
+
+    expect(html).toContain("Bench Press</h1>");
+    expect(rows(html)).toEqual([
+      ["Sat, Dec 26", "220.5 lb × 5", "257 lb", "2690 lb"],
+      ["Sat, Dec 19", "15 reps", "–", "–"],
+      ["Sat, Dec 12", "22.5 lb × 10", "30 lb", "225 lb"], // the set as lifted; totals in whole lb
+    ]);
+    expect([...html.matchAll(/href="\/workouts\/session\/(\w+)"/g)].map(([, id]) => id)).toEqual(["s2", "s1", "s0"]);
+  });
+
+  it("names an exercise missing from the library after its latest session", async () => {
+    mocks.getExercisesBySlugs.mockResolvedValueOnce([]);
+    mocks.getFinishedSessionsWith.mockResolvedValueOnce([finished("s1", "2026-12-19", [{ weightKg: 60, reps: 5 }], "Old Bench")]);
+
+    expect(await openExercise("bench")).toContain("Old Bench</h1>");
+  });
+
+  it("says so when the exercise has no finished working sets yet", async () => {
+    mocks.getExercisesBySlugs.mockResolvedValueOnce([{ slug: "bench", name: "Bench Press" }]);
+    mocks.getFinishedSessionsWith.mockResolvedValueOnce([]);
+
+    expect(await openExercise("bench")).toContain("No finished working sets yet.");
+  });
+
+  it("an exercise that is neither in the library nor in the user's history is not found", async () => {
+    mocks.getExercisesBySlugs.mockResolvedValueOnce([]);
+    mocks.getFinishedSessionsWith.mockResolvedValueOnce([]);
+
+    await expect(openExercise("nope")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

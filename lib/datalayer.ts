@@ -489,6 +489,15 @@ export class WorkoutTemplateData extends DataLayer<WorkoutTemplate> {
   }
 }
 
+/** The user's finished sessions where they completed a set of this exercise. */
+function finishedWith(userId: string, exerciseSlug: string): Filter<WorkoutSession> {
+  return {
+    userId,
+    finishedAt: { $exists: true },
+    exercises: { $elemMatch: { exerciseSlug, "sets.completed": true } },
+  };
+}
+
 export class WorkoutSessionData extends DataLayer<WorkoutSession> {
   constructor() {
     super("workoutSessions");
@@ -542,14 +551,13 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
    */
   public async getLastFinishedWith(userId: string, exerciseSlug: string) {
     const collection = await this.getCollection();
-    return collection.findOne(
-      {
-        userId,
-        finishedAt: { $exists: true },
-        exercises: { $elemMatch: { exerciseSlug, "sets.completed": true } },
-      },
-      { sort: { date: -1, startedAt: -1 } }
-    );
+    return collection.findOne(finishedWith(userId, exerciseSlug), { sort: { date: -1, startedAt: -1 } });
+  }
+
+  /** The user's latest `limit` finished sessions with a completed set of this exercise, newest first (progress, design §5.5). */
+  public async getFinishedSessionsWith(userId: string, exerciseSlug: string, limit: number) {
+    const collection = await this.getCollection();
+    return collection.find(finishedWith(userId, exerciseSlug)).sort({ date: -1, startedAt: -1 }).limit(limit).toArray();
   }
 
   /** The user's latest `limit` finished sessions, newest first (history, design §5.4). */

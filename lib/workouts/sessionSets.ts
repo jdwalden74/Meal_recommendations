@@ -19,6 +19,11 @@ export function displayWeight(set: WorkoutSet): number | undefined {
   return Math.round(fromKg(set.weightKg, unitOf(set)) * 10) / 10;
 }
 
+/** A stored kg weight as whole pounds (the default unit), e.g. "1058 lb". */
+export function describeWeight(weightKg: number): string {
+  return `${Math.round(fromKg(weightKg, DEFAULT_WEIGHT_UNIT))} ${DEFAULT_WEIGHT_UNIT}`;
+}
+
 /** A set as text, e.g. "135 lb × 8" or "12 reps" without weight; "–" when there's no set. */
 export function describeSet(set: WorkoutSet | undefined): string {
   if (!set) return "–";

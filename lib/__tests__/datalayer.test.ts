@@ -645,6 +645,17 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     );
   });
 
+  it.each([ALICE, BOB])("getFinishedSessionsWith lists %s's latest finished sessions with a completed set of that exercise", async (user) => {
+    await new WorkoutSessionData().getFinishedSessionsWith(user, "Barbell_Squat", 50);
+    expect(coll("workoutSessions").find).toHaveBeenCalledWith({
+      userId: user,
+      finishedAt: { $exists: true },
+      exercises: { $elemMatch: { exerciseSlug: "Barbell_Squat", "sets.completed": true } },
+    });
+    expect(coll("workoutSessions").sort).toHaveBeenCalledWith({ date: -1, startedAt: -1 });
+    expect(coll("workoutSessions").limit).toHaveBeenCalledWith(50);
+  });
+
   it("finishSession returns null when the session is not the user's or already finished", async () => {
     coll("workoutSessions").findOneAndUpdate.mockResolvedValueOnce(null);
     await expect(new WorkoutSessionData().finishSession(ALICE, ID)).resolves.toBeNull();
