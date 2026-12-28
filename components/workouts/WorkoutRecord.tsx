@@ -14,7 +14,12 @@ export function WorkoutRecord({ workout }: { workout: WorkoutSession & { finishe
           ← History
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{workout.name}</h1>
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{workout.name}</h1>
+            <Link href={`/workouts/session/${workout._id}?edit=1`} className="text-sm font-semibold text-emerald-600">
+              Edit
+            </Link>
+          </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {describeDate(workout.date)} · {describeSummary(summary)}
           </p>

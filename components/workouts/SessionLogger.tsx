@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Exercise, SessionExercise, WorkoutSet } from "@/lib/interfaces";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { nextSet, withExercise, withSets, withoutExercise } from "@/lib/workouts/sessionSets";
 import { createSaver, retryWhenVisible } from "@/lib/workouts/saveQueue";
@@ -25,6 +26,7 @@ interface SessionLoggerProps {
   startedAt: Date;
   initialExercises: SessionExercise[];
   initialLastSets: LastSets;
+  editing?: boolean; // a finished session reopened from history: no rest timer, "Done editing" instead of finish
 }
 
 interface SessionViewProps {
@@ -33,14 +35,18 @@ interface SessionViewProps {
   lastSets: LastSets;
   unsaved: boolean;
   finishStatus: FinishStatus;
+  editing: boolean;
   onChange: (exerciseIndex: number, sets: WorkoutSet[]) => void;
   onRemoveExercise: (exerciseIndex: number) => void;
   onAddExercise: () => void;
   onFinish: () => void;
 }
 
-/** The live logging screen (design §5.3): every change is saved; a failed save is retried. */
-export function SessionLogger({ sessionId, name, startedAt, initialExercises, initialLastSets }: SessionLoggerProps) {
+/**
+ * The live logging screen (design §5.3): every change is saved; a failed save is retried. Also edits a
+ * finished session (design §5.4).
+ */
+export function SessionLogger({ sessionId, name, startedAt, initialExercises, initialLastSets, editing = false }: SessionLoggerProps) {
   const [exercises, setExercises] = useState(initialExercises);
   const [unsaved, setUnsaved] = useState(false);
   const [save] = useState(() =>
@@ -55,6 +61,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
   const [now, setNow] = useState(Date.now);
   const unlockSound = useTimerAlarm(restEnd !== null && restSecondsLeft(restEnd, now) === 0);
   useWakeLock();
+  const router = useRouter();
 
   useEffect(() => {
     if (unsaved) return retryWhenVisible(document, () => save(exercises));
@@ -74,7 +81,7 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
   // Ticking a set starts the rest timer; the tick is a tap, so the alarm's sound is unlocked then.
   function change(exerciseIndex: number, sets: WorkoutSet[]) {
     const startedAt = Date.now();
-    const endsAt = restEndsAt(exercises[exerciseIndex], sets, startedAt);
+    const endsAt = editing ? null : restEndsAt(exercises[exerciseIndex], sets, startedAt);
     if (endsAt !== null) {
       unlockSound();
       setRestEnd(endsAt);
@@ -112,6 +119,14 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
     setSummary(sessionSummary(exercises, startedAt, new Date()));
   }
 
+  // Saves the latest sets, then goes back to the read-only session.
+  async function doneEditing() {
+    setFinishStatus("finishing");
+    const saved = await putExercises(sessionId, exercises).catch(() => false);
+    if (!saved) return setFinishStatus("failed");
+    router.push(`/workouts/session/${sessionId}`);
+  }
+
   if (summary) return <FinishCard name={name} summary={summary} />;
   return (
     <>
@@ -121,10 +136,11 @@ export function SessionLogger({ sessionId, name, startedAt, initialExercises, in
         lastSets={lastSets}
         unsaved={unsaved}
         finishStatus={finishStatus}
+        editing={editing}
         onChange={change}
         onRemoveExercise={removeExercise}
         onAddExercise={() => setSearching(true)}
-        onFinish={finish}
+        onFinish={editing ? doneEditing : finish}
       />
       {restEnd !== null && <RestBar secondsLeft={restSecondsLeft(restEnd, now)} onDismiss={() => setRestEnd(null)} />}
       {searching && (
@@ -161,6 +177,7 @@ export function SessionView({
   lastSets,
   unsaved,
   finishStatus,
+  editing,
   onChange,
   onRemoveExercise,
   onAddExercise,
@@ -232,11 +249,11 @@ export function SessionView({
           disabled={finishStatus === "finishing"}
           className="w-full bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
         >
-          Finish workout
+          {editing ? "Done editing" : "Finish workout"}
         </button>
         {finishStatus === "failed" && (
           <p role="alert" className="text-sm text-center text-red-600">
-            Couldn&apos;t finish the workout. Check your connection and try again.
+            Couldn&apos;t {editing ? "save your changes" : "finish the workout"}. Check your connection and try again.
           </p>
         )}
       </div>

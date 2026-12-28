@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   useTimerAlarm: vi.fn(),
   unlockSound: vi.fn(),
   useWakeLock: vi.fn(),
+  push: vi.fn(),
 }));
 vi.mock("@/lib/workouts/sessionApi", () => ({
   putExercises: mocks.putExercises,
@@ -51,6 +52,7 @@ vi.mock("@/lib/workouts/sessionApi", () => ({
 vi.mock("@/components/workouts/ExerciseSearchSheet", () => ({ ExerciseSearchSheet: mocks.ExerciseSearchSheet }));
 vi.mock("@/hooks/useTimerAlarm", () => ({ useTimerAlarm: mocks.useTimerAlarm }));
 vi.mock("@/hooks/useWakeLock", () => ({ useWakeLock: mocks.useWakeLock }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 import { FinishCard, SessionLogger, SessionView } from "@/components/workouts/SessionLogger";
 import { SetRow } from "@/components/workouts/SetRow";
@@ -62,12 +64,13 @@ const bench: SessionExercise = { exerciseSlug: "bench", exerciseName: "Bench Pre
 const dips: SessionExercise = { exerciseSlug: "dips", exerciseName: "Dips", sets: [] };
 
 type ViewProps = Parameters<typeof SessionView>[0];
-const viewProps = (unsaved = false, finishStatus: ViewProps["finishStatus"] = "idle"): ViewProps => ({
+const viewProps = (unsaved = false, finishStatus: ViewProps["finishStatus"] = "idle", editing = false): ViewProps => ({
   name: "Push day",
   exercises: [bench, dips],
   lastSets: { bench: [done] },
   unsaved,
   finishStatus,
+  editing,
   onChange: vi.fn(),
   onRemoveExercise: vi.fn(),
   onAddExercise: vi.fn(),
@@ -84,6 +87,7 @@ beforeEach(() => {
   mocks.unlockSound.mockReset();
   mocks.useTimerAlarm.mockReset().mockReturnValue(mocks.unlockSound);
   mocks.useWakeLock.mockReset();
+  mocks.push.mockReset();
 });
 
 describe("SessionView", () => {
@@ -181,6 +185,16 @@ describe("SessionView", () => {
     expect(finish.props.disabled).toBe(disabled);
     expect(renderToStaticMarkup(<SessionView {...props} />).includes("finish the workout")).toBe(shown);
   });
+
+
+  it("when editing, the button is 'Done editing' and a failure says the changes weren't saved", () => {
+    const props = viewProps(false, "failed", true);
+    const html = renderToStaticMarkup(<SessionView {...props} />);
+
+    expect(html).toContain(">Done editing</button>");
+    expect(html).not.toContain("Finish workout");
+    expect(html).toContain("Couldn&#x27;t save your changes.");
+  });
 });
 
 describe("FinishCard", () => {
@@ -199,10 +213,10 @@ describe("FinishCard", () => {
 describe("SessionLogger", () => {
   const STARTED = new Date("2026-12-27T10:00:00Z");
   // One render: the hooks then hold this render's setters and effect.
-  const open = () => {
+  const open = (editing = false) => {
     hooks.setters.length = 0;
     hooks.effects.length = 0;
-    return SessionLogger({ sessionId: "s1", name: "Push day", startedAt: STARTED, initialExercises: [bench, dips], initialLastSets: { bench: [done] } });
+    return SessionLogger({ sessionId: "s1", name: "Push day", startedAt: STARTED, initialExercises: [bench, dips], initialLastSets: { bench: [done] }, editing });
   };
   const viewOf = (element: ReactNode) => findElements(element, (child) => child.type === SessionView)[0];
   const [setExercises, setUnsaved] = [() => hooks.setters[EXERCISES_STATE], () => hooks.setters[UNSAVED_STATE]];
@@ -288,6 +302,44 @@ describe("SessionLogger", () => {
       hooks.state.set(SUMMARY_STATE, summary);
 
       expect(open()).toEqual(<FinishCard name="Push day" summary={summary} />);
+    });
+  });
+
+  describe("editing a finished session", () => {
+    const doneEditing = () => (viewOf(open(true)).props.onFinish as () => Promise<void>)();
+    const setFinishStatus = () => hooks.setters[FINISH_STATUS_STATE];
+
+    it("Done editing saves the latest sets and goes back to the session, without finishing it again", async () => {
+      mocks.putExercises.mockResolvedValue(true);
+
+      await doneEditing();
+
+      expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, dips]);
+      expect(mocks.finishSession).not.toHaveBeenCalled();
+      expect(setFinishStatus().mock.calls).toEqual([["finishing"]]);
+      expect(mocks.push).toHaveBeenCalledWith("/workouts/session/s1");
+    });
+
+    it.each([
+      ["the save fails", () => Promise.resolve(false)],
+      ["the save can't be sent (offline)", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ])("when %s it says so and stays", async (_, save) => {
+      mocks.putExercises.mockImplementation(save);
+
+      await doneEditing();
+
+      expect(setFinishStatus().mock.calls).toEqual([["finishing"], ["failed"]]);
+      expect(mocks.push).not.toHaveBeenCalled();
+    });
+
+    it("ticking a set saves it but starts no rest", () => {
+      mocks.putExercises.mockResolvedValue(true);
+
+      (viewOf(open(true)).props.onChange as ViewProps["onChange"])(1, [{ ...todo, completed: true }]);
+
+      expect(mocks.putExercises).toHaveBeenCalledWith("s1", [bench, { ...dips, sets: [{ ...todo, completed: true }] }]);
+      expect(hooks.setters[REST_END_STATE]).not.toHaveBeenCalled();
+      expect(mocks.unlockSound).not.toHaveBeenCalled();
     });
   });
 
