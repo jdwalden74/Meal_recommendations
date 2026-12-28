@@ -917,13 +917,15 @@
     },
     "G5-3": {
       "name": "History + per-exercise progress, part 3: progress chart",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-28-g5-3",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-28T01:52:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review"
+      "notes": "merged round 1; G5 left: edit a finished session (G5-4)",
+      "pr": 96,
+      "finished": "2026-12-28T01:57:00-05:00"
     }
   }
 }
