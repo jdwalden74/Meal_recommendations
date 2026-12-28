@@ -893,13 +893,14 @@
     },
     "G5-1": {
       "name": "History + per-exercise progress, part 1: history list + finished session view",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-28-g5-1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-28T01:45:00-05:00",
       "kind": "code",
-      "notes": "G5 split: part 1 history list + read-only finished session; later parts: edit a finished session, exercise progress page"
+      "notes": "PR #94 open, round 1 review",
+      "pr": 94
     }
   }
 }
