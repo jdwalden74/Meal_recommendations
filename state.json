@@ -946,13 +946,15 @@
     },
     "G6-1": {
       "name": "Weekly summary, part 1: muscle volume + week streak",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-28-g6-1",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-28T02:05:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes: it.each titles printed dates not streak; fixing"
+      "notes": "merged round 2; G6 left: weekly goal preference (G6-2), weekly summary page (G6-3)",
+      "pr": 98,
+      "finished": "2026-12-28T02:15:00-05:00"
     }
   }
 }
