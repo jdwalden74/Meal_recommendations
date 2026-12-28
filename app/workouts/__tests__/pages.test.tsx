@@ -247,6 +247,7 @@ describe("exercise progress", () => {
     const html = await openExercise("bench");
 
     expect(html).toContain("Bench Press</h1>");
+    expect(html).toContain('aria-label="Est. 1RM from 30 lb to 257 lb"'); // the chart over the same sessions
     expect(rows(html)).toEqual([
       ["Sat, Dec 26", "220.5 lb × 5", "257 lb", "2690 lb"],
       ["Sat, Dec 19", "15 reps", "–", "–"],
