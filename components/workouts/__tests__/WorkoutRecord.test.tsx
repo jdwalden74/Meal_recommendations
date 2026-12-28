@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { ObjectId } from "mongodb";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WorkoutRecord } from "@/components/workouts/WorkoutRecord";
 
 const workout = {
+  _id: new ObjectId("64b7f0c2a1b2c3d4e5f60718"),
   userId: "user@example.com",
   name: "Push day",
   date: "2026-12-26",
@@ -50,7 +52,11 @@ describe("WorkoutRecord", () => {
     expect([...render().matchAll(/href="\/workouts\/exercise\/(\w+)"/g)].map(([, slug]) => slug)).toEqual(["bench", "dips", "flyes"]);
   });
 
-  it("offers no way to change anything", () => {
+  it("links to editing the workout", () => {
+    expect(render()).toMatch(/href="\/workouts\/session\/64b7f0c2a1b2c3d4e5f60718\?edit=1"[^>]*>Edit</);
+  });
+
+  it("offers no way to change anything in place", () => {
     expect(render()).not.toMatch(/<(button|input)/);
   });
 });

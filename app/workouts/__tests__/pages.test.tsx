@@ -94,7 +94,8 @@ describe("template page", () => {
 });
 
 describe("session page", () => {
-  const openSession = (id: string) => SessionPage({ params: Promise.resolve({ id }) });
+  const openSession = (id: string, search: { edit?: string } = {}) =>
+    SessionPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(search) });
   const done = { weightKg: 60, reps: 8, completed: true };
   const skipped = { weightKg: 70, reps: 5, completed: false };
   const bench = { exerciseSlug: "bench", exerciseName: "Bench Press", sets: [{ completed: false }] };
@@ -122,6 +123,25 @@ describe("session page", () => {
     expect(mocks.getLastFinishedWith).not.toHaveBeenCalled();
   });
 
+  it("a finished session with ?edit=1 opens in the logger for editing, with no last-time sets", async () => {
+    const startedAt = new Date("2026-12-27T10:00:00Z");
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", startedAt, exercises: [bench], finishedAt: new Date() });
+
+    const page = (await openSession(ID, { edit: "1" })) as ReactElement<Record<string, unknown>>;
+
+    expect(page.type).toBe(mocks.SessionLogger);
+    expect(page.props).toEqual({ sessionId: ID, name: "Push day", startedAt, initialExercises: [bench], initialLastSets: {}, editing: true });
+    expect(mocks.getLastFinishedWith).not.toHaveBeenCalled();
+  });
+
+  it("?edit=1 on a workout still in progress is just the live logger", async () => {
+    mocks.getSession.mockResolvedValueOnce({ name: "Push day", exercises: [] });
+
+    const page = (await openSession(ID, { edit: "1" })) as ReactElement<Record<string, unknown>>;
+
+    expect(page.props.editing).toBe(false);
+  });
+
   it("opens the user's session with last time's completed sets per exercise, looked up once each", async () => {
     const startedAt = new Date("2026-12-27T10:00:00Z");
     mocks.getSession.mockResolvedValueOnce({ name: "Push day", startedAt, exercises: [bench, dips, bench] });
@@ -141,6 +161,7 @@ describe("session page", () => {
       startedAt,
       initialExercises: [bench, dips, bench],
       initialLastSets: { bench: [done], dips: [] },
+      editing: false,
     });
   });
 });
