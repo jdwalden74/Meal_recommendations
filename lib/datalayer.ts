@@ -552,6 +552,16 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
     );
   }
 
+  /** The user's latest `limit` finished sessions, newest first (history, design §5.4). */
+  public async getFinishedSessions(userId: string, limit: number) {
+    const collection = await this.getCollection();
+    return collection
+      .find({ userId, finishedAt: { $exists: true } })
+      .sort({ date: -1, startedAt: -1 })
+      .limit(limit)
+      .toArray();
+  }
+
   /** The user's sessions dated from `from` to `to` (inclusive, YYYY-MM-DD), newest first. */
   public async getSessionsInRange(userId: string, from: string, to: string) {
     const collection = await this.getCollection();

@@ -1,7 +1,7 @@
 import { Check, Minus, Plus, X } from "lucide-react";
 import { clsx } from "clsx";
 import type { WorkoutSet } from "@/lib/interfaces";
-import { displayWeight, stepReps, stepWeight, toggleSet, unitOf, withWeight } from "@/lib/workouts/sessionSets";
+import { describeSet, displayWeight, stepReps, stepWeight, toggleSet, unitOf, withWeight } from "@/lib/workouts/sessionSets";
 
 interface SetRowProps {
   set: WorkoutSet;
@@ -14,12 +14,6 @@ interface SetRowProps {
 const stepperClass = "p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800";
 const numberClass =
   "w-14 text-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-slate-900 dark:text-white";
-
-function describeSet(set: WorkoutSet | undefined): string {
-  if (!set) return "–";
-  const weight = displayWeight(set);
-  return weight === undefined ? `${set.reps ?? 0} reps` : `${weight} ${unitOf(set)} × ${set.reps ?? 0}`;
-}
 
 /** One set on the session screen: weight and reps steppers, complete, remove. */
 export function SetRow({ set, number, last, onChange, onRemove }: SetRowProps) {

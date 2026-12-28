@@ -19,6 +19,13 @@ export function displayWeight(set: WorkoutSet): number | undefined {
   return Math.round(fromKg(set.weightKg, unitOf(set)) * 10) / 10;
 }
 
+/** A set as text, e.g. "135 lb × 8" or "12 reps" without weight; "–" when there's no set. */
+export function describeSet(set: WorkoutSet | undefined): string {
+  if (!set) return "–";
+  const weight = displayWeight(set);
+  return weight === undefined ? `${set.reps ?? 0} reps` : `${weight} ${unitOf(set)} × ${set.reps ?? 0}`;
+}
+
 /** The set with this weight (never below 0), in the set's unit and as kg; undefined clears it. */
 export function withWeight(set: WorkoutSet, weight: number | undefined): WorkoutSet {
   if (weight === undefined) return definedOnly({ ...set, weightKg: undefined, enteredWeight: undefined });

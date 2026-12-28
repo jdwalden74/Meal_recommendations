@@ -658,4 +658,11 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     });
     expect(coll("workoutSessions").sort).toHaveBeenCalledWith({ date: -1, startedAt: -1 });
   });
+
+  it.each([ALICE, BOB])("getFinishedSessions lists %s's latest finished sessions, newest first, up to the limit", async (user) => {
+    await new WorkoutSessionData().getFinishedSessions(user, 20);
+    expect(coll("workoutSessions").find).toHaveBeenCalledWith({ userId: user, finishedAt: { $exists: true } });
+    expect(coll("workoutSessions").sort).toHaveBeenCalledWith({ date: -1, startedAt: -1 });
+    expect(coll("workoutSessions").limit).toHaveBeenCalledWith(20);
+  });
 });
