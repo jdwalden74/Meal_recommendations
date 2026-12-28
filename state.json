@@ -929,13 +929,20 @@
     },
     "G5-4": {
       "name": "History + per-exercise progress, part 4: edit a finished session",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-28-g5-4",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-28T01:58:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes: router.push leaves ?edit=1 in history; fixing with replace"
+      "notes": "merged round 2; G5 complete",
+      "pr": 97,
+      "finished": "2026-12-28T02:08:00-05:00"
+    },
+    "G5": {
+      "name": "History + per-exercise progress (est. 1RM)",
+      "status": "merged",
+      "notes": "all parts merged: G5-1 #94, G5-2 #95, G5-3 #96, G5-4 #97"
     }
   }
 }
