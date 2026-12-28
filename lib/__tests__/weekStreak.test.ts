@@ -16,13 +16,13 @@ describe("sessionsInWeek", () => {
 
 describe("weekStreak (goal 2)", () => {
   it.each([
-    ["this week and the two before met it", ["2026-12-27", "2026-12-28", "2026-12-21", "2026-12-24", "2026-12-14", "2026-12-15"], 3],
-    ["this week isn't met yet: counts from last week", ["2026-12-28", "2026-12-21", "2026-12-24", "2026-12-14", "2026-12-15"], 2],
-    ["a week short of the goal ends it", ["2026-12-21", "2026-12-24", "2026-12-14", "2026-11-30", "2026-12-01"], 1],
-    ["a week with no sessions ends it", ["2026-12-21", "2026-12-24", "2026-12-07", "2026-12-08"], 1],
-    ["last week missed it, though this week is underway", ["2026-12-28", "2026-12-14", "2026-12-15"], 0],
-    ["there are no sessions", [], 0],
-  ])("is %s → %i", (_, dates, streak) => {
+    ["this week and the two before met it", 3, ["2026-12-27", "2026-12-28", "2026-12-21", "2026-12-24", "2026-12-14", "2026-12-15"]],
+    ["this week isn't met yet: counts from last week", 2, ["2026-12-28", "2026-12-21", "2026-12-24", "2026-12-14", "2026-12-15"]],
+    ["a week short of the goal ends it", 1, ["2026-12-21", "2026-12-24", "2026-12-14", "2026-11-30", "2026-12-01"]],
+    ["a week with no sessions ends it", 1, ["2026-12-21", "2026-12-24", "2026-12-07", "2026-12-08"]],
+    ["last week missed it, though this week is underway", 0, ["2026-12-28", "2026-12-14", "2026-12-15"]],
+    ["no sessions", 0, []],
+  ])("%s → %i", (_, streak, dates) => {
     expect(weekStreak(dates, 2, TODAY)).toBe(streak);
   });
 

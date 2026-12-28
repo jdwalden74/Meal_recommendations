@@ -19,7 +19,11 @@ export function weeklyMuscleSets(sessions: WorkoutSession[], exercises: MuscleLi
  * weeklyMuscleSets: in full to every main muscle and half to every helper muscle.
  */
 export function weeklyMuscleVolume(sessions: WorkoutSession[], exercises: MuscleLibrary): Partial<Record<MuscleGroup, number>> {
-  return tallyByMuscle(sessions, exercises, (sets) => sets.reduce((total, set) => total + (set.weightKg ?? 0) * (set.reps ?? 0), 0));
+  return tallyByMuscle(sessions, exercises, volumeOf);
+}
+
+function volumeOf(sets: WorkoutSet[]): number {
+  return sets.reduce((total, set) => total + (set.weightKg ?? 0) * (set.reps ?? 0), 0);
 }
 
 /** `amountOf` each exercise's ticked working sets, added to its muscles by their shares; zeros left out. */
