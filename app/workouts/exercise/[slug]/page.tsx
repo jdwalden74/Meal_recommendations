@@ -4,6 +4,7 @@ import { ExerciseData, WorkoutSessionData } from "@/lib/datalayer";
 import { exerciseProgress } from "@/lib/workouts/exerciseProgress";
 import { describeDate } from "@/lib/workouts/history";
 import { describeSet, describeWeight } from "@/lib/workouts/sessionSets";
+import { ProgressChart } from "@/components/workouts/ProgressChart";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -39,31 +40,34 @@ export default async function ExerciseProgressPage({ params }: { params: Promise
         {points.length === 0 ? (
           <p className="text-slate-500 dark:text-slate-400">No finished working sets yet.</p>
         ) : (
-          <table className="w-full text-sm text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
-            <thead className="text-slate-500 dark:text-slate-400">
-              <tr>
-                <th className="p-3">Date</th>
-                <th className="p-3">Best set</th>
-                <th className="p-3">Est. 1RM</th>
-                <th className="p-3">Volume</th>
-              </tr>
-            </thead>
-            <tbody className="text-slate-900 dark:text-white">
-              {points.map((point) => (
-                <tr key={point.sessionId} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="p-3">
-                    <Link href={`/workouts/session/${point.sessionId}`}>{describeDate(point.date)}</Link>
-                  </td>
-                  <td className="p-3">
-                    {/* To one decimal, like the session record, so it's the weight actually lifted; 0 kg reads as reps. */}
-                    {describeSet({ weightKg: point.bestSet.weightKg || undefined, reps: point.bestSet.reps, completed: true })}
-                  </td>
-                  <td className="p-3">{point.e1rmKg === null ? "–" : describeWeight(point.e1rmKg)}</td>
-                  <td className="p-3">{point.volumeKg === 0 ? "–" : describeWeight(point.volumeKg)}</td>
+          <>
+            <ProgressChart points={points} />
+            <table className="w-full text-sm text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+              <thead className="text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th className="p-3">Date</th>
+                  <th className="p-3">Best set</th>
+                  <th className="p-3">Est. 1RM</th>
+                  <th className="p-3">Volume</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="text-slate-900 dark:text-white">
+                {points.map((point) => (
+                  <tr key={point.sessionId} className="border-t border-slate-100 dark:border-slate-800">
+                    <td className="p-3">
+                      <Link href={`/workouts/session/${point.sessionId}`}>{describeDate(point.date)}</Link>
+                    </td>
+                    <td className="p-3">
+                      {/* To one decimal, like the session record, so it's the weight actually lifted; 0 kg reads as reps. */}
+                      {describeSet({ weightKg: point.bestSet.weightKg || undefined, reps: point.bestSet.reps, completed: true })}
+                    </td>
+                    <td className="p-3">{point.e1rmKg === null ? "–" : describeWeight(point.e1rmKg)}</td>
+                    <td className="p-3">{point.volumeKg === 0 ? "–" : describeWeight(point.volumeKg)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
       </div>
     </main>
