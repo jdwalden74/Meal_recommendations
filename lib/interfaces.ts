@@ -57,6 +57,7 @@ export interface UserPreferences {
   budgetPerWeek?: number;          // optional weekly grocery budget (USD)
   maxCookTimeMinutes?: number;     // optional max cook time per meal
   defaultServings?: number;        // whole 1–12: servings for generated recipes; 1 when unset
+  weeklyWorkoutGoal?: number;      // whole 1–7: workouts a week for the weekly summary; 3 when unset
   updatedAt: Date;
 }
 

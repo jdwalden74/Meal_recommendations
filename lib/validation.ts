@@ -468,6 +468,14 @@ function isFilledText(value: unknown, maxLength: number): value is string {
   return isText(value, maxLength) && value.trim() !== "";
 }
 
+export const MAX_WEEKLY_WORKOUT_GOAL = 7;
+export const DEFAULT_WEEKLY_WORKOUT_GOAL = 3; // when the user has no weeklyWorkoutGoal (James, 2026-12-12: decision 7)
+
+/** The weeklyWorkoutGoal preference: a whole number of workouts a week, 1 to MAX_WEEKLY_WORKOUT_GOAL. */
+export function isWeeklyWorkoutGoal(value: unknown): value is number {
+  return isWholeNumberIn(value, 1, MAX_WEEKLY_WORKOUT_GOAL);
+}
+
 /** A whole number of servings from 1 to MAX_SERVINGS (recipes and the defaultServings preference). */
 export function isServingCount(value: unknown): value is number {
   return isWholeNumberIn(value, 1, MAX_SERVINGS);

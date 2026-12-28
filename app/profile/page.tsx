@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { UserPreferences } from "@/lib/interfaces";
-import { DEFAULT_SERVINGS, MAX_SERVINGS } from "@/lib/validation";
+import { DEFAULT_SERVINGS, DEFAULT_WEEKLY_WORKOUT_GOAL, MAX_SERVINGS, MAX_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
 
 // ─── Tag input ─────────────────────────────────────────────────────────────────
 
@@ -91,6 +91,7 @@ const EMPTY: Omit<UserPreferences, "_id" | "userId" | "updatedAt"> = {
   budgetPerWeek: undefined,
   maxCookTimeMinutes: undefined,
   defaultServings: DEFAULT_SERVINGS,
+  weeklyWorkoutGoal: DEFAULT_WEEKLY_WORKOUT_GOAL,
 };
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
@@ -124,6 +125,7 @@ export default function ProfilePage() {
             budgetPerWeek: data.budgetPerWeek,
             maxCookTimeMinutes: data.maxCookTimeMinutes,
             defaultServings: data.defaultServings ?? DEFAULT_SERVINGS,
+            weeklyWorkoutGoal: data.weeklyWorkoutGoal ?? DEFAULT_WEEKLY_WORKOUT_GOAL,
           });
         }
       })
@@ -140,6 +142,7 @@ export default function ProfilePage() {
       budgetPerWeek: prefs.budgetPerWeek || undefined,
       maxCookTimeMinutes: prefs.maxCookTimeMinutes || undefined,
       defaultServings: prefs.defaultServings || undefined,
+      weeklyWorkoutGoal: prefs.weeklyWorkoutGoal || undefined,
     };
 
     try {
@@ -345,6 +348,23 @@ export default function ProfilePage() {
               />
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 How many people recipes from &quot;Get recipe&quot; are written for.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="weeklyWorkoutGoal">Workouts per Week</Label>
+              <Input
+                id="weeklyWorkoutGoal"
+                type="number"
+                min={1}
+                max={MAX_WEEKLY_WORKOUT_GOAL}
+                step={1}
+                value={prefs.weeklyWorkoutGoal ?? ""}
+                onChange={(e) =>
+                  setField("weeklyWorkoutGoal", e.target.value ? Number(e.target.value) : undefined)
+                }
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Your goal for the weekly workout summary and its streak.
               </p>
             </div>
           </CardContent>

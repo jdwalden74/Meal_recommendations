@@ -71,6 +71,11 @@ describe("preferences: PUT invalid body → 400", () => {
       { ...valid, defaultServings },
       "defaultServings must be a whole number from 1 to 12 if provided.",
     ]),
+    ...[0, 8, 2.5, "3", null].map((weeklyWorkoutGoal): [string, unknown, string] => [
+      `weeklyWorkoutGoal ${JSON.stringify(weeklyWorkoutGoal)}`,
+      { ...valid, weeklyWorkoutGoal },
+      "weeklyWorkoutGoal must be a whole number from 1 to 7 if provided.",
+    ]),
   ];
 
   for (const [label, body, message] of bodies) {
@@ -107,6 +112,12 @@ describe("preferences: valid requests reach the data layer", () => {
     const res = await PUT(jsonRequest(URL, "PUT", { ...valid, defaultServings }));
     expect(res.status).toBe(200);
     expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, defaultServings });
+  });
+
+  it.each([1, 7])("PUT saves weeklyWorkoutGoal %i", async (weeklyWorkoutGoal) => {
+    const res = await PUT(jsonRequest(URL, "PUT", { ...valid, weeklyWorkoutGoal }));
+    expect(res.status).toBe(200);
+    expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, weeklyWorkoutGoal });
   });
 
   it("PUT saves only known fields for the signed-in user", async () => {
