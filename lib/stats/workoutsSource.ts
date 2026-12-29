@@ -6,6 +6,7 @@ import { weekStartOf } from "@/lib/workouts/history";
 import { liftedSets, maxBy, withEstimates } from "@/lib/workouts/personalRecords";
 import { sessionSummary } from "@/lib/workouts/sessionSummary";
 import { weeklyMuscleSets } from "@/lib/workouts/weeklyMuscleSets";
+import { sessionsInWeek } from "@/lib/workouts/weekStreak";
 
 // Workout stats for Wrapped (docs/design/workout-tracker.md §7). Only finished sessions and their
 // ticked, non-warm-up sets count; `basis` is unset because planned vs. eaten doesn't apply.
@@ -100,9 +101,10 @@ function oneRepMaxGains(sessions: WorkoutSession[]): { label: string; value: num
 
 /** Sessions in each Sunday-start week that touches the range, zeros included, oldest first. */
 function sessionsPerWeek(sessions: WorkoutSession[], from: string, to: string): { date: string; value: number }[] {
+  const dates = sessions.map((session) => session.date);
   const points = [];
   for (let week = weekStartOf(from); week <= to; week = format(addWeeks(parseISO(week), 1), "yyyy-MM-dd")) {
-    points.push({ date: week, value: sessions.filter((session) => weekStartOf(session.date) === week).length });
+    points.push({ date: week, value: sessionsInWeek(dates, week) });
   }
   return points;
 }

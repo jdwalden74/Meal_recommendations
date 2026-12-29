@@ -41,13 +41,16 @@ const record = (workout: WorkoutSession): WorkoutRecord => ({
   exercises: [BENCH, SQUAT].filter((exercise) => workout.exercises.some((d) => d.exerciseSlug === exercise.slug)),
 });
 
+// Newest first, the order load gets them in, so first vs. last has to be worked out.
 const MONTH = [
   session(1, 45, [done("bench", [lift(40, 10, { isWarmup: true }), lift(100, 5), lift(100, 5)])]), // bench e1RM 116.7
   session(3, 60, [done("squat", [lift(140, 5), lift(150, 3, { completed: false })])]), // squat e1RM 163.3
   session(8, 50, [done("bench", [lift(105, 5)]), done("squat", [lift(140, 5)])]),
   session(22, 55, [done("bench", [lift(110, 3)], "Bench Press (barbell)"), done("squat", [lift(150, 5)])]), // 121, 175
   session(29, 0, [done("bench", [lift(200, 5)])]), // still in progress
-].map(record);
+]
+  .map(record)
+  .reverse();
 
 const values = (stats: Stat[]) => Object.fromEntries(stats.map((stat) => [stat.id, stat.value]));
 
@@ -100,6 +103,12 @@ describe("computeWorkoutStats on a fixture month", () => {
       kind: "ranking",
       items: [{ label: "Squat", value: 1 }],
     });
+  });
+
+  it("lists at most the top 5 exercises", () => {
+    const six = ["a", "b", "c", "d", "e", "f"].map((slug) => done(slug, [lift(20, 10)], slug.toUpperCase()));
+    const stats = computeWorkoutStats([record(session(1, 30, six))], ctx);
+    expect(values(stats)["workouts.topExercises"]).toMatchObject({ items: { length: 5 } });
   });
 
   it("leaves out the 1RM gains when no exercise gained over two or more sessions", () => {
