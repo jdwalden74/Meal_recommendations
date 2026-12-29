@@ -1018,14 +1018,15 @@
     },
     "W3": {
       "name": "Ratings stats source",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-29-w3",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-29T01:58:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES (sort) fixed in 6661699; awaiting round 2",
-      "pr": 103
+      "notes": "merged round 2",
+      "pr": 103,
+      "finished": "2026-12-29T02:22:00-05:00"
     }
   }
 }
