@@ -33,11 +33,11 @@ const values = (stats: Stat[]) => Object.fromEntries(stats.map((stat) => [stat.i
 const recipes = (count: number) => ({ kind: "number", value: count, unit: "recipes" });
 
 describe("computeCookbookStats", () => {
-  it("counts recipes added to the cookbook in the range, new favourites, top tags and recipes cooked", () => {
+  it("counts recipes added to the cookbook in the range, new favourites, top tags and recipes last cooked", () => {
     const stats = computeCookbookStats(
       [
         recipe({ tags: ["Dinner", "Quick"], isFavorite: true, lastCooked: DEC_10 }),
-        recipe({ tags: ["dinner ", "Spicy"] }),
+        recipe({ tags: ["dinner ", "Spicy", "DINNER", " "] }), // one recipe counts once per tag; blanks skipped
         recipe({ tags: ["Quick", "Dinner"], source: "generated", savedToCookbook: true }),
         recipe({ tags: ["Dinner"], source: "generated", lastCooked: DEC_10 }), // cooked, but never saved to the cookbook
         recipe({ tags: ["Old"], isFavorite: true, createdAt: NOV_10, lastCooked: DEC_10 }), // added before the range
@@ -57,7 +57,7 @@ describe("computeCookbookStats", () => {
           { label: "Spicy", value: 1 },
         ],
       },
-      "cookbook.recipesCooked": recipes(3),
+      "cookbook.recipesLastCooked": recipes(3),
     });
     expect(stats.every((stat) => stat.sourceId === "cookbook")).toBe(true);
   });
@@ -70,9 +70,15 @@ describe("computeCookbookStats", () => {
     });
   });
 
+  it("counts a recipe only by its latest cook: one cooked in the range and again after it is left out", () => {
+    const cookedAgainInJanuary = recipe({ createdAt: NOV_10, lastCooked: new Date(2027, 0, 5) });
+    expect(computeCookbookStats([cookedAgainInJanuary], ctx)).toEqual([]);
+  });
+
   it.each([
-    ["only cooked", [recipe({ createdAt: NOV_10, lastCooked: DEC_10 })], ["cookbook.recipesCooked"]],
-    ["only added", [recipe({})], ["cookbook.recipesAdded", "cookbook.favourites", "cookbook.topTags"]],
+    ["only cooked", [recipe({ createdAt: NOV_10, lastCooked: DEC_10 })], ["cookbook.recipesLastCooked"]],
+    ["only added, with tags", [recipe({ tags: ["Quick"] })], ["cookbook.recipesAdded", "cookbook.favourites", "cookbook.topTags"]],
+    ["only added, untagged", [recipe({})], ["cookbook.recipesAdded", "cookbook.favourites"]],
     ["nothing in the range", [recipe({ createdAt: NOV_10 })], []],
     ["no recipes", [], []],
   ])("with recipes %s, leaves out the empty groups", (_, input, ids) => {

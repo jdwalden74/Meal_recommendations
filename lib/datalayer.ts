@@ -314,12 +314,12 @@ export class RecipeData extends DataLayer<Recipe> {
     return collection.find({ userId, _id: { $in: objectIds } }).toArray();
   }
 
-  /** The user's recipes added or last cooked on the days `from` to `to` (inclusive, YYYY-MM-DD, server time). */
+  /** The user's recipes added or last cooked on the days `from` to `to` (inclusive, YYYY-MM-DD, server time), oldest first. */
   public async getRecipesInRange(userId: string, from: string, to: string) {
     const collection = await this.getCollection();
     const { start, end } = rangeBounds({ from, to });
     const inRange = { $gte: start, $lt: end };
-    return collection.find({ userId, $or: [{ createdAt: inRange }, { lastCooked: inRange }] }).toArray();
+    return collection.find({ userId, $or: [{ createdAt: inRange }, { lastCooked: inRange }] }).sort({ createdAt: 1 }).toArray();
   }
 
   /** The user's newest recipe generated for a meal with this name key (see recipeNameKey). */
