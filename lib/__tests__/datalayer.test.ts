@@ -181,6 +181,17 @@ describe("MealRatingData.addRating", () => {
   });
 });
 
+describe("MealPlanData.getPlansInRange", () => {
+  it.each([ALICE, BOB])("lists %s's week plans overlapping the range, oldest first", async (user) => {
+    await new MealPlanData().getPlansInRange(user, "2026-12-01", "2026-12-31");
+    expect(coll("mealPlans").find).toHaveBeenCalledWith({
+      userId: user,
+      weekStartDate: { $gte: "2026-11-25", $lte: "2026-12-31" }, // a week from Nov 25 ends on Dec 1
+    });
+    expect(coll("mealPlans").sort).toHaveBeenCalledWith({ weekStartDate: 1 });
+  });
+});
+
 // ─── MealPlanData.upsertDay ────────────────────────────────────────────────────
 
 describe("MealPlanData.upsertDay and updateMealPlanDays", () => {
