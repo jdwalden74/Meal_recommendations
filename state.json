@@ -1014,8 +1014,17 @@
       "status": "needs_james",
       "attempts": 0,
       "kind": "code",
-      "notes": "Question in PR #102: new compared with what? (a) all earlier history (b) previous equal period (recommended, via W5) (c) drop it",
-      "pr": 102
+      "notes": "Question in PR #102: new compared with what? (a) all earlier history (b) previous equal period (recommended, via W5) (c) drop it (asked in PR #102 body)"
+    },
+    "W3": {
+      "name": "Ratings stats source",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-29-w3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-29T01:58:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
