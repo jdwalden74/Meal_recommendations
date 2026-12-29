@@ -1030,13 +1030,14 @@
     },
     "W3b": {
       "name": "Cookbook stats source",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-29-w3b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-29T02:05:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR open, round 1 review",
+      "pr": 104
     }
   }
 }
