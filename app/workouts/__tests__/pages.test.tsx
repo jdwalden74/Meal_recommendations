@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getTemplate: vi.fn(),
@@ -16,9 +16,12 @@ const mocks = vi.hoisted(() => ({
   getActiveSession: vi.fn(),
   getFinishedSessions: vi.fn(),
   getFinishedSessionsWith: vi.fn(),
+  getSessionsInRange: vi.fn(),
+  getPreferences: vi.fn(),
   TemplateBuilder: () => null,
   SessionLogger: () => null,
   WorkoutRecord: () => null,
+  LocalDaySync: ({ path, today }: { path: string; today: string }) => `synced ${path} to ${today}`,
   StartWorkoutButton: vi.fn(),
 }));
 
@@ -36,15 +39,20 @@ vi.mock("@/lib/datalayer", () => ({
       getActiveSession: mocks.getActiveSession,
       getFinishedSessions: mocks.getFinishedSessions,
       getFinishedSessionsWith: mocks.getFinishedSessionsWith,
+      getSessionsInRange: mocks.getSessionsInRange,
     };
   },
   ExerciseData: function ExerciseData() {
     return { getExercisesBySlugs: mocks.getExercisesBySlugs };
   },
+  UserPreferencesData: function UserPreferencesData() {
+    return { getPreferences: mocks.getPreferences };
+  },
 }));
 vi.mock("@/components/workouts/TemplateBuilder", () => ({ TemplateBuilder: mocks.TemplateBuilder }));
 vi.mock("@/components/workouts/SessionLogger", () => ({ SessionLogger: mocks.SessionLogger }));
 vi.mock("@/components/workouts/WorkoutRecord", () => ({ WorkoutRecord: mocks.WorkoutRecord }));
+vi.mock("@/components/workouts/LocalDaySync", () => ({ LocalDaySync: mocks.LocalDaySync }));
 vi.mock("@/components/workouts/StartWorkoutButton", () => ({ StartWorkoutButton: mocks.StartWorkoutButton }));
 
 import TemplatePage from "@/app/workouts/templates/[id]/page";
@@ -52,6 +60,7 @@ import SessionPage from "@/app/workouts/session/[id]/page";
 import WorkoutsPage from "@/app/workouts/page";
 import WorkoutHistoryPage from "@/app/workouts/history/page";
 import ExerciseProgressPage from "@/app/workouts/exercise/[slug]/page";
+import WeeklySummaryPage from "@/app/workouts/week/page";
 import { renderToStaticMarkup } from "react-dom/server";
 import { toKg } from "@/lib/workouts/units";
 
@@ -196,9 +205,11 @@ describe("workouts home", () => {
     expect(starts(html)).toEqual([]);
   });
 
-  it("links to the workout history", async () => {
+  it("links to the workout history and this week's summary", async () => {
     mocks.getActiveSession.mockResolvedValueOnce(null);
-    expect(renderToStaticMarkup(await WorkoutsPage())).toMatch(/href="\/workouts\/history"[^>]*>History</);
+    const html = renderToStaticMarkup(await WorkoutsPage());
+    expect(html).toMatch(/href="\/workouts\/history"[^>]*>History</);
+    expect(html).toMatch(/href="\/workouts\/week"[^>]*>This week</);
   });
 });
 
@@ -296,5 +307,92 @@ describe("exercise progress", () => {
     mocks.getFinishedSessionsWith.mockResolvedValueOnce([]);
 
     await expect(openExercise("nope")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("weekly summary", () => {
+  const TODAY = new Date(2026, 11, 29, 12); // Tue Dec 29 2026, local time; the week starts Sun Dec 27
+  const set = (fields: object) => ({ completed: true, ...fields });
+  const workout = (date: string, exercises: object[], finished = true) => ({
+    date,
+    exercises,
+    ...(finished && { finishedAt: new Date() }),
+  });
+  const bench = { exerciseSlug: "bench", sets: [100, 100, 100].map((weightKg) => set({ weightKg, reps: 5 })) };
+  const plank = { exerciseSlug: "plank", sets: [set({ reps: 1 })] };
+  const squat = { exerciseSlug: "squat", sets: [set({ weightKg: 140, reps: 5 })] };
+  const library = [
+    { slug: "bench", primaryMuscles: ["chest"], secondaryMuscles: ["triceps"] },
+    { slug: "plank", primaryMuscles: ["abs"], secondaryMuscles: [] },
+  ];
+  // Each body row's cell texts.
+  const rows = (html: string) =>
+    [...html.matchAll(/<tr[^>]*>(<td.*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/>([^<>]+)</g)].map(([, cell]) => cell));
+  const openWeek = async (search: { today?: string } = {}) =>
+    renderToStaticMarkup(await WeeklySummaryPage({ searchParams: Promise.resolve(search) }));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(TODAY);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("looks up the user's sessions from a year back to the end of this week, and their goal", async () => {
+    mocks.getSessionsInRange.mockResolvedValueOnce([]);
+    mocks.getPreferences.mockResolvedValueOnce(null);
+
+    await openWeek();
+
+    expect(mocks.getSessionsInRange).toHaveBeenCalledWith("user@example.com", "2025-12-28", "2027-01-02");
+    expect(mocks.getPreferences).toHaveBeenCalledWith("user@example.com");
+  });
+
+  it("shows this week's finished workouts against the goal, the streak, and sets and volume per muscle, most sets first", async () => {
+    mocks.getPreferences.mockResolvedValueOnce({ weeklyWorkoutGoal: 2 });
+    mocks.getSessionsInRange.mockResolvedValueOnce([
+      workout("2026-12-29", [bench], false), // in progress: not counted yet
+      workout("2026-12-28", [plank, bench]),
+      workout("2026-12-25", [squat]),
+      workout("2026-12-21", [squat]),
+      workout("2026-12-18", [squat]),
+      workout("2026-12-15", [squat]),
+    ]);
+    mocks.getExercisesBySlugs.mockResolvedValueOnce(library);
+
+    const html = await openWeek();
+
+    expect(html).toContain("Week of Sun, Dec 27");
+    expect(html).toMatch(/>1 of 2<\/span>workouts/);
+    expect(html).toMatch(/>2<\/span>weeks in a row/); // the last two weeks met the goal; this one isn't over
+    expect(mocks.getExercisesBySlugs).toHaveBeenCalledWith("user@example.com", ["plank", "bench"]);
+    expect(rows(html)).toEqual([
+      ["chest", "3", "3307 lb"],
+      ["triceps", "1.5", "1653 lb"], // a helper muscle: half the sets and volume
+      ["abs", "1", "–"], // no weight lifted
+    ]);
+  });
+
+  it("with no preferences and nothing finished this week, uses the default goal of 3 and says so", async () => {
+    mocks.getPreferences.mockResolvedValueOnce(null);
+    mocks.getSessionsInRange.mockResolvedValueOnce([workout("2026-12-20", [squat])]);
+
+    const html = await openWeek();
+
+    expect(html).toMatch(/>0 of 3<\/span>workouts/);
+    expect(html).toMatch(/>0<\/span>weeks in a row/);
+    expect(html).toContain("No finished working sets this week yet.");
+    expect(mocks.getExercisesBySlugs).not.toHaveBeenCalled();
+  });
+
+  it("uses the user's day from ?today= over the server's, when it is a real date", async () => {
+    mocks.getPreferences.mockResolvedValue(null);
+    mocks.getSessionsInRange.mockResolvedValue([]);
+
+    const html = await openWeek({ today: "2027-01-03" });
+    expect(html).toContain("Week of Sun, Jan 3"); // already Sunday for the user
+    expect(html).toContain("synced /workouts/week to 2027-01-03"); // the browser checks the day it was rendered for
+    expect(mocks.getSessionsInRange).toHaveBeenLastCalledWith("user@example.com", "2026-01-04", "2027-01-09");
+
+    expect(await openWeek({ today: "2027-02-30" })).toContain("Week of Sun, Dec 27"); // not a date: the server's day
   });
 });
