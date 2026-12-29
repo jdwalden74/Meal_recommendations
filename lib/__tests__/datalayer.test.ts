@@ -181,6 +181,14 @@ describe("MealRatingData.addRating", () => {
   });
 });
 
+describe("RecipeData.getRecipesInRange", () => {
+  it.each([ALICE, BOB])("lists %s's recipes added or last cooked on the range's days", async (user) => {
+    await new RecipeData().getRecipesInRange(user, "2026-12-01", "2026-12-31");
+    const inRange = { $gte: new Date(2026, 11, 1), $lt: new Date(2027, 0, 1) };
+    expect(coll("recipes").find).toHaveBeenCalledWith({ userId: user, $or: [{ createdAt: inRange }, { lastCooked: inRange }] });
+  });
+});
+
 describe("MealRatingData.getRatingsInRange", () => {
   it.each([ALICE, BOB])("lists %s's ratings made from the first day's start to the end of the last day, oldest first", async (user) => {
     await new MealRatingData().getRatingsInRange(user, "2026-12-01", "2026-12-31");

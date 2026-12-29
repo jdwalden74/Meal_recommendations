@@ -19,6 +19,7 @@ import {
   SessionExercise,
 } from "./interfaces";
 import { MY_COOKBOOK_FILTER } from "./recipeViews";
+import { rangeBounds } from "./stats/dateRange";
 
 // ─── Base ──────────────────────────────────────────────────────────────────────
 
@@ -258,10 +259,8 @@ export class MealRatingData extends DataLayer<MealRating> {
   /** The user's ratings made on the days `from` to `to` (inclusive, YYYY-MM-DD, server time), oldest first. */
   public async getRatingsInRange(userId: string, from: string, to: string) {
     const collection = await this.getCollection();
-    return collection
-      .find({ userId, ratedAt: { $gte: parseISO(from), $lt: addDays(parseISO(to), 1) } })
-      .sort({ ratedAt: 1 })
-      .toArray();
+    const { start, end } = rangeBounds({ from, to });
+    return collection.find({ userId, ratedAt: { $gte: start, $lt: end } }).sort({ ratedAt: 1 }).toArray();
   }
 
   /** Return the mean rating across all ratings for a specific meal. */
@@ -313,6 +312,14 @@ export class RecipeData extends DataLayer<Recipe> {
     const collection = await this.getCollection();
     const objectIds = ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
     return collection.find({ userId, _id: { $in: objectIds } }).toArray();
+  }
+
+  /** The user's recipes added or last cooked on the days `from` to `to` (inclusive, YYYY-MM-DD, server time). */
+  public async getRecipesInRange(userId: string, from: string, to: string) {
+    const collection = await this.getCollection();
+    const { start, end } = rangeBounds({ from, to });
+    const inRange = { $gte: start, $lt: end };
+    return collection.find({ userId, $or: [{ createdAt: inRange }, { lastCooked: inRange }] }).toArray();
   }
 
   /** The user's newest recipe generated for a meal with this name key (see recipeNameKey). */
