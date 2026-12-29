@@ -1,5 +1,6 @@
 import { addDays, format, parseISO } from "date-fns";
 import { MealPlanData } from "@/lib/datalayer";
+import { mealNameKey } from "@/lib/stats/mealName";
 import { weekStartOf } from "@/lib/workouts/history";
 import type { DayMeals, Meal, MealType, NutritionalInfo } from "@/lib/interfaces";
 import type { Stat, StatValue, StatsContext, StatsDataSource } from "@/lib/stats/types";
@@ -108,7 +109,7 @@ function longestFullStreak(days: DayMeals[]): number {
 function countByName(meals: Meal[]): { label: string; value: number }[] {
   const counts = new Map<string, { label: string; value: number }>();
   for (const meal of meals) {
-    const key = meal.name.trim().toLowerCase().replace(/\s+/g, " ");
+    const key = mealNameKey(meal.name);
     const entry = counts.get(key) ?? { label: meal.name.trim(), value: 0 };
     entry.value++;
     counts.set(key, entry);

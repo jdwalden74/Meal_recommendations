@@ -52,6 +52,8 @@ describe("ratings: POST invalid body → 400", () => {
     ["rating 6", { ...valid, rating: 6 }, "rating must be an integer between 1 and 5."],
     ["rating 3.5", { ...valid, rating: 3.5 }, "rating must be an integer between 1 and 5."],
     ["rating as string", { ...valid, rating: "4" }, "rating must be an integer between 1 and 5."],
+    ["unknown mealType", { ...valid, mealType: "brunch" }, "mealType must be one of breakfast, lunch, dinner, snack if provided."],
+    ["mealType null", { ...valid, mealType: null }, "mealType must be one of breakfast, lunch, dinner, snack if provided."],
     ["missing nutrition", { ...valid, nutrition: undefined }, "nutrition must be an object."],
     [
       "negative calories",
@@ -132,5 +134,10 @@ describe("ratings: valid requests reach the data layer", () => {
       nutrition: { ...nutrition, fiber: 8 },
       ratedAt: expect.any(Date),
     });
+  });
+
+  it("POST keeps the meal's type when given", async () => {
+    await POST(jsonRequest(URL, "POST", { ...valid, mealType: "dinner" }));
+    expect(data.ratings.addRating).toHaveBeenCalledWith(expect.objectContaining({ mealType: "dinner" }));
   });
 });

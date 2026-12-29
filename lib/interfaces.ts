@@ -116,6 +116,7 @@ export interface MealRating {
   mealName: string;
   rating: number; // 1–5
   nutrition: NutritionalInfo;
+  mealType?: MealType; // snapshot of the meal's type when rated; older ratings have none
   ratedAt: Date;
 }
 

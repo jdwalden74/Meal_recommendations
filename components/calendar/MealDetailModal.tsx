@@ -146,6 +146,7 @@ export function MealDetailModal({
                   mealId={meal.id}
                   mealName={meal.name}
                   nutrition={meal.nutrition}
+                  mealType={meal.type}
                 />
               </div>
             </div>

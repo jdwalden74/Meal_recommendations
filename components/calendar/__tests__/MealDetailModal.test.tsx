@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { MealDetailModal } from "@/components/calendar/MealDetailModal";
 import type { Meal } from "@/components/calendar/types";
 
-vi.mock("@/components/ui/StarRating", () => ({ StarRating: () => null }));
+const mocks = vi.hoisted(() => ({ StarRating: vi.fn(() => null) }));
+vi.mock("@/components/ui/StarRating", () => ({ StarRating: mocks.StarRating }));
 
 const meal = (overrides: Partial<Meal> = {}): Meal => ({
   id: "m1",
@@ -27,6 +28,13 @@ const render = (props: Partial<Parameters<typeof MealDetailModal>[0]> = {}) =>
       {...props}
     />
   );
+
+describe("MealDetailModal rating", () => {
+  it("rates the meal with its type, so ratings can be compared by meal", () => {
+    render();
+    expect(mocks.StarRating).toHaveBeenCalledWith(expect.objectContaining({ mealId: "m1", mealType: "dinner" }), undefined);
+  });
+});
 
 describe("MealDetailModal recipe actions", () => {
   it('offers "Get recipe" for a meal without a recipe', () => {
