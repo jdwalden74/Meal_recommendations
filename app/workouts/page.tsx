@@ -25,7 +25,10 @@ export default async function WorkoutsPage() {
       <div className="container mx-auto px-4 py-6 max-w-2xl">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Workouts</h1>
-          <Link href="/workouts/history" className="ml-auto mr-4 text-sm font-semibold text-emerald-600">
+          <Link href="/workouts/week" className="ml-auto mr-4 text-sm font-semibold text-emerald-600">
+            This week
+          </Link>
+          <Link href="/workouts/history" className="mr-4 text-sm font-semibold text-emerald-600">
             History
           </Link>
           <Link
