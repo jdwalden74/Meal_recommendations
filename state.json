@@ -987,14 +987,15 @@
     },
     "W1": {
       "name": "Stats engine: types + registry",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-29-w1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-29T01:48:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review",
-      "pr": 101
+      "notes": "merged round 1; note for W5: only=[] means no sources",
+      "pr": 101,
+      "finished": "2026-12-29T01:52:00-05:00"
     }
   }
 }
