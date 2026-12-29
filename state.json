@@ -997,16 +997,23 @@
       "pr": 101,
       "finished": "2026-12-29T01:52:00-05:00"
     },
-    "W2": {
-      "name": "Meals stats source",
+    "W2-1": {
+      "name": "Meals stats source, part 1",
       "status": "in_review",
       "branch": "nightly/2026-12-29-w2",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-29T01:50:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review",
+      "notes": "round 1 CHANGES fixed in 0abfd9f; awaiting round 2; new meals tried split to W2-2",
       "pr": 102
+    },
+    "W2-2": {
+      "name": "Meals stats source, part 2: new meals tried",
+      "status": "needs_james",
+      "attempts": 0,
+      "kind": "code",
+      "notes": "Question in PR #102: new compared with what? (a) all earlier history (b) previous equal period (recommended, via W5) (c) drop it"
     }
   }
 }
