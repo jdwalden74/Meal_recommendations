@@ -1039,6 +1039,16 @@
       "notes": "merged round 2; times cooked needs a cook log (not built)",
       "pr": 104,
       "finished": "2026-12-29T02:20:00-05:00"
+    },
+    "W4": {
+      "name": "Workouts stats source",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-29-w4",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-29T02:11:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
