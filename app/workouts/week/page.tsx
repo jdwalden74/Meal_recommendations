@@ -2,29 +2,33 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ExerciseData, UserPreferencesData, WorkoutSessionData } from "@/lib/datalayer";
 import type { MuscleGroup } from "@/lib/interfaces";
-import { DEFAULT_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
+import { DEFAULT_WEEKLY_WORKOUT_GOAL, isValidIsoDate } from "@/lib/validation";
 import { describeDate, weekStartOf } from "@/lib/workouts/history";
 import { localIsoDate } from "@/lib/workouts/sessionApi";
 import { describeWeight } from "@/lib/workouts/sessionSets";
-import { sessionsInWeek, weekStreak } from "@/lib/workouts/weekStreak";
+import { weekStreak } from "@/lib/workouts/weekStreak";
 import { weeklyMuscleSets, weeklyMuscleVolume } from "@/lib/workouts/weeklyMuscleSets";
+import { LocalDaySync } from "@/components/workouts/LocalDaySync";
 import { addDays, addWeeks, format, parseISO } from "date-fns";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "This week – NutriPlan" };
 
+const PATH = "/workouts/week";
 const STREAK_LOOKBACK_WEEKS = 52; // the streak counts back at most a year
 
 const isoDate = (day: Date) => format(day, "yyyy-MM-dd");
 
 /** This week's workouts (design §5.7): sets and volume per muscle group, sessions vs. the weekly goal, week streak. */
-export default async function WeeklySummaryPage() {
+export default async function WeeklySummaryPage({ searchParams }: { searchParams: Promise<{ today?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) redirect("/login");
   const userId = session.user.email;
 
-  const today = localIsoDate(new Date());
+  // The user's day from the browser (LocalDaySync); the server's day only until that arrives.
+  const { today: browserToday } = await searchParams;
+  const today = isValidIsoDate(browserToday) ? browserToday : localIsoDate(new Date());
   const weekStart = weekStartOf(today);
   const weekStartDay = parseISO(weekStart);
   const [sessions, preferences] = await Promise.all([
@@ -49,6 +53,7 @@ export default async function WeeklySummaryPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <LocalDaySync path={PATH} today={today} />
       <div className="container mx-auto px-4 py-6 max-w-2xl space-y-4">
         <div>
           <Link href="/workouts" className="text-sm font-semibold text-emerald-600">
@@ -60,7 +65,7 @@ export default async function WeeklySummaryPage() {
         <div className="grid grid-cols-2 gap-3">
           <p className="bg-white dark:bg-slate-900 rounded-xl px-4 py-3 border border-slate-100 dark:border-slate-800 text-slate-900 dark:text-white">
             <span className="block text-2xl font-bold">
-              {sessionsInWeek(dates, weekStart)} of {goal}
+              {thisWeek.length} of {goal}
             </span>
             workouts
           </p>

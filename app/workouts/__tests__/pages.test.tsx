@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   TemplateBuilder: () => null,
   SessionLogger: () => null,
   WorkoutRecord: () => null,
+  LocalDaySync: ({ path, today }: { path: string; today: string }) => `synced ${path} to ${today}`,
   StartWorkoutButton: vi.fn(),
 }));
 
@@ -51,6 +52,7 @@ vi.mock("@/lib/datalayer", () => ({
 vi.mock("@/components/workouts/TemplateBuilder", () => ({ TemplateBuilder: mocks.TemplateBuilder }));
 vi.mock("@/components/workouts/SessionLogger", () => ({ SessionLogger: mocks.SessionLogger }));
 vi.mock("@/components/workouts/WorkoutRecord", () => ({ WorkoutRecord: mocks.WorkoutRecord }));
+vi.mock("@/components/workouts/LocalDaySync", () => ({ LocalDaySync: mocks.LocalDaySync }));
 vi.mock("@/components/workouts/StartWorkoutButton", () => ({ StartWorkoutButton: mocks.StartWorkoutButton }));
 
 import TemplatePage from "@/app/workouts/templates/[id]/page";
@@ -323,9 +325,11 @@ describe("weekly summary", () => {
     { slug: "bench", primaryMuscles: ["chest"], secondaryMuscles: ["triceps"] },
     { slug: "plank", primaryMuscles: ["abs"], secondaryMuscles: [] },
   ];
+  // Each body row's cell texts.
   const rows = (html: string) =>
     [...html.matchAll(/<tr[^>]*>(<td.*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/>([^<>]+)</g)].map(([, cell]) => cell));
-  const openWeek = async () => renderToStaticMarkup(await WeeklySummaryPage());
+  const openWeek = async (search: { today?: string } = {}) =>
+    renderToStaticMarkup(await WeeklySummaryPage({ searchParams: Promise.resolve(search) }));
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -378,5 +382,17 @@ describe("weekly summary", () => {
     expect(html).toMatch(/>0<\/span>weeks in a row/);
     expect(html).toContain("No finished working sets this week yet.");
     expect(mocks.getExercisesBySlugs).not.toHaveBeenCalled();
+  });
+
+  it("uses the user's day from ?today= over the server's, when it is a real date", async () => {
+    mocks.getPreferences.mockResolvedValue(null);
+    mocks.getSessionsInRange.mockResolvedValue([]);
+
+    const html = await openWeek({ today: "2027-01-03" });
+    expect(html).toContain("Week of Sun, Jan 3"); // already Sunday for the user
+    expect(html).toContain("synced /workouts/week to 2027-01-03"); // the browser checks the day it was rendered for
+    expect(mocks.getSessionsInRange).toHaveBeenLastCalledWith("user@example.com", "2026-01-04", "2027-01-09");
+
+    expect(await openWeek({ today: "2027-02-30" })).toContain("Week of Sun, Dec 27"); // not a date: the server's day
   });
 });
