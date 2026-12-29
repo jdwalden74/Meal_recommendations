@@ -1030,14 +1030,15 @@
     },
     "W3b": {
       "name": "Cookbook stats source",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-29-w3b",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-29T02:05:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES fixed; awaiting round 2",
-      "pr": 104
+      "notes": "merged round 2; times cooked needs a cook log (not built)",
+      "pr": 104,
+      "finished": "2026-12-29T02:20:00-05:00"
     }
   }
 }
