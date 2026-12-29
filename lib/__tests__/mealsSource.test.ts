@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DayMeals, Meal, MealType } from "@/lib/interfaces";
+import type { Stat, StatsContext } from "@/lib/stats/types";
+
+const mocks = vi.hoisted(() => ({ getPlansInRange: vi.fn() }));
+vi.mock("@/lib/datalayer", () => ({
+  MealPlanData: function MealPlanData() {
+    return { getPlansInRange: mocks.getPlansInRange };
+  },
+}));
+
+import { computeMealStats, mealsSource } from "@/lib/stats/mealsSource";
+
+const USER = "user@example.com";
+const DECEMBER = { from: "2026-12-01", to: "2026-12-31" };
+const ctx = (caloricTarget?: number): StatsContext => ({ userId: USER, range: DECEMBER, caloricTarget });
+
+// [calories, protein, carbs, fat]; no fiber or sodium, like most saved meals
+const MACROS = {
+  Oatmeal: [400, 20, 60, 10],
+  "Chicken Salad": [600, 40, 30, 25],
+  "Salmon Bowl": [1000, 50, 90, 40],
+  Pasta: [900, 30, 120, 30],
+  Apple: [100, 0, 25, 0],
+};
+/** A meal of `dish`, its name written as `writtenAs` (to check names match loosely). */
+const meal = (type: MealType, dish: keyof typeof MACROS, writtenAs: string = dish): Meal => {
+  const [calories, protein, carbs, fat] = MACROS[dish];
+  return { id: `${type}-${dish}`, name: writtenAs, type, time: "", image: "", nutrition: { calories, protein, carbs, fat } };
+};
+const day = (date: string, ...meals: Meal[]): DayMeals => ({ date, status: "planned", meals });
+const full = (date: string, lunch: keyof typeof MACROS, dinner: keyof typeof MACROS) =>
+  day(date, meal("breakfast", "Oatmeal"), meal("lunch", lunch), meal("dinner", dinner));
+
+// Full days (breakfast, lunch and dinner) on the 21st, 22nd, 25th and 26th: the longest run is 2.
+const WEEK = [
+  full("2026-12-21", "Chicken Salad", "Salmon Bowl"), // 2000 kcal
+  day("2026-12-22", meal("breakfast", "Oatmeal", " oatmeal "), meal("lunch", "Chicken Salad", "Chicken  salad"), meal("dinner", "Pasta"), meal("snack", "Apple")), // 2000 kcal
+  day("2026-12-23"), // nothing planned
+  day("2026-12-24", meal("breakfast", "Oatmeal"), meal("lunch", "Chicken Salad")), // 1000 kcal, no dinner
+  full("2026-12-25", "Pasta", "Salmon Bowl"), // 2300 kcal
+  full("2026-12-26", "Chicken Salad", "Salmon Bowl"), // 2000 kcal
+];
+
+const values = (stats: Stat[]) => Object.fromEntries(stats.map((stat) => [stat.id, stat.value]));
+const number = (value: number, unit: string) => ({ kind: "number", value, unit });
+
+describe("computeMealStats on a fixture week", () => {
+  it("counts every planned meal on the days with meals as eaten", () => {
+    const stats = computeMealStats(WEEK, ctx(2000));
+
+    expect(values(stats)).toEqual({
+      "meals.daysEaten": number(5, "days"),
+      "meals.mealsEaten": number(15, "meals"),
+      "meals.longestFullStreak": number(2, "days"),
+      "meals.avgCalories": number(1860, "kcal"), // 9300 / 5 days
+      "meals.avgProtein": number(94, "g"),
+      "meals.avgCarbs": number(191, "g"),
+      "meals.avgFat": number(66, "g"),
+      "meals.daysOnTarget": number(3, "days"), // 2000 ±10%: not 1000 or 2300
+      "meals.distinctMeals": number(5, "meals"), // names match ignoring case and spacing
+      "meals.topMeals": {
+        kind: "ranking",
+        items: [
+          { label: "Oatmeal", value: 5 },
+          { label: "Chicken Salad", value: 4 },
+          { label: "Salmon Bowl", value: 3 },
+          { label: "Pasta", value: 2 },
+          { label: "Apple", value: 1 },
+        ],
+      },
+      "meals.caloriesByMealType": {
+        kind: "ranking",
+        items: [
+          { label: "dinner", value: 3900 },
+          { label: "lunch", value: 3300 },
+          { label: "breakfast", value: 2000 },
+          { label: "snack", value: 100 },
+        ],
+      },
+      "meals.snacks": number(1, "snacks"),
+    });
+    expect(stats.every((stat) => stat.sourceId === "meals" && stat.basis === "eaten")).toBe(true);
+    expect(stats.find((stat) => stat.id === "meals.avgCalories")?.sampleSize).toBe(5);
+  });
+
+  it("leaves out days on target when the user has no calorie target", () => {
+    expect(computeMealStats(WEEK, ctx()).map((stat) => stat.id)).not.toContain("meals.daysOnTarget");
+  });
+
+  it("lists at most the top 5 meals", () => {
+    const names = ["Apple", "Apple", "Pear", "Plum", "Kiwi", "Fig", "Date"]; // 6 different snacks
+    const stats = computeMealStats([day("2026-12-01", ...names.map((name) => meal("snack", "Apple", name)))], ctx());
+    expect(values(stats)["meals.topMeals"]).toMatchObject({ items: { length: 5, 0: { label: "Apple", value: 2 } } });
+  });
+
+  it.each([
+    ["an empty range", []],
+    ["days with nothing planned", [day("2026-12-01"), day("2026-12-02")]],
+  ])("has no stats for %s", (_, days) => {
+    expect(computeMealStats(days, ctx(2000))).toEqual([]);
+  });
+});
+
+describe("mealsSource.load", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 29, 12)); // Tue Dec 29 2026
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("loads the user's plans and keeps the days in the range up to today, which count as eaten", async () => {
+    const dates = (from: number, to: number, month = "12") =>
+      Array.from({ length: to - from + 1 }, (_, i) => day(`2026-${month}-${String(from + i).padStart(2, "0")}`));
+    mocks.getPlansInRange.mockResolvedValueOnce([
+      { weekStartDate: "2026-11-29", days: [...dates(29, 30, "11"), ...dates(1, 5)] },
+      { weekStartDate: "2026-12-27", days: dates(27, 31) },
+    ]);
+
+    const days = await mealsSource.load(ctx());
+
+    expect(mocks.getPlansInRange).toHaveBeenCalledWith(USER, "2026-12-01", "2026-12-31");
+    expect(days.map((d) => d.date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-27", "2026-12-28", "2026-12-29"]);
+  });
+
+  it("keeps the whole range when it ended before today", async () => {
+    mocks.getPlansInRange.mockResolvedValueOnce([{ weekStartDate: "2026-11-29", days: [day("2026-11-30"), day("2026-12-01")] }]);
+    const days = await mealsSource.load({ userId: USER, range: { from: "2026-11-01", to: "2026-11-30" } });
+    expect(days.map((d) => d.date)).toEqual(["2026-11-30"]);
+  });
+});

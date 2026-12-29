@@ -1,4 +1,5 @@
 import type { Document, Filter } from "mongodb";
+import { addDays, format, parseISO } from "date-fns";
 import clientPromise from "./db";
 import {
   User,
@@ -26,6 +27,7 @@ import { MY_COOKBOOK_FILTER } from "./recipeViews";
 // matched (not the user's, or no longer in the expected state).
 
 const DB_NAME = "meal-recommendation-dev";
+const LAST_DAY_OF_WEEK_OFFSET = 6; // a week plan's last day is 6 days after its weekStartDate
 
 /** Base for every data class: each one reads and writes a single collection of `T`. */
 class DataLayer<T extends Document> {
@@ -114,6 +116,16 @@ export class MealPlanData extends DataLayer<MealPlan> {
   public async getMealPlan(userId: string, weekStartDate: string) {
     const collection = await this.getCollection();
     return collection.findOne({ userId, weekStartDate });
+  }
+
+  /**
+   * The user's week plans that overlap `from`..`to` (inclusive, YYYY-MM-DD), oldest first: every
+   * week starting up to 6 days before `from`. Days outside the range are left for the caller to drop.
+   */
+  public async getPlansInRange(userId: string, from: string, to: string) {
+    const collection = await this.getCollection();
+    const firstWeekStart = format(addDays(parseISO(from), -LAST_DAY_OF_WEEK_OFFSET), "yyyy-MM-dd");
+    return collection.find({ userId, weekStartDate: { $gte: firstWeekStart, $lte: to } }).sort({ weekStartDate: 1 }).toArray();
   }
 
   /** Retrieve all meal plans for a user, newest first. */
