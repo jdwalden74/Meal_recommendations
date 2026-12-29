@@ -1045,10 +1045,10 @@
       "status": "in_review",
       "branch": "nightly/2026-12-29-w4",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-29T02:11:00-05:00",
       "kind": "code",
-      "notes": "PR open, round 1 review",
+      "notes": "round 1 CHANGES fixed; awaiting round 2",
       "pr": 105
     }
   }
