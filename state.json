@@ -970,13 +970,14 @@
     },
     "G6-3": {
       "name": "Weekly summary, part 3: the weekly summary page",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-29-g6-3",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-29T01:40:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #100 open, round 1 review",
+      "pr": 100
     }
   }
 }
