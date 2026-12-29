@@ -970,14 +970,20 @@
     },
     "G6-3": {
       "name": "Weekly summary, part 3: the weekly summary page",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-29-g6-3",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-29T01:40:00-05:00",
       "kind": "code",
-      "notes": "round 1 CHANGES (server day) fixed in 856918a; awaiting round 2",
-      "pr": 100
+      "notes": "merged round 2; G6 complete",
+      "pr": 100,
+      "finished": "2026-12-29T01:46:00-05:00"
+    },
+    "G6": {
+      "name": "Weekly summary",
+      "status": "merged",
+      "notes": "all parts merged (G6-1, G6-2, G6-3)"
     }
   }
 }
