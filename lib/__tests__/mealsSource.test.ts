@@ -79,9 +79,25 @@ describe("computeMealStats on a fixture week", () => {
         ],
       },
       "meals.snacks": number(1, "snacks"),
+      "meals.highestProteinDay": { kind: "ranking", items: [{ label: "2026-12-21", value: 110 }] }, // ties with the 26th: first wins
+      "meals.biggestMeal": { kind: "ranking", items: [{ label: "Salmon Bowl", value: 1000 }] },
+      "meals.lightestWeek": { kind: "ranking", items: [{ label: "2026-12-20", value: 1860 }] }, // the only week
     });
     expect(stats.every((stat) => stat.sourceId === "meals" && stat.basis === "eaten")).toBe(true);
     expect(stats.find((stat) => stat.id === "meals.avgCalories")?.sampleSize).toBe(5);
+  });
+
+  it("finds the lightest week by average daily calories, so a short week isn't lightest for being short", () => {
+    const stats = computeMealStats(
+      [
+        day("2026-12-12", meal("dinner", "Apple")), // Sat: the week of Dec 6 has one 100 kcal day
+        day("2026-12-13", meal("dinner", "Salmon Bowl")), // the week of Dec 13: 1000 and 600 → 800 a day
+        day("2026-12-14", meal("dinner", "Chicken Salad")),
+      ],
+      ctx()
+    );
+    expect(values(stats)["meals.lightestWeek"]).toEqual({ kind: "ranking", items: [{ label: "2026-12-06", value: 100 }] });
+    expect(stats.find((stat) => stat.id === "meals.lightestWeek")?.sampleSize).toBe(2);
   });
 
   it("leaves out days on target when the user has no calorie target", () => {
@@ -109,7 +125,7 @@ describe("mealsSource.load", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("loads the user's plans and keeps the days in the range up to today, which count as eaten", async () => {
+  it("loads the user's plans and keeps the days in the range before today, as only past meals count as eaten", async () => {
     const dates = (from: number, to: number, month = "12") =>
       Array.from({ length: to - from + 1 }, (_, i) => day(`2026-${month}-${String(from + i).padStart(2, "0")}`));
     mocks.getPlansInRange.mockResolvedValueOnce([
@@ -120,7 +136,16 @@ describe("mealsSource.load", () => {
     const days = await mealsSource.load(ctx());
 
     expect(mocks.getPlansInRange).toHaveBeenCalledWith(USER, "2026-12-01", "2026-12-31");
-    expect(days.map((d) => d.date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-27", "2026-12-28", "2026-12-29"]);
+    expect(days.map((d) => d.date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-27", "2026-12-28"]);
+  });
+
+  it("keeps one day per date when week plans overlap: the later-starting week's", async () => {
+    const later = day("2026-12-02", meal("dinner", "Pasta"));
+    mocks.getPlansInRange.mockResolvedValueOnce([
+      { weekStartDate: "2026-11-29", days: [day("2026-12-01"), day("2026-12-02", meal("dinner", "Apple"))] },
+      { weekStartDate: "2026-12-02", days: [later] },
+    ]);
+    expect(await mealsSource.load(ctx())).toEqual([day("2026-12-01"), later]);
   });
 
   it("keeps the whole range when it ended before today", async () => {

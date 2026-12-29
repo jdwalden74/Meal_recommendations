@@ -1,5 +1,6 @@
 import { addDays, format, parseISO } from "date-fns";
 import { MealPlanData } from "@/lib/datalayer";
+import { weekStartOf } from "@/lib/workouts/history";
 import type { DayMeals, Meal, MealType, NutritionalInfo } from "@/lib/interfaces";
 import type { Stat, StatValue, StatsContext, StatsDataSource } from "@/lib/stats/types";
 
@@ -23,12 +24,15 @@ const isoDate = (day: Date) => format(day, "yyyy-MM-dd");
 export const mealsSource: StatsDataSource<DayMeals> = {
   id: SOURCE_ID,
   label: "Meals",
-  /** The user's planned days in the range, up to today: later days haven't been eaten yet. */
+  /**
+   * The user's planned days in the range before today (only past meals count as eaten), one per
+   * date: if week plans overlap, the later-starting week's day wins.
+   */
   async load({ userId, range }: StatsContext) {
     const plans = await new MealPlanData().getPlansInRange(userId, range.from, range.to);
     const today = isoDate(new Date());
-    const lastDay = range.to < today ? range.to : today;
-    return plans.flatMap((plan) => plan.days).filter((day) => day.date >= range.from && day.date <= lastDay);
+    const byDate = new Map(plans.flatMap((plan) => plan.days).map((day) => [day.date, day]));
+    return [...byDate.values()].filter((day) => day.date >= range.from && day.date <= range.to && day.date < today);
   },
   compute: computeMealStats,
 };
@@ -48,7 +52,8 @@ export function computeMealStats(days: DayMeals[], { caloricTarget }: StatsConte
     basis: "eaten",
     sampleSize,
   });
-  const number = (value: number, unit?: string): StatValue => ({ kind: "number", value, ...(unit && { unit }) });
+  const number = (value: number, unit: string): StatValue => ({ kind: "number", value, unit });
+  const single = (label: string, value: number): StatValue => ({ kind: "ranking", items: [{ label, value: Math.round(value) }] });
   const dayTotal = (day: DayMeals, key: Macro) => sum(day.meals.map((meal) => meal.nutrition[key]));
 
   const stats = [
@@ -69,6 +74,16 @@ export function computeMealStats(days: DayMeals[], { caloricTarget }: StatsConte
     stat("topMeals", "Most eaten meals", { kind: "ranking", items: byName.slice(0, TOP_MEALS) }, meals.length),
     stat("caloriesByMealType", "Calories by meal", caloriesByType(meals), meals.length),
     stat("snacks", "Snacks", number(meals.filter((meal) => meal.type === "snack").length, "snacks"), meals.length)
+  );
+
+  const proteinDay = maxBy(eatenDays, (day) => dayTotal(day, "protein"));
+  const biggestMeal = maxBy(meals, (meal) => meal.nutrition.calories);
+  const weeks = dailyCaloriesByWeek(eatenDays);
+  const lightestWeek = maxBy(weeks, (week) => -week.dailyCalories);
+  stats.push(
+    stat("highestProteinDay", "Highest-protein day (g)", single(proteinDay.date, dayTotal(proteinDay, "protein")), dayCount),
+    stat("biggestMeal", "Biggest meal (kcal)", single(biggestMeal.name.trim(), biggestMeal.nutrition.calories), meals.length),
+    stat("lightestWeek", "Lightest week (average daily kcal)", single(lightestWeek.weekStart, lightestWeek.dailyCalories), weeks.length)
   );
   return stats;
 }
@@ -107,6 +122,21 @@ function caloriesByType(meals: Meal[]): StatValue {
   for (const meal of meals) totals.set(meal.type, (totals.get(meal.type) ?? 0) + meal.nutrition.calories);
   const items = [...totals].map(([label, value]) => ({ label, value: Math.round(value) }));
   return { kind: "ranking", items: items.sort((a, b) => b.value - a.value) };
+}
+
+/** Average daily calories over the days with meals in each Sunday-start week (like the meal calendar). */
+function dailyCaloriesByWeek(days: DayMeals[]): { weekStart: string; dailyCalories: number }[] {
+  const weeks = new Map<string, number[]>();
+  for (const day of days) {
+    const weekStart = weekStartOf(day.date);
+    weeks.set(weekStart, [...(weeks.get(weekStart) ?? []), sum(day.meals.map((meal) => meal.nutrition.calories))]);
+  }
+  return [...weeks].map(([weekStart, totals]) => ({ weekStart, dailyCalories: sum(totals) / totals.length }));
+}
+
+/** The first item with the highest score; `items` must not be empty. */
+function maxBy<T>(items: T[], score: (item: T) => number): T {
+  return items.reduce((best, item) => (score(item) > score(best) ? item : best));
 }
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
