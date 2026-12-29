@@ -10,6 +10,8 @@ const SOURCE_ID = "ratings";
 const STARS = [5, 4, 3, 2, 1];
 const HIDDEN_GEM_STARS = 5;
 
+type TypedRating = MealRating & { mealType: MealType };
+
 interface MealRatings {
   label: string; // the name as first written
   ratings: MealRating[];
@@ -53,15 +55,15 @@ export function computeRatingStats(ratings: MealRating[]): Stat[] {
     stats.push(stat("hiddenGem", "Hidden gem: 5 stars, rated once", { kind: "text", value: latest.label }, 1));
   }
 
-  const byType = averageByMealType(ratings);
-  if (byType.length > 0) {
-    const typed = ratings.filter((rating) => rating.mealType).length;
-    stats.push(stat("averageByMealType", "Average rating by meal", { kind: "ranking", items: byType }, typed));
+  const typed = ratings.filter((rating): rating is TypedRating => rating.mealType !== undefined);
+  if (typed.length > 0) {
+    const items = averageByMealType(typed);
+    stats.push(stat("averageByMealType", "Average rating by meal", { kind: "ranking", items }, typed.length));
   }
   return stats;
 }
 
-/** Ratings grouped by meal name (case and spacing ignored), in first-rated order. */
+/** Ratings grouped by meal name (case and spacing ignored), in first-rated order (`ratings` come oldest first). */
 function ratingsByMeal(ratings: MealRating[]): MealRatings[] {
   const meals = new Map<string, MealRatings>();
   for (const rating of ratings) {
@@ -75,23 +77,24 @@ function ratingsByMeal(ratings: MealRating[]): MealRatings[] {
 
 /** Higher average rating wins; on a tie, the meal rated more often. */
 function isBetter(meal: MealRatings, than: MealRatings): boolean {
-  const difference = averageStars(meal.ratings) - averageStars(than.ratings);
+  const difference = mean(meal.ratings) - mean(than.ratings);
   return difference > 0 || (difference === 0 && meal.ratings.length > than.ratings.length);
 }
 
-/** Average rating per meal type, highest first, from the ratings that recorded a type (newer ones). */
-function averageByMealType(ratings: MealRating[]): { label: MealType; value: number }[] {
+/** Average rating per meal type, highest first, from ratings that recorded a type (newer ones). */
+function averageByMealType(typed: TypedRating[]): { label: MealType; value: number }[] {
   const byType = new Map<MealType, MealRating[]>();
-  for (const rating of ratings) {
-    if (rating.mealType) byType.set(rating.mealType, [...(byType.get(rating.mealType) ?? []), rating]);
-  }
+  for (const rating of typed) byType.set(rating.mealType, [...(byType.get(rating.mealType) ?? []), rating]);
   return [...byType]
-    .map(([label, typed]) => ({ label, value: averageStars(typed) }))
+    .map(([label, ofType]) => ({ label, value: averageStars(ofType) }))
     .sort((a, b) => b.value - a.value);
 }
 
-/** The mean rating to one decimal place. */
+/** The mean rating to one decimal place, for display. */
 function averageStars(ratings: MealRating[]): number {
-  const total = ratings.reduce((sum, rating) => sum + rating.rating, 0);
-  return Math.round((total / ratings.length) * 10) / 10;
+  return Math.round(mean(ratings) * 10) / 10;
+}
+
+function mean(ratings: MealRating[]): number {
+  return ratings.reduce((sum, rating) => sum + rating.rating, 0) / ratings.length;
 }
