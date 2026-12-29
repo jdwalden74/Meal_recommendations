@@ -967,6 +967,16 @@
       "notes": "merged round 2; G6 left: weekly summary page (G6-3)",
       "pr": 99,
       "finished": "2026-12-28T02:25:00-05:00"
+    },
+    "G6-3": {
+      "name": "Weekly summary, part 3: the weekly summary page",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-29-g6-3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-29T01:40:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
