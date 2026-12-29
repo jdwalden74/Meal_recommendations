@@ -1,5 +1,6 @@
 import { MealRatingData } from "@/lib/datalayer";
-import { NutritionalInfo } from "@/lib/interfaces";
+import { MealType, NutritionalInfo } from "@/lib/interfaces";
+import { VALID_MEAL_TYPES } from "@/lib/validation";
 import { getSessionUserId } from "@/lib/session";
 
 // ─── GET /api/ratings ──────────────────────────────────────────────────────────
@@ -24,7 +25,7 @@ export async function GET() {
 }
 
 // ─── POST /api/ratings ─────────────────────────────────────────────────────────
-// Body: { mealId: string, mealName: string, rating: number, nutrition: NutritionalInfo }
+// Body: { mealId: string, mealName: string, rating: number, nutrition: NutritionalInfo, mealType?: MealType }
 // Upserts by (userId, mealId) so re-rating replaces rather than duplicates.
 
 export async function POST(request: Request) {
@@ -60,6 +61,9 @@ export async function POST(request: Request) {
       body.rating > 5
     ) {
       errors.push("rating must be an integer between 1 and 5.");
+    }
+    if (body.mealType !== undefined && !VALID_MEAL_TYPES.includes(body.mealType)) {
+      errors.push(`mealType must be one of ${VALID_MEAL_TYPES.join(", ")} if provided.`);
     }
 
     const n = body.nutrition;
@@ -101,6 +105,7 @@ export async function POST(request: Request) {
       mealName: body.mealName.trim(),
       rating:   body.rating,
       nutrition,
+      ...(body.mealType !== undefined && { mealType: body.mealType as MealType }),
       ratedAt:  new Date(),
     });
 

@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NutritionalInfo } from "@/lib/interfaces";
+import { MealType, NutritionalInfo } from "@/lib/interfaces";
 
 interface StarRatingProps {
   value: number | null;
@@ -12,6 +12,7 @@ interface StarRatingProps {
   mealId: string;
   mealName: string;
   nutrition: NutritionalInfo;
+  mealType?: MealType;
 }
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -23,6 +24,7 @@ export function StarRating({
   mealId,
   mealName,
   nutrition,
+  mealType,
 }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -43,6 +45,7 @@ export function StarRating({
             mealName,
             rating: star,
             nutrition,
+            mealType,
           }),
         });
 
@@ -60,7 +63,7 @@ export function StarRating({
       // Reset confirmation badge after 2 s
       setTimeout(() => setSaveState("idle"), 2000);
     },
-    [readonly, onChange, mealId, mealName, nutrition]
+    [readonly, onChange, mealId, mealName, nutrition, mealType]
   );
 
   const display = hovered ?? value ?? 0;

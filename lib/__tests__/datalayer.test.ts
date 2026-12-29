@@ -181,6 +181,16 @@ describe("MealRatingData.addRating", () => {
   });
 });
 
+describe("MealRatingData.getRatingsInRange", () => {
+  it.each([ALICE, BOB])("lists %s's ratings made from the first day's start to the end of the last day", async (user) => {
+    await new MealRatingData().getRatingsInRange(user, "2026-12-01", "2026-12-31");
+    expect(coll("mealRatings").find).toHaveBeenCalledWith({
+      userId: user,
+      ratedAt: { $gte: new Date(2026, 11, 1), $lt: new Date(2027, 0, 1) },
+    });
+  });
+});
+
 describe("MealPlanData.getPlansInRange", () => {
   it.each([ALICE, BOB])("lists %s's week plans overlapping the range, oldest first", async (user) => {
     await new MealPlanData().getPlansInRange(user, "2026-12-01", "2026-12-31");
