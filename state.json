@@ -1054,14 +1054,15 @@
     },
     "A1": {
       "name": "Daily activity data model",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-30-a1",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-30T01:38:52-05:00",
       "kind": "code",
-      "notes": "PR open, in review",
-      "pr": 106
+      "notes": "merged after round 2; ActivityData upsertDay/getRange + unique (userId,date,source) index in init-db",
+      "pr": 106,
+      "finished": "2026-12-30T01:45:28-05:00"
     }
   }
 }
