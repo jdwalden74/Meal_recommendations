@@ -77,6 +77,11 @@ async function main() {
   const { upsertedCount, modifiedCount } = await db.collection<Exercise>("exercises").bulkWrite(seedExerciseUpserts());
   console.log(`✓ seed exercises: ${upsertedCount} added, ${modifiedCount} updated`);
 
+  // ── dailyActivity ──────────────────────────────────────────────────────────
+  // One record per user, day and source; also serves getRange's userId + date filter
+  await db.collection("dailyActivity").createIndex({ userId: 1, date: 1, source: 1 }, { unique: true });
+  console.log("✓ dailyActivity collection ready");
+
   await client.close();
   console.log("\nDatabase initialization complete.");
 }

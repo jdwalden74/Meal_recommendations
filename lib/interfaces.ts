@@ -272,3 +272,29 @@ export interface WorkoutSession {
   exercises: SessionExercise[];
   notes?: string;
 }
+
+// ─── Daily activity ────────────────────────────────────────────────────────────
+
+/** Where an activity record came from; each source keeps its own record per day. */
+export type ActivitySource = "apple_health" | "app";
+
+export interface ActivityWorkout {
+  type: string;                 // e.g. "strength", "running", as the source names it
+  start: Date;
+  durationMinutes: number;
+  calories?: number;            // not every source reports it
+}
+
+export interface DailyActivity {
+  _id?: ObjectId;
+  userId: string;
+  date: string;                 // "YYYY-MM-DD", the user's local day (as in meal plans)
+  source: ActivitySource;
+  steps: number;
+  activeCalories: number;
+  workouts: ActivityWorkout[];
+  receivedAt: Date;             // set by the server on every upsert
+}
+
+/** The part of a day's activity a source sends; the rest is set by the data layer. */
+export type DailyActivityFields = Pick<DailyActivity, "steps" | "activeCalories" | "workouts">;
