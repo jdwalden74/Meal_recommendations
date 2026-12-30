@@ -597,3 +597,8 @@ export function validateGeneratedRecipe(value: unknown, avoidIngredients: string
     },
   };
 }
+
+/** Body of POST /api/activity/tokens: `{ name }`. */
+export function validateIngestTokenName(body: Record<string, unknown>): string | null {
+  return nameRule("name")(body.name);
+}

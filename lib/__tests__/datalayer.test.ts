@@ -47,6 +47,7 @@ vi.mock("../db", () => ({
 
 import {
   ActivityData,
+  IngestTokenData,
   ChatHistoryData,
   ExerciseData,
   WorkoutSessionData,
@@ -759,5 +760,32 @@ describe("ActivityData", () => {
 
   it("getRange returns an empty list when the user has no activity in the range", async () => {
     await expect(new ActivityData().getRange(ALICE, "2026-12-01", "2026-12-31")).resolves.toEqual([]);
+  });
+});
+
+// ─── IngestTokenData ───────────────────────────────────────────────────────────
+
+describe("IngestTokenData", () => {
+  const HASH = "a".repeat(64);
+
+  it("createToken stores the user, name, hash and a server-set createdAt", async () => {
+    await new IngestTokenData().createToken(ALICE, "iPhone Shortcut", HASH);
+    expect(coll("ingestTokens").insertOne).toHaveBeenCalledWith({
+      userId: ALICE,
+      name: "iPhone Shortcut",
+      tokenHash: HASH,
+      createdAt: NOW,
+    });
+  });
+
+  it.each([ALICE, BOB])("getTokens lists %s's tokens newest first, leaving out the hashes", async (user) => {
+    await new IngestTokenData().getTokens(user);
+    expect(coll("ingestTokens").find).toHaveBeenCalledWith({ userId: user }, { projection: { tokenHash: 0 } });
+    expect(coll("ingestTokens").sort).toHaveBeenCalledWith({ createdAt: -1 });
+  });
+
+  it.each([ALICE, BOB])("revokeToken deletes the token only when it is %s's", async (user) => {
+    await new IngestTokenData().revokeToken(user, ID);
+    expect(coll("ingestTokens").deleteOne).toHaveBeenCalledWith({ userId: user, _id: new ObjectId(ID) });
   });
 });

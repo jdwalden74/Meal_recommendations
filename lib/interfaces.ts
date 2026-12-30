@@ -298,3 +298,12 @@ export interface DailyActivity {
 
 /** The part of a day's activity a source sends; the rest is set by the data layer. */
 export type DailyActivityFields = Pick<DailyActivity, "steps" | "activeCalories" | "workouts">;
+
+/** A personal token the Apple Health Shortcut sends instead of a sign-in. Only its hash is stored. */
+export interface IngestToken {
+  _id?: ObjectId;
+  userId: string;
+  name: string;                 // the user's label, e.g. "iPhone Shortcut"
+  tokenHash: string;            // SHA-256 hex of the token, which is shown once and never stored
+  createdAt: Date;
+}
