@@ -1066,13 +1066,15 @@
     },
     "G7": {
       "name": "Finished sessions into daily activity",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-30-g7",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-30T01:45:37-05:00",
       "kind": "code",
-      "notes": "PR open, in review"
+      "notes": "merged round 1; finish route upserts the day's app activity (one strength workout per finished session); A5 should ignore app 0 steps/kcal",
+      "pr": 107,
+      "finished": "2026-12-30T01:49:43-05:00"
     }
   }
 }
