@@ -1117,6 +1117,16 @@
       "status": "merged",
       "attempts": null,
       "notes": "A2a #109 + A2b #110"
+    },
+    "A3": {
+      "name": "Activity ingest API",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-30-a3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-30T02:09:20-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
