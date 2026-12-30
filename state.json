@@ -1102,14 +1102,21 @@
     },
     "A2b": {
       "name": "Activity ingest tokens, part 2: profile page",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-30-a2b",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2026-12-30T02:01:19-05:00",
       "kind": "code",
-      "notes": "PR open, in review",
-      "pr": 110
+      "notes": "merged round 2; A2 complete",
+      "pr": 110,
+      "finished": "2026-12-30T02:09:09-05:00"
+    },
+    "A2": {
+      "name": "Activity ingest tokens",
+      "status": "merged",
+      "attempts": null,
+      "notes": "A2a #109 + A2b #110"
     }
   }
 }
