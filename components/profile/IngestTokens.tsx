@@ -10,6 +10,7 @@ export function IngestTokens() {
   const [tokens, setTokens] = useState<IngestTokenSummary[]>([]);
   const [name, setName] = useState("");
   const [newToken, setNewToken] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false); // so a double tap can't create two tokens
   const [failed, setFailed] = useState(false);
 
   function show(listed: IngestTokenSummary[] | null) {
@@ -27,7 +28,9 @@ export function IngestTokens() {
 
   async function create(e: FormEvent) {
     e.preventDefault();
+    setCreating(true);
     const token = await createToken(name.trim());
+    setCreating(false);
     if (!token) return setFailed(true);
     setNewToken(token);
     setName("");
@@ -37,6 +40,7 @@ export function IngestTokens() {
   async function revoke(token: IngestTokenSummary) {
     if (!window.confirm(`Revoke "${token.name}"? Anything using it stops sending activity.`)) return;
     if (!(await revokeToken(token._id))) return setFailed(true);
+    setNewToken(null); // it may be the one just revoked
     await reload();
   }
 
@@ -49,7 +53,7 @@ export function IngestTokens() {
       <CardContent className="space-y-4">
         <form onSubmit={create} className="flex gap-2">
           <Input aria-label="Token name" placeholder="e.g. iPhone Shortcut" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button type="submit" disabled={!name.trim()} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button type="submit" disabled={creating || !name.trim()} className="bg-emerald-600 hover:bg-emerald-700 text-white">
             Create token
           </Button>
         </form>
@@ -58,7 +62,7 @@ export function IngestTokens() {
           <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-3 space-y-2">
             <p className="text-sm font-medium">Copy this token now. It won&apos;t be shown again.</p>
             <code className="block break-all text-xs">{newToken}</code>
-            <Button type="button" variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(newToken)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(newToken).catch(() => setFailed(true))}>
               Copy
             </Button>
           </div>
