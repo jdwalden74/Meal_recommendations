@@ -1063,6 +1063,16 @@
       "notes": "merged after round 2; ActivityData upsertDay/getRange + unique (userId,date,source) index in init-db",
       "pr": 106,
       "finished": "2026-12-30T01:45:28-05:00"
+    },
+    "G7": {
+      "name": "Finished sessions into daily activity",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-30-g7",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-30T01:45:37-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
