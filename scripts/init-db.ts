@@ -82,6 +82,12 @@ async function main() {
   await db.collection("dailyActivity").createIndex({ userId: 1, date: 1, source: 1 }, { unique: true });
   console.log("✓ dailyActivity collection ready");
 
+  // ── ingestTokens ───────────────────────────────────────────────────────────
+  // The ingest API looks tokens up by hash; the profile page lists them by user
+  await db.collection("ingestTokens").createIndex({ tokenHash: 1 }, { unique: true });
+  await db.collection("ingestTokens").createIndex({ userId: 1, createdAt: -1 });
+  console.log("✓ ingestTokens collection ready");
+
   await client.close();
   console.log("\nDatabase initialization complete.");
 }

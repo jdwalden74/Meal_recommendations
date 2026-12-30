@@ -1,4 +1,5 @@
 import {
+  DailyActivityFields,
   DayMeals,
   ExerciseKind,
   ExerciseSearch,
@@ -601,4 +602,74 @@ export function validateGeneratedRecipe(value: unknown, avoidIngredients: string
 /** Body of POST /api/activity/tokens: `{ name }`. */
 export function validateIngestTokenName(body: Record<string, unknown>): string | null {
   return nameRule("name")(body.name);
+}
+
+// ─── Activity ingest ───────────────────────────────────────────────────────────
+
+export const MAX_INGEST_DAYS = 14;
+const MAX_STEPS = 200_000;
+const MAX_ACTIVE_CALORIES = 20_000;
+const MAX_WORKOUTS_PER_DAY = 20;
+const MAX_WORKOUT_MINUTES = 24 * 60;
+const MAX_WORKOUT_CALORIES = 10_000;
+
+/** One day as the Shortcut sends it, with workout start times as Dates. */
+export type IngestedDay = { date: string } & DailyActivityFields;
+
+function isAmountUpTo(value: unknown, max: number): value is number {
+  return isAmount(value) && value <= max;
+}
+
+function isActivityWorkout(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { type, start, durationMinutes, calories, ...unknownFields } = value;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    isFilledText(type, MAX_LABEL_LENGTH) &&
+    isIsoDateTime(start) &&
+    isAmountUpTo(durationMinutes, MAX_WORKOUT_MINUTES) &&
+    (calories === undefined || isAmountUpTo(calories, MAX_WORKOUT_CALORIES))
+  );
+}
+
+function isActivityDay(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { date, steps, activeCalories, workouts, ...unknownFields } = value;
+  return (
+    Object.keys(unknownFields).length === 0 &&
+    isValidIsoDate(date) &&
+    isAmountUpTo(steps, MAX_STEPS) &&
+    isAmountUpTo(activeCalories, MAX_ACTIVE_CALORIES) &&
+    Array.isArray(workouts) &&
+    workouts.length <= MAX_WORKOUTS_PER_DAY &&
+    workouts.every(isActivityWorkout)
+  );
+}
+
+const ACTIVITY_INGEST_RULES: Record<string, FieldRule> = {
+  days: sizedListRule(
+    "days",
+    1,
+    MAX_INGEST_DAYS,
+    isActivityDay,
+    `{ date YYYY-MM-DD, steps 0–${MAX_STEPS}, activeCalories 0–${MAX_ACTIVE_CALORIES}, workouts: at most ` +
+      `${MAX_WORKOUTS_PER_DAY} of { type, start ISO time, durationMinutes 0–${MAX_WORKOUT_MINUTES}, ` +
+      `calories? 0–${MAX_WORKOUT_CALORIES} } }`
+  ),
+};
+
+/** Body of POST /api/activity/ingest: `{ days }`, 1–14 distinct days. */
+export function validateActivityIngest(body: Record<string, unknown>): string | null {
+  const error = firstError(body, ACTIVITY_INGEST_RULES, ["days"]);
+  if (error) return error;
+  const dates = (body.days as { date: string }[]).map((day) => day.date);
+  return new Set(dates).size === dates.length ? null : "each date may appear only once in days";
+}
+
+/** Validated days as stored: workout start times become Dates. */
+export function toIngestedDays(days: unknown[]): IngestedDay[] {
+  return (days as IngestedDay[]).map((day) => ({
+    ...day,
+    workouts: day.workouts.map((workout) => ({ ...workout, start: new Date(workout.start) })),
+  }));
 }
