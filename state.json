@@ -1090,13 +1090,13 @@
     },
     "A2a": {
       "name": "Activity ingest tokens, part 1: tokens API",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-30-a2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-30T01:56:40-05:00",
       "kind": "code",
-      "notes": "split: part 1 data layer + routes; part 2 profile UI"
+      "notes": "PR open, in review; part 2 = profile UI"
     }
   }
 }
