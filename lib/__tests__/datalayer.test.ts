@@ -46,6 +46,7 @@ vi.mock("../db", () => ({
 }));
 
 import {
+  ActivityData,
   ChatHistoryData,
   ExerciseData,
   WorkoutSessionData,
@@ -59,7 +60,7 @@ import {
   USER_EXERCISE_SLUG_PREFIX,
 } from "../datalayer";
 import { SEED_ROWS } from "../workouts/exerciseSeed";
-import type { DayMeals, MealRating } from "../interfaces";
+import type { DailyActivityFields, DayMeals, MealRating } from "../interfaces";
 
 const NOW = new Date("2026-12-11T12:00:00Z");
 const ALICE = "alice@example.com";
@@ -706,5 +707,59 @@ describe("WorkoutSessionData is always filtered by userId", () => {
     expect(coll("workoutSessions").find).toHaveBeenCalledWith({ userId: user, finishedAt: { $exists: true } });
     expect(coll("workoutSessions").sort).toHaveBeenCalledWith({ date: -1, startedAt: -1 });
     expect(coll("workoutSessions").limit).toHaveBeenCalledWith(20);
+  });
+});
+
+// ─── ActivityData ──────────────────────────────────────────────────────────────
+
+describe("ActivityData", () => {
+  const DATE = "2026-12-10";
+  const fields: DailyActivityFields = {
+    steps: 8412,
+    activeCalories: 520,
+    workouts: [{ type: "strength", start: new Date("2026-12-10T18:00:00Z"), durationMinutes: 50, calories: 310 }],
+  };
+  const UPSERT_OPTIONS = { upsert: true, returnDocument: "after", includeResultMetadata: false };
+
+  it.each([ALICE, BOB])("upsertDay creates or overwrites %s's record for that day and source, stamping receivedAt", async (user) => {
+    await new ActivityData().upsertDay(user, DATE, "apple_health", fields);
+    expect(coll("dailyActivity").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: user, date: DATE, source: "apple_health" },
+      { $set: { ...fields, receivedAt: NOW } },
+      UPSERT_OPTIONS
+    );
+  });
+
+  it("upsertDay keeps each source's record for the same day separate", async () => {
+    await new ActivityData().upsertDay(ALICE, DATE, "app", fields);
+    const [filter] = coll("dailyActivity").findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual({ userId: ALICE, date: DATE, source: "app" });
+  });
+
+  it("upsertDay ignores userId, date or source smuggled into the fields", async () => {
+    const sneaky = { ...fields, userId: BOB, date: "2026-01-01", source: "app" } as DailyActivityFields;
+    await new ActivityData().upsertDay(ALICE, DATE, "apple_health", sneaky);
+    const [filter, update] = coll("dailyActivity").findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual({ userId: ALICE, date: DATE, source: "apple_health" });
+    expect(update).toEqual({ $set: { ...fields, receivedAt: NOW } });
+  });
+
+  it("upsertDay returns the stored record", async () => {
+    const stored = { userId: ALICE, date: DATE, source: "apple_health", ...fields, receivedAt: NOW };
+    coll("dailyActivity").findOneAndUpdate.mockResolvedValueOnce(stored);
+    await expect(new ActivityData().upsertDay(ALICE, DATE, "apple_health", fields)).resolves.toEqual(stored);
+  });
+
+  it.each([ALICE, BOB])("getRange lists %s's records from every source in the date range, oldest first", async (user) => {
+    await new ActivityData().getRange(user, "2026-12-01", "2026-12-31");
+    expect(coll("dailyActivity").find).toHaveBeenCalledWith({
+      userId: user,
+      date: { $gte: "2026-12-01", $lte: "2026-12-31" },
+    });
+    expect(coll("dailyActivity").sort).toHaveBeenCalledWith({ date: 1 });
+  });
+
+  it("getRange returns an empty list when the user has no activity in the range", async () => {
+    await expect(new ActivityData().getRange(ALICE, "2026-12-01", "2026-12-31")).resolves.toEqual([]);
   });
 });

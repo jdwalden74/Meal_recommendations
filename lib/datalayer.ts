@@ -17,6 +17,9 @@ import {
   WorkoutTemplate,
   WorkoutSession,
   SessionExercise,
+  ActivitySource,
+  DailyActivity,
+  DailyActivityFields,
 } from "./interfaces";
 import { MY_COOKBOOK_FILTER } from "./recipeViews";
 import { rangeBounds } from "./stats/dateRange";
@@ -602,5 +605,29 @@ export class WorkoutSessionData extends DataLayer<WorkoutSession> {
   public async getSessionsInRange(userId: string, from: string, to: string) {
     const collection = await this.getCollection();
     return collection.find({ userId, date: { $gte: from, $lte: to } }).sort({ date: -1, startedAt: -1 }).toArray();
+  }
+}
+
+// ─── Daily activity ────────────────────────────────────────────────────────────
+
+export class ActivityData extends DataLayer<DailyActivity> {
+  constructor() {
+    super("dailyActivity");
+  }
+
+  /** Creates or overwrites the user's record for one day from one source, so a re-send replaces it. */
+  public async upsertDay(userId: string, date: string, source: ActivitySource, { steps, activeCalories, workouts }: DailyActivityFields) {
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId, date, source },
+      { $set: { steps, activeCalories, workouts, receivedAt: new Date() } },
+      { upsert: true, returnDocument: "after", includeResultMetadata: false }
+    );
+  }
+
+  /** The user's records dated from `from` to `to` (inclusive, YYYY-MM-DD), every source, oldest first. */
+  public async getRange(userId: string, from: string, to: string) {
+    const collection = await this.getCollection();
+    return collection.find({ userId, date: { $gte: from, $lte: to } }).sort({ date: 1 }).toArray();
   }
 }
