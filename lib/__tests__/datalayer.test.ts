@@ -721,19 +721,17 @@ describe("ActivityData", () => {
   };
   const UPSERT_OPTIONS = { upsert: true, returnDocument: "after", includeResultMetadata: false };
 
-  it.each([ALICE, BOB])("upsertDay creates or overwrites %s's record for that day and source, stamping receivedAt", async (user) => {
-    await new ActivityData().upsertDay(user, DATE, "apple_health", fields);
+  it.each([
+    [ALICE, "apple_health"],
+    [BOB, "apple_health"],
+    [ALICE, "app"],
+  ] as const)("upsertDay creates or overwrites %s's %s record for that day, stamping receivedAt", async (user, source) => {
+    await new ActivityData().upsertDay(user, DATE, source, fields);
     expect(coll("dailyActivity").findOneAndUpdate).toHaveBeenCalledWith(
-      { userId: user, date: DATE, source: "apple_health" },
+      { userId: user, date: DATE, source },
       { $set: { ...fields, receivedAt: NOW } },
       UPSERT_OPTIONS
     );
-  });
-
-  it("upsertDay keeps each source's record for the same day separate", async () => {
-    await new ActivityData().upsertDay(ALICE, DATE, "app", fields);
-    const [filter] = coll("dailyActivity").findOneAndUpdate.mock.calls[0];
-    expect(filter).toEqual({ userId: ALICE, date: DATE, source: "app" });
   });
 
   it("upsertDay ignores userId, date or source smuggled into the fields", async () => {
