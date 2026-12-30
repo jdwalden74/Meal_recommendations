@@ -267,10 +267,41 @@ describe("POST /api/workouts/sessions/[id]/finish", () => {
 
   it("404 when the session isn't the user's or is already finished", async () => {
     expect((await finish()).status).toBe(404);
+    expect(data.activity.upsertDay).not.toHaveBeenCalled();
   });
 
   it("404 for a malformed id, without querying", async () => {
     expect((await finish("abc")).status).toBe(404);
     expectNoDataAccess();
+  });
+
+  describe("records the day's finished sessions as the user's in-app activity", () => {
+    const at = (time: string) => new Date(`${DATE}T${time}Z`);
+    const finished = { _id: ID, date: DATE, startedAt: at("18:00:00"), finishedAt: at("18:45:00") };
+    const earlier = { _id: TEMPLATE_ID, date: DATE, startedAt: at("07:00:00"), finishedAt: at("07:30:00") };
+
+    it("upserts that day's app record with one strength workout per finished session", async () => {
+      data.sessions.finishSession.mockResolvedValueOnce(finished);
+      data.sessions.getSessionsInRange.mockResolvedValueOnce([finished, earlier]);
+      expect((await finish()).status).toBe(200);
+      expect(data.sessions.getSessionsInRange).toHaveBeenCalledWith(USER, DATE, DATE);
+      expect(data.activity.upsertDay).toHaveBeenCalledWith(USER, DATE, "app", {
+        steps: 0,
+        activeCalories: 0,
+        workouts: [
+          { type: "strength", start: earlier.startedAt, durationMinutes: 30 },
+          { type: "strength", start: finished.startedAt, durationMinutes: 45 },
+        ],
+      });
+    });
+
+    it("still returns the finished session when the activity write fails", async () => {
+      vi.spyOn(console, "error").mockImplementationOnce(() => {});
+      data.sessions.finishSession.mockResolvedValueOnce(finished);
+      data.activity.upsertDay.mockRejectedValueOnce(new Error("db down"));
+      const res = await finish();
+      expect(res.status).toBe(200);
+      expect((await res.json())._id).toBe(ID);
+    });
   });
 });

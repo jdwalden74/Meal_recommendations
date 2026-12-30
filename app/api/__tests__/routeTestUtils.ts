@@ -67,7 +67,7 @@ export const data = {
     getActiveSession: vi.fn(async (): Promise<unknown> => null),
     replaceExercises: vi.fn(async (): Promise<unknown> => null),
     finishSession: vi.fn(async (): Promise<unknown> => null),
-    getSessionsInRange: vi.fn(async () => []),
+    getSessionsInRange: vi.fn(async (): Promise<unknown[]> => []),
     getLastFinishedWith: vi.fn(async (): Promise<unknown> => null),
   },
   exercises: {
@@ -75,6 +75,9 @@ export const data = {
     searchExercises: vi.fn(async (): Promise<unknown[]> => []),
     createExercise: vi.fn(async (userId: string, fields: object) => ({ ...fields, slug: "user-1", source: "user", userId })),
     archiveExercise: vi.fn(async (): Promise<unknown> => null),
+  },
+  activity: {
+    upsertDay: vi.fn(async (): Promise<unknown> => null),
   },
   lists: {
     getLists: vi.fn(async () => []),
@@ -111,6 +114,9 @@ export const datalayerModule = {
   },
   ExerciseData: function ExerciseData() {
     return data.exercises;
+  },
+  ActivityData: function ActivityData() {
+    return data.activity;
   },
 };
 
