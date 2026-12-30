@@ -778,6 +778,13 @@ describe("IngestTokenData", () => {
     });
   });
 
+  it("findByHash looks the token up by its hash alone, since the ingest API has no session", async () => {
+    const stored = { userId: ALICE, name: "iPhone", tokenHash: HASH, createdAt: NOW };
+    coll("ingestTokens").findOne.mockResolvedValueOnce(stored);
+    await expect(new IngestTokenData().findByHash(HASH)).resolves.toEqual(stored);
+    expect(coll("ingestTokens").findOne).toHaveBeenCalledWith({ tokenHash: HASH });
+  });
+
   it.each([ALICE, BOB])("getTokens lists %s's tokens newest first, leaving out the hashes", async (user) => {
     await new IngestTokenData().getTokens(user);
     expect(coll("ingestTokens").find).toHaveBeenCalledWith({ userId: user }, { projection: { tokenHash: 0 } });

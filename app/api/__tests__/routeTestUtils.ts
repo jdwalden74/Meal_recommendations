@@ -80,6 +80,7 @@ export const data = {
     upsertDay: vi.fn(async (): Promise<unknown> => null),
   },
   ingestTokens: {
+    findByHash: vi.fn(async (): Promise<unknown> => null),
     createToken: vi.fn(async () => ({ insertedId: "token-1" })),
     getTokens: vi.fn(async (): Promise<unknown[]> => []),
     revokeToken: vi.fn(async () => ({ deletedCount: 0 })),

@@ -645,6 +645,15 @@ export class IngestTokenData extends DataLayer<IngestToken> {
     return collection.insertOne({ userId, name, tokenHash, createdAt: new Date() });
   }
 
+  /**
+   * The token with this hash, or null. The one lookup not filtered by userId: the ingest API has no
+   * session, so the token is what says whose activity it is.
+   */
+  public async findByHash(tokenHash: string) {
+    const collection = await this.getCollection();
+    return collection.findOne({ tokenHash });
+  }
+
   /** The user's tokens, newest first, without their hashes. */
   public async getTokens(userId: string) {
     const collection = await this.getCollection();
