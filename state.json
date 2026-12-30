@@ -1075,6 +1075,16 @@
       "notes": "merged round 1; finish route upserts the day's app activity (one strength workout per finished session); A5 should ignore app 0 steps/kcal",
       "pr": 107,
       "finished": "2026-12-30T01:49:43-05:00"
+    },
+    "W9": {
+      "name": "Activity stats source",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-30-w9",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-30T01:49:50-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
