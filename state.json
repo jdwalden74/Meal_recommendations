@@ -1088,15 +1088,15 @@
       "pr": 108,
       "finished": "2026-12-30T01:56:29-05:00"
     },
-    "A2": {
-      "name": "Activity ingest tokens",
+    "A2a": {
+      "name": "Activity ingest tokens, part 1: tokens API",
       "status": "in_progress",
       "branch": "nightly/2026-12-30-a2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-30T01:56:40-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "split: part 1 data layer + routes; part 2 profile UI"
     }
   }
 }
