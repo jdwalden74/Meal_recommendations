@@ -1066,13 +1066,13 @@
     },
     "G7": {
       "name": "Finished sessions into daily activity",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-30-g7",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-30T01:45:37-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR open, in review"
     }
   }
 }
