@@ -1105,10 +1105,11 @@
       "status": "in_review",
       "branch": "nightly/2026-12-30-a2b",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-30T02:01:19-05:00",
       "kind": "code",
-      "notes": "PR open, in review"
+      "notes": "PR open, in review",
+      "pr": 110
     }
   }
 }
