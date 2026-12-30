@@ -4,7 +4,7 @@ import { readJsonObject } from "@/lib/requestBody";
 import { toIngestedDays, validateActivityIngest } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 
-const BEARER = /^Bearer (\S+)$/;
+const BEARER = /^Bearer (\S+)$/i; // auth schemes are case-insensitive
 
 // POST /api/activity/ingest   Authorization: Bearer <ingest token>   Body: { days }
 // Called by the Apple Health Shortcut, so there is no sign-in: the token says whose activity it is.

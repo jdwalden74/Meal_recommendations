@@ -71,7 +71,7 @@ describe("POST /api/activity/ingest: 400 for bad bodies, saving nothing", () => 
     ["negative steps", { days: [day("2026-12-29", { steps: -1 })] }, dayError],
     ["steps as text", { days: [day("2026-12-29", { steps: "8412" })] }, dayError],
     ["absurd steps", { days: [day("2026-12-29", { steps: 200_001 })] }, dayError],
-    ["infinite calories", { days: [day("2026-12-29", { activeCalories: Infinity })] }, dayError],
+    ["null calories", { days: [day("2026-12-29", { activeCalories: null })] }, dayError],
     ["absurd calories", { days: [day("2026-12-29", { activeCalories: 20_001 })] }, dayError],
     ["missing workouts", { days: [{ date: "2026-12-29", steps: 1, activeCalories: 1 }] }, dayError],
     ["21 workouts", { days: [day("2026-12-29", { workouts: Array(21).fill(workout) })] }, dayError],
@@ -87,6 +87,16 @@ describe("POST /api/activity/ingest: 400 for bad bodies, saving nothing", () => 
     const res = await send(body);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error });
+    expect(data.activity.upsertDay).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["infinite steps", `{"days":[{"date":"2026-12-29","steps":1e999,"activeCalories":0,"workouts":[]}]}`],
+    ["infinite calories", `{"days":[{"date":"2026-12-29","steps":0,"activeCalories":1e999,"workouts":[]}]}`],
+  ])("400 for %s (1e999 parses to Infinity)", async (_label, raw) => {
+    const res = await send(undefined, `Bearer ${TOKEN}`, raw);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: dayError });
     expect(data.activity.upsertDay).not.toHaveBeenCalled();
   });
 
@@ -117,6 +127,15 @@ describe("POST /api/activity/ingest: saving", () => {
     await send({ days });
     await send({ days });
     expect(data.activity.upsertDay.mock.calls).toEqual([...expectedUpserts, ...expectedUpserts]);
+  });
+
+  it("accepts the full 14 days", async () => {
+    const fortnight = Array.from({ length: 14 }, (_, i) => day(`2026-12-${String(i + 1).padStart(2, "0")}`));
+    expect(await (await send({ days: fortnight })).json()).toEqual({ saved: 14 });
+  });
+
+  it("accepts the Bearer scheme in any case", async () => {
+    expect((await send({ days: [day()] }, `bearer ${TOKEN}`)).status).toBe(200);
   });
 
   it("allows workout calories to be left out", async () => {

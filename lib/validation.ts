@@ -606,7 +606,7 @@ export function validateIngestTokenName(body: Record<string, unknown>): string |
 
 // ─── Activity ingest ───────────────────────────────────────────────────────────
 
-export const MAX_INGEST_DAYS = 14;
+const MAX_INGEST_DAYS = 14;
 const MAX_STEPS = 200_000;
 const MAX_ACTIVE_CALORIES = 20_000;
 const MAX_WORKOUTS_PER_DAY = 20;
@@ -614,7 +614,7 @@ const MAX_WORKOUT_MINUTES = 24 * 60;
 const MAX_WORKOUT_CALORIES = 10_000;
 
 /** One day as the Shortcut sends it, with workout start times as Dates. */
-export type IngestedDay = { date: string } & DailyActivityFields;
+type IngestedDay = { date: string } & DailyActivityFields;
 
 function isAmountUpTo(value: unknown, max: number): value is number {
   return isAmount(value) && value <= max;
