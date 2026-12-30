@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
+import { IngestTokens } from "@/components/profile/IngestTokens";
 import { UserPreferences } from "@/lib/interfaces";
 import { DEFAULT_SERVINGS, DEFAULT_WEEKLY_WORKOUT_GOAL, MAX_SERVINGS, MAX_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
 
@@ -388,6 +389,8 @@ export default function ProfilePage() {
           )}
         </div>
       </form>
+
+      <IngestTokens />
     </main>
   );
 }
