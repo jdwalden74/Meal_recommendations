@@ -1,6 +1,7 @@
 import { addWeeks, format, parseISO } from "date-fns";
 import { ExerciseData, WorkoutSessionData } from "@/lib/datalayer";
 import type { Exercise, WorkoutSession } from "@/lib/interfaces";
+import { sum } from "@/lib/stats/sum";
 import type { Stat, StatValue, StatsContext, StatsDataSource } from "@/lib/stats/types";
 import { weekStartOf } from "@/lib/workouts/history";
 import { liftedSets, maxBy, withEstimates } from "@/lib/workouts/personalRecords";
@@ -129,4 +130,3 @@ function oldestFirst(sessions: WorkoutSession[]): WorkoutSession[] {
   return [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.startedAt.getTime() - b.startedAt.getTime());
 }
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
