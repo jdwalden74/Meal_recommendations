@@ -1078,13 +1078,13 @@
     },
     "W9": {
       "name": "Activity stats source",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-30-w9",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-30T01:49:50-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR open, in review"
     }
   }
 }
