@@ -3,6 +3,7 @@ import { MealPlanData } from "@/lib/datalayer";
 import { mealNameKey } from "@/lib/stats/mealName";
 import { weekStartOf } from "@/lib/workouts/history";
 import type { DayMeals, Meal, MealType, NutritionalInfo } from "@/lib/interfaces";
+import { sum } from "@/lib/stats/sum";
 import type { Stat, StatValue, StatsContext, StatsDataSource } from "@/lib/stats/types";
 
 // Meal stats for Wrapped (docs/design/wrapped.md §3). Counting rule (James, 2026-12-11): a past
@@ -140,5 +141,4 @@ function maxBy<T>(items: T[], score: (item: T) => number): T {
   return items.reduce((best, item) => (score(item) > score(best) ? item : best));
 }
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const capitalize = (word: string) => word[0].toUpperCase() + word.slice(1);
