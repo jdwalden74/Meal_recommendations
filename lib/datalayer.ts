@@ -20,6 +20,7 @@ import {
   ActivitySource,
   DailyActivity,
   DailyActivityFields,
+  IngestToken,
 } from "./interfaces";
 import { MY_COOKBOOK_FILTER } from "./recipeViews";
 import { rangeBounds } from "./stats/dateRange";
@@ -629,5 +630,31 @@ export class ActivityData extends DataLayer<DailyActivity> {
   public async getRange(userId: string, from: string, to: string) {
     const collection = await this.getCollection();
     return collection.find({ userId, date: { $gte: from, $lte: to } }).sort({ date: 1 }).toArray();
+  }
+}
+
+// ─── Activity ingest tokens ────────────────────────────────────────────────────
+
+export class IngestTokenData extends DataLayer<IngestToken> {
+  constructor() {
+    super("ingestTokens");
+  }
+
+  public async createToken(userId: string, name: string, tokenHash: string) {
+    const collection = await this.getCollection();
+    return collection.insertOne({ userId, name, tokenHash, createdAt: new Date() });
+  }
+
+  /** The user's tokens, newest first, without their hashes. */
+  public async getTokens(userId: string) {
+    const collection = await this.getCollection();
+    return collection.find({ userId }, { projection: { tokenHash: 0 } }).sort({ createdAt: -1 }).toArray();
+  }
+
+  /** Deletes the token, so it stops working at once. deletedCount is 0 when it isn't the user's. */
+  public async revokeToken(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.deleteOne({ userId, _id: new ObjectId(id) });
   }
 }

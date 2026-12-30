@@ -79,6 +79,11 @@ export const data = {
   activity: {
     upsertDay: vi.fn(async (): Promise<unknown> => null),
   },
+  ingestTokens: {
+    createToken: vi.fn(async () => ({ insertedId: "token-1" })),
+    getTokens: vi.fn(async (): Promise<unknown[]> => []),
+    revokeToken: vi.fn(async () => ({ deletedCount: 0 })),
+  },
   lists: {
     getLists: vi.fn(async () => []),
     createList: vi.fn(async () => ({ insertedId: "list-1" })),
@@ -117,6 +122,9 @@ export const datalayerModule = {
   },
   ActivityData: function ActivityData() {
     return data.activity;
+  },
+  IngestTokenData: function IngestTokenData() {
+    return data.ingestTokens;
   },
 };
 
