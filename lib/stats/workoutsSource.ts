@@ -129,4 +129,3 @@ function exerciseName(session: WorkoutSession, slug: string): string {
 function oldestFirst(sessions: WorkoutSession[]): WorkoutSession[] {
   return [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.startedAt.getTime() - b.startedAt.getTime());
 }
-

@@ -11,7 +11,7 @@ vi.mock("@/lib/datalayer", () => ({
 
 import { activitySource, computeActivityStats } from "@/lib/stats/activitySource";
 
-const workout = (type: string): ActivityWorkout => ({ type, start: new Date(2026, 11, 1, 18), durationMinutes: 45 });
+const workout = (type: string, start = new Date(2026, 11, 1, 18), durationMinutes = 45): ActivityWorkout => ({ type, start, durationMinutes });
 
 const day = (date: string, fields: Partial<DailyActivity> = {}): DailyActivity => ({
   userId: "user@example.com",
@@ -31,7 +31,7 @@ describe("computeActivityStats", () => {
     const stats = computeActivityStats([
       day("2026-12-01", { steps: 8000, activeCalories: 400.4, workouts: [workout("running")] }),
       day("2026-12-02", { steps: 12000, activeCalories: 600.3, workouts: [workout("strength"), workout("walking")] }),
-      day("2026-12-03", { source: "app", workouts: [workout("strength")] }),
+      day("2026-12-03", { source: "app", workouts: [workout("strength", new Date(2026, 11, 3, 7))] }),
     ]);
     expect(values(stats)).toEqual({
       "activity.totalSteps": { kind: "number", value: 20000, unit: "steps" },
@@ -47,9 +47,9 @@ describe("computeActivityStats", () => {
       },
     });
     expect(stats.map((stat) => [stat.id, stat.sampleSize])).toEqual([
-      ["activity.totalSteps", 3],
-      ["activity.bestStepsDay", 3],
-      ["activity.totalActiveCalories", 3],
+      ["activity.totalSteps", 2], // the in-app day measured no steps or calories
+      ["activity.bestStepsDay", 2],
+      ["activity.totalActiveCalories", 2],
       ["activity.workoutsByType", 4],
     ]);
     expect(stats.every((stat) => stat.sourceId === "activity")).toBe(true);
@@ -67,6 +67,23 @@ describe("computeActivityStats", () => {
       "activity.totalActiveCalories": { value: 500 },
     });
     expect(stats.find((stat) => stat.id === "activity.totalSteps")?.sampleSize).toBe(1);
+  });
+
+  it("leaves out an in-app workout that overlaps another source's, keeping one that doesn't", () => {
+    const watchLift = workout("traditionalStrengthTraining", new Date(2026, 11, 1, 18, 5), 50);
+    const sameLift = workout("strength", new Date(2026, 11, 1, 18), 45);
+    const laterLift = workout("strength", new Date(2026, 11, 1, 20), 30);
+    const stats = computeActivityStats([
+      day("2026-12-01", { workouts: [watchLift] }),
+      day("2026-12-01", { source: "app", workouts: [sameLift, laterLift] }),
+    ]);
+    expect(values(stats)["activity.workoutsByType"]).toEqual({
+      kind: "ranking",
+      items: [
+        { label: "traditionalStrengthTraining", value: 1 },
+        { label: "strength", value: 1 },
+      ],
+    });
   });
 
   it.each([
