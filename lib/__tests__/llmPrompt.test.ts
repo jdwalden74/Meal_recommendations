@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSystemPrompt } from "@/lib/llmPrompt";
-import type { DayMeals, Meal, MealPlan, UserPreferences } from "@/lib/interfaces";
+import type { ActivitySource, ActivityWorkout, DailyActivity, DayMeals, Meal, MealPlan, UserPreferences } from "@/lib/interfaces";
 import type { RecommendedFood } from "@/lib/ml";
 
 // Snapshots pin the exact system prompt text. They were recorded from the code
@@ -66,10 +66,61 @@ const recommendations: RecommendedFood[] = Array.from({ length: 9 }, (_, i) => (
 
 describe("buildSystemPrompt", () => {
   it("with preferences, plans and recommendations", () => {
-    expect(buildSystemPrompt(preferences, plans, TODAY, recommendations)).toMatchSnapshot();
+    expect(buildSystemPrompt(preferences, plans, TODAY, recommendations, [])).toMatchSnapshot();
   });
 
   it("for a new user with no preferences, plans or recommendations", () => {
-    expect(buildSystemPrompt(null, [], TODAY, [])).toMatchSnapshot();
+    expect(buildSystemPrompt(null, [], TODAY, [], [])).toMatchSnapshot();
+  });
+});
+
+describe("buildSystemPrompt: recent activity", () => {
+  const workout = (type: string, start: string, durationMinutes: number): ActivityWorkout => ({
+    type,
+    start: new Date(start),
+    durationMinutes,
+  });
+  const record = (
+    date: string,
+    source: ActivitySource,
+    steps: number,
+    activeCalories: number,
+    workouts: ActivityWorkout[] = []
+  ): DailyActivity => ({ userId: "user@example.com", date, source, steps, activeCalories, workouts, receivedAt: new Date(0) });
+
+  const prompt = (activity: DailyActivity[]) => buildSystemPrompt(preferences, [], TODAY, [], activity);
+
+  it("adds one compact line per day with activity, oldest first, as context that doesn't change the target", () => {
+    const text = prompt([
+      record("2026-12-16", "app", 0, 0, [workout("strength", "2026-12-16T18:00:00Z", 50)]),
+      record("2026-12-14", "apple_health", 8412.4, 519.6, [workout("running", "2026-12-14T07:00:00Z", 32.2)]),
+      record("2026-12-15", "apple_health", 12000, 0),
+    ]);
+    expect(text).toContain(
+      [
+        "## Recent Activity (context only)",
+        "From the user's fitness tracker. Use it as context only: it does NOT change the daily caloric target above.",
+        "- Mon: 8,412 steps, 520 active kcal; running 32 min",
+        "- Tue: 12,000 steps",
+        "- Wed: strength 50 min",
+        "",
+      ].join("\n")
+    );
+    expect(text).toContain("- Daily caloric target: 2100 kcal");
+  });
+
+  it("merges a day's sources: highest steps and calories, and no in-app copy of a watch workout", () => {
+    const text = prompt([
+      record("2026-12-16", "apple_health", 9000, 400, [workout("strength", "2026-12-16T18:05:00Z", 45)]),
+      record("2026-12-16", "app", 0, 0, [workout("strength", "2026-12-16T18:00:00Z", 50)]),
+    ]);
+    expect(text).toContain("- Wed: 9,000 steps, 400 active kcal; strength 45 min\n");
+  });
+
+  it.each([
+    ["no records", []],
+    ["only days with nothing recorded", [record("2026-12-16", "apple_health", 0, 0)]],
+  ])("leaves the section out with %s", (_, activity) => {
+    expect(prompt(activity)).not.toContain("Recent Activity");
   });
 });

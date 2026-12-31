@@ -78,6 +78,7 @@ export const data = {
   },
   activity: {
     upsertDay: vi.fn(async (): Promise<unknown> => null),
+    getRange: vi.fn(async (): Promise<unknown[]> => []),
   },
   ingestTokens: {
     findByHash: vi.fn(async (): Promise<unknown> => null),

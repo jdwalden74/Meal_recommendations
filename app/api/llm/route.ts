@@ -1,8 +1,8 @@
-import { ChatHistoryData, MealPlanData, UserPreferencesData } from "@/lib/datalayer";
+import { ActivityData, ChatHistoryData, MealPlanData, UserPreferencesData } from "@/lib/datalayer";
 import { chatStream } from "@/lib/llm";
 import type { LlmMessage } from "@/lib/llm";
 import { parseAndValidateMealActions } from "@/lib/llmActions";
-import { buildSystemPrompt } from "@/lib/llmPrompt";
+import { buildSystemPrompt, RECENT_ACTIVITY_DAYS } from "@/lib/llmPrompt";
 import { getRecommendations } from "@/lib/ml";
 import { getSessionUserId } from "@/lib/session";
 
@@ -40,16 +40,19 @@ export async function POST(request: Request) {
 
     const trimmedMessage = message.trim();
     const today = new Date().toISOString().split("T")[0];
+    const activityFrom = new Date();
+    activityFrom.setDate(activityFrom.getDate() - (RECENT_ACTIVITY_DAYS - 1));
 
-    // ── Load context (preferences + recent plans + history) in parallel ────────
+    // ── Load context (preferences + recent plans + history + activity) in parallel ─
     const chatData = new ChatHistoryData();
     const prefsData = new UserPreferencesData();
     const mealPlanData = new MealPlanData();
 
-    const [history, preferences, allPlans] = await Promise.all([
+    const [history, preferences, allPlans, recentActivity] = await Promise.all([
       chatData.getHistory(userId, 10),
       prefsData.getPreferences(userId),
       mealPlanData.getUserMealPlans(userId),
+      new ActivityData().getRange(userId, activityFrom.toISOString().split("T")[0], today),
     ]);
 
     const recommendations = preferences
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
     const recentPlans = allPlans.filter((p) => p.weekStartDate >= cutoffStr);
 
     // ── Build system prompt with context ──────────────────────────────────────
-    const systemPrompt = buildSystemPrompt(preferences, recentPlans, today, recommendations);
+    const systemPrompt = buildSystemPrompt(preferences, recentPlans, today, recommendations, recentActivity);
 
     // ── Strip meal-plan confirmation messages from history ────────────────────
     // Assistant messages that are long or contain structured meal markers are
