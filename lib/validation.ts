@@ -1,4 +1,5 @@
 import {
+  ActivityCalorieMode,
   DailyActivityFields,
   DayMeals,
   ExerciseKind,
@@ -475,6 +476,24 @@ export const DEFAULT_WEEKLY_WORKOUT_GOAL = 3; // when the user has no weeklyWork
 /** The weeklyWorkoutGoal preference: a whole number of workouts a week, 1 to MAX_WEEKLY_WORKOUT_GOAL. */
 export function isWeeklyWorkoutGoal(value: unknown): value is number {
   return isWholeNumberIn(value, 1, MAX_WEEKLY_WORKOUT_GOAL);
+}
+
+export const ACTIVITY_CALORIE_MODES: readonly ActivityCalorieMode[] = ["off", "show", "adjust"];
+export const MAX_ACTIVITY_CALORIE_SHARE = 100; // percent
+export const MAX_ACTIVITY_CALORIE_CAP = 2000; // kcal
+
+export function isActivityCalorieMode(value: unknown): value is ActivityCalorieMode {
+  return ACTIVITY_CALORIE_MODES.includes(value as ActivityCalorieMode);
+}
+
+/** The activityCalorieShare preference: a whole percentage, 1 to MAX_ACTIVITY_CALORIE_SHARE. */
+export function isActivityCalorieShare(value: unknown): value is number {
+  return isWholeNumberIn(value, 1, MAX_ACTIVITY_CALORIE_SHARE);
+}
+
+/** The activityCalorieCap preference: a whole number of kcal, 1 to MAX_ACTIVITY_CALORIE_CAP. */
+export function isActivityCalorieCap(value: unknown): value is number {
+  return isWholeNumberIn(value, 1, MAX_ACTIVITY_CALORIE_CAP);
 }
 
 /** A whole number of servings from 1 to MAX_SERVINGS (recipes and the defaultServings preference). */

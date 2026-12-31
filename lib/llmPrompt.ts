@@ -1,3 +1,4 @@
+import { activityCalorieSetting, adjustedCalorieTarget } from "@/lib/activity/calorieAdjustment";
 import { activeDays, type ActivityDay } from "@/lib/activity/dailyActivity";
 import type { DailyActivity, MealPlan, UserPreferences } from "@/lib/interfaces";
 import type { RecommendedFood } from "@/lib/ml";
@@ -120,16 +121,48 @@ function summarizePlans(plans: MealPlan[], today: string): string {
   return lines.join("\n");
 }
 
+const formatCount = (value: number) => Math.round(value).toLocaleString("en-US");
+
 /** One short line per day, e.g. "Thu: 8,412 steps, 520 active kcal; strength 50 min". */
 function activityLine({ date, steps, activeCalories, workouts }: ActivityDay): string {
   const weekday = DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()].slice(0, 3);
   const totals = [
-    steps > 0 ? `${Math.round(steps).toLocaleString("en-US")} steps` : "",
-    activeCalories > 0 ? `${Math.round(activeCalories).toLocaleString("en-US")} active kcal` : "",
+    steps > 0 ? `${formatCount(steps)} steps` : "",
+    activeCalories > 0 ? `${formatCount(activeCalories)} active kcal` : "",
   ];
   const workoutList = workouts.map((workout) => `${workout.type} ${Math.round(workout.durationMinutes)} min`).join(", ");
   const parts = [totals.filter(Boolean).join(", "), workoutList].filter(Boolean);
   return `- ${weekday}: ${parts.join("; ")}`;
+}
+
+/** The recent-activity lines for the user's activityCalories setting; none when off or nothing was recorded. */
+function activitySection(preferences: UserPreferences | null, recentActivity: DailyActivity[]): string[] {
+  const setting = activityCalorieSetting(preferences);
+  const days = setting.mode === "off" ? [] : activeDays(recentActivity);
+  if (days.length === 0) return [];
+
+  if (setting.mode === "adjust" && preferences) {
+    const { caloricTarget } = preferences;
+    const dayLine = (day: ActivityDay) =>
+      day.activeCalories > 0
+        ? `${activityLine(day)} → target that day: ${formatCount(adjustedCalorieTarget(caloricTarget, day.activeCalories, setting))} kcal`
+        : activityLine(day);
+    return [
+      "## Recent Activity (adjusts the caloric target)",
+      `From the user's fitness tracker. The user chose to raise a day's caloric target by ${setting.share}% ` +
+        `of that day's active calories, at most ${setting.cap} kcal. A day listed with a target uses it; ` +
+        "every other day uses the daily caloric target above.",
+      ...days.map(dayLine),
+      "",
+    ];
+  }
+  return [
+    "## Recent Activity (context only)",
+    "From the user's fitness tracker. Use it as context only: it does NOT change the daily " +
+      "caloric target above.",
+    ...days.map(activityLine),
+    "",
+  ];
 }
 
 export function buildSystemPrompt(
@@ -206,17 +239,8 @@ export function buildSystemPrompt(
     lines.push("");
   }
 
-  // ── Recent activity (context only: never changes the calorie target) ──────
-  const days = activeDays(recentActivity);
-  if (days.length > 0) {
-    lines.push("## Recent Activity (context only)");
-    lines.push(
-      "From the user's fitness tracker. Use it as context only: it does NOT change the daily " +
-      "caloric target above."
-    );
-    lines.push(...days.map(activityLine));
-    lines.push("");
-  }
+  // ── Recent activity (raises the target only in the user's "adjust" mode) ──
+  lines.push(...activitySection(preferences, recentActivity));
 
   // ── Current meal plans section ─────────────────────────────────────────────
   if (recentPlans.length > 0) {

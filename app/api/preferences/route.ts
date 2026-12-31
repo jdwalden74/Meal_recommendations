@@ -1,7 +1,17 @@
 import { UserPreferencesData } from "@/lib/datalayer";
 import { UserPreferences } from "@/lib/interfaces";
 import { getSessionUserId } from "@/lib/session";
-import { isServingCount, isWeeklyWorkoutGoal, MAX_SERVINGS, MAX_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
+import {
+  isActivityCalorieCap,
+  isActivityCalorieMode,
+  isActivityCalorieShare,
+  isServingCount,
+  isWeeklyWorkoutGoal,
+  MAX_ACTIVITY_CALORIE_CAP,
+  MAX_ACTIVITY_CALORIE_SHARE,
+  MAX_SERVINGS,
+  MAX_WEEKLY_WORKOUT_GOAL,
+} from "@/lib/validation";
 
 // ─── GET /api/preferences ──────────────────────────────────────────────────────
 // Returns the stored preferences for the authenticated user.
@@ -84,6 +94,15 @@ export async function PUT(request: Request) {
     if (body.weeklyWorkoutGoal !== undefined && !isWeeklyWorkoutGoal(body.weeklyWorkoutGoal)) {
       errors.push(`weeklyWorkoutGoal must be a whole number from 1 to ${MAX_WEEKLY_WORKOUT_GOAL} if provided.`);
     }
+    if (body.activityCalories !== undefined && !isActivityCalorieMode(body.activityCalories)) {
+      errors.push('activityCalories must be "off", "show" or "adjust" if provided.');
+    }
+    if (body.activityCalorieShare !== undefined && !isActivityCalorieShare(body.activityCalorieShare)) {
+      errors.push(`activityCalorieShare must be a whole number from 1 to ${MAX_ACTIVITY_CALORIE_SHARE} if provided.`);
+    }
+    if (body.activityCalorieCap !== undefined && !isActivityCalorieCap(body.activityCalorieCap)) {
+      errors.push(`activityCalorieCap must be a whole number from 1 to ${MAX_ACTIVITY_CALORIE_CAP} if provided.`);
+    }
 
     if (errors.length > 0) {
       return Response.json({ errors }, { status: 400 });
@@ -102,6 +121,9 @@ export async function PUT(request: Request) {
       }),
       ...(body.defaultServings !== undefined && { defaultServings: body.defaultServings }),
       ...(body.weeklyWorkoutGoal !== undefined && { weeklyWorkoutGoal: body.weeklyWorkoutGoal }),
+      ...(body.activityCalories !== undefined && { activityCalories: body.activityCalories }),
+      ...(body.activityCalorieShare !== undefined && { activityCalorieShare: body.activityCalorieShare }),
+      ...(body.activityCalorieCap !== undefined && { activityCalorieCap: body.activityCalorieCap }),
     };
 
     const prefsData = new UserPreferencesData();

@@ -124,3 +124,51 @@ describe("buildSystemPrompt: recent activity", () => {
     expect(prompt(activity)).not.toContain("Recent Activity");
   });
 });
+
+describe("buildSystemPrompt: the activity calorie setting", () => {
+  const record = (date: string, steps: number, activeCalories: number): DailyActivity => ({
+    userId: "user@example.com",
+    date,
+    source: "apple_health",
+    steps,
+    activeCalories,
+    workouts: [],
+    receivedAt: new Date(0),
+  });
+  const activity = [record("2026-12-14", 8000, 400), record("2026-12-15", 3000, 0), record("2026-12-16", 9000, 1600)];
+  const prompt = (setting: Partial<UserPreferences>, prefs: UserPreferences | null = { ...preferences, ...setting }) =>
+    buildSystemPrompt(prefs, [], TODAY, [], activity);
+
+  it("raises each day's target by the share of its active calories, up to the cap, in adjust mode", () => {
+    const text = prompt({ activityCalories: "adjust", activityCalorieShare: 50, activityCalorieCap: 500 });
+    expect(text).toContain(
+      [
+        "## Recent Activity (adjusts the caloric target)",
+        "From the user's fitness tracker. The user chose to raise a day's caloric target by 50% of that day's " +
+          "active calories, at most 500 kcal. A day listed with a target uses it; every other day uses the daily " +
+          "caloric target above.",
+        "- Mon: 8,000 steps, 400 active kcal → target that day: 2,300 kcal",
+        "- Tue: 3,000 steps",
+        "- Wed: 9,000 steps, 1,600 active kcal → target that day: 2,600 kcal",
+        "",
+      ].join("\n")
+    );
+    expect(text).toContain("- Daily caloric target: 2100 kcal");
+    expect(text).not.toContain("context only");
+  });
+
+  it.each([
+    ["show mode", { activityCalories: "show" as const }, preferences],
+    ["no setting saved", {}, preferences],
+    ["no preferences at all", {}, null],
+  ])("shows activity as context without targets with %s", (_label, setting, base) => {
+    const text = prompt(setting, base && { ...base, ...setting });
+    expect(text).toContain("## Recent Activity (context only)");
+    expect(text).toContain("- Mon: 8,000 steps, 400 active kcal\n");
+    expect(text).not.toContain("target that day");
+  });
+
+  it("leaves activity out entirely in off mode", () => {
+    expect(prompt({ activityCalories: "off" })).not.toContain("Recent Activity");
+  });
+});
