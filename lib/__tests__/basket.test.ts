@@ -90,6 +90,14 @@ describe("buildBasket: the week's meals", () => {
     ]);
   });
 
+  it("uses a chat meal's structured ingredient amounts", () => {
+    const meals = [
+      meal({ ingredients: ["1 cup rice"], ingredientAmounts: [ing(1, "cup", "rice")] }),
+      meal({ ingredients: ["0.5 cup rice"], ingredientAmounts: [ing(0.5, "cup", "rice")] }),
+    ];
+    expect(buildBasket(plan(meals), [], [])).toEqual([{ name: "rice", amount: 1.5, unit: "cup", checked: false }]);
+  });
+
   it("uses a meal's free-text ingredients when its recipe isn't found", () => {
     const meals = [meal({ recipeId: "deleted", ingredients: ["lentils"] })];
     expect(buildBasket(plan(meals), [], [])).toEqual([{ name: "lentils", amount: 0, unit: "", checked: false }]);

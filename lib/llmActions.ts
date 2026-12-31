@@ -1,4 +1,5 @@
 import type { LlmAction, MealType } from "@/lib/interfaces";
+import { isChatIngredientList } from "@/lib/mealIngredients";
 import { isServingCount, isValidIsoDate, VALID_MEAL_TYPES, validateMeal } from "@/lib/validation";
 
 // ─── Meal-action validator ─────────────────────────────────────────────────────
@@ -27,7 +28,13 @@ export function isValidLlmAction(value: unknown): value is LlmAction {
   }
 
   if (obj.action === "set_meal") {
-    return hasOnlyFields(obj, SET_MEAL_FIELDS) && validateMeal(obj.meal) && obj.meal.name.trim() !== "";
+    const meal = obj.meal as Record<string, unknown> | undefined;
+    return (
+      hasOnlyFields(obj, SET_MEAL_FIELDS) &&
+      validateMeal(meal) &&
+      meal.name.trim() !== "" &&
+      isChatIngredientList(meal.ingredients)
+    );
   }
 
   return false;

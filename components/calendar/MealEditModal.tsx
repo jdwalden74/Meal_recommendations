@@ -3,6 +3,7 @@
 import { useState, KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { Meal } from "./types";
+import { withEditedIngredients } from "@/lib/mealIngredients";
 
 // ─── Inline tag input ──────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ export function MealEditModal({ meal, isOpen, onClose, onSave }: MealEditModalPr
     e.preventDefault();
     if (!meal) return;
     onSave({
-      ...meal,
+      ...withEditedIngredients(meal, ingredients),
       name,
       type,
       time,
@@ -153,7 +154,6 @@ export function MealEditModal({ meal, isOpen, onClose, onSave }: MealEditModalPr
         ...(fiber !== "" && { fiber: Number(fiber) }),
         ...(sodium !== "" && { sodium: Number(sodium) }),
       },
-      ingredients,
     });
   }
 

@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
+import { ingredientNames } from "@/lib/mealIngredients";
 import { StarRating } from "@/components/ui/StarRating";
 import type { DayTotals } from "@/lib/activity/dailyActivity";
 import type { RecommendedFood } from "@/lib/ml";
@@ -33,7 +34,7 @@ function buildGroceryList(week: DayMeals[]): string[] {
   const items: string[] = [];
   for (const day of week) {
     for (const meal of day.meals) {
-      for (const ing of meal.ingredients ?? []) {
+      for (const ing of ingredientNames(meal)) {
         const key = ing.toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);

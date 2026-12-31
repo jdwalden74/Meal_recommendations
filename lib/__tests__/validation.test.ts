@@ -147,6 +147,24 @@ describe("validateMeal", () => {
     expect(validateMeal(meal({ recipeId: 7 }))).toBe(false);
   });
 
+  it("accepts structured ingredient amounts and a cuisine", () => {
+    const ingredientAmounts = [{ name: "rice", amount: 1, unit: "cup" }, { name: "eggs", amount: 2, unit: "" }];
+    expect(validateMeal(meal({ ingredientAmounts, cuisine: "Thai" }))).toBe(true);
+  });
+
+  it.each([
+    ["ingredientAmounts not a list", { ingredientAmounts: "1 cup rice" }],
+    ["an ingredient amount of 0", { ingredientAmounts: [{ name: "rice", amount: 0, unit: "cup" }] }],
+    ["an ingredient in a non-US unit", { ingredientAmounts: [{ name: "rice", amount: 200, unit: "g" }] }],
+    ["an ingredient without a name", { ingredientAmounts: [{ name: " ", amount: 1, unit: "cup" }] }],
+    ["more than 200 ingredients", { ingredientAmounts: Array(201).fill({ name: "rice", amount: 1, unit: "cup" }) }],
+    ["a blank cuisine", { cuisine: "" }],
+    ["a cuisine over 50 characters", { cuisine: "x".repeat(51) }],
+    ["a non-text cuisine", { cuisine: 3 }],
+  ])("rejects %s", (_label, changes) => {
+    expect(validateMeal(meal(changes))).toBe(false);
+  });
+
   it.each([1, 12])("accepts servings %j", (servings) => {
     expect(validateMeal(meal({ servings }))).toBe(true);
   });
@@ -243,7 +261,9 @@ describe("withKnownFields", () => {
       meals: [
         meal({
           description: "warm",
-          ingredients: ["oats"],
+          ingredients: ["1 cup oats"],
+          ingredientAmounts: [{ name: "oats", amount: 1, unit: "cup" }],
+          cuisine: "Scottish",
           rating: 4,
           recipeId: "r1",
           servings: 4,

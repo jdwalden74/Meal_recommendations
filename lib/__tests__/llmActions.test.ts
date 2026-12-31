@@ -122,6 +122,26 @@ describe("isValidLlmAction", () => {
     expect(isValidLlmAction(action)).toBe(false);
   });
 
+  it("accepts a set_meal with structured ingredients and a cuisine", () => {
+    const ingredients = [{ name: "oats", amount: 0.5, unit: "cup" }, { name: "banana", amount: 1, unit: "" }];
+    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, ingredients, cuisine: "American" } })).toBe(true);
+  });
+
+  it.each([
+    ["a negative amount", [{ name: "oats", amount: -1, unit: "cup" }]],
+    ["an amount of 0", [{ name: "oats", amount: 0, unit: "cup" }]],
+    ["an amount as text", [{ name: "oats", amount: "1/2", unit: "cup" }]],
+    ["a missing amount", [{ name: "oats", unit: "cup" }]],
+    ["a metric unit", [{ name: "oats", amount: 50, unit: "g" }]],
+    ["a plural unit", [{ name: "oats", amount: 2, unit: "cups" }]],
+    ["a missing unit", [{ name: "oats", amount: 1 }]],
+    ["a blank name", [{ name: "", amount: 1, unit: "cup" }]],
+    ["names and objects mixed", ["oats", { name: "banana", amount: 1, unit: "" }]],
+    ["ingredients that aren't a list", "oats, banana"],
+  ])("rejects a set_meal whose ingredients have %s", (_label, ingredients) => {
+    expect(isValidLlmAction({ ...setMeal, meal: { ...validMeal, ingredients } })).toBe(false);
+  });
+
   it("accepts optional and unknown meal fields (the meal-plan route drops unknown ones on save)", () => {
     const meal = { ...validMeal, description: "warm", ingredients: ["oats"], rating: 5, extra: "x" };
     expect(isValidLlmAction({ ...setMeal, meal })).toBe(true);
@@ -168,6 +188,18 @@ describe("parseAndValidateMealActions", () => {
   it("counts a single well-formed set_meal block", () => {
     expect(parseAndValidateMealActions(`Sure! ${block(setMeal)} Enjoy.`)).toBe(1);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("counts structured-ingredient meals and skips ones with malformed amounts or units", () => {
+    const meal = (ingredients: unknown) => block({ ...setMeal, meal: { ...validMeal, ingredients } });
+    const reply = [
+      meal([{ name: "oats", amount: 0.5, unit: "cup" }]),
+      meal([{ name: "oats", amount: "lots", unit: "cup" }]),
+      meal([{ name: "oats", amount: 40, unit: "grams" }]),
+      meal(["oats"]),
+    ].join("\n");
+    expect(parseAndValidateMealActions(reply)).toBe(2);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it("counts a single well-formed clear_meal block", () => {
