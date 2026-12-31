@@ -1132,14 +1132,15 @@
     },
     "A4": {
       "name": "Apple Health Shortcut guide",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-31-a4",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2026-12-31T01:42:00-05:00",
       "kind": "setup",
-      "notes": "PR #112 open, in review",
-      "pr": 112
+      "notes": "merged round 2; Shortcut steps (unverified on a phone) + sample checked by validateActivityIngest; A3 accepts zoneless start (follow-up)",
+      "pr": 112,
+      "finished": "2026-12-31T02:05:00-05:00"
     }
   }
 }
