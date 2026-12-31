@@ -478,7 +478,7 @@ export function isWeeklyWorkoutGoal(value: unknown): value is number {
   return isWholeNumberIn(value, 1, MAX_WEEKLY_WORKOUT_GOAL);
 }
 
-export const ACTIVITY_CALORIE_MODES: readonly ActivityCalorieMode[] = ["off", "show", "adjust"];
+const ACTIVITY_CALORIE_MODES: readonly ActivityCalorieMode[] = ["off", "show", "adjust"];
 export const MAX_ACTIVITY_CALORIE_SHARE = 100; // percent
 export const MAX_ACTIVITY_CALORIE_CAP = 2000; // kcal
 

@@ -111,7 +111,7 @@ const EMPTY: Omit<UserPreferences, "_id" | "userId" | "updatedAt"> = {
 };
 
 const ACTIVITY_CALORIE_OPTIONS: { value: ActivityCalorieMode; label: string }[] = [
-  { value: "off", label: "Off: don't use my activity" },
+  { value: "off", label: "Off: leave my activity out of the meal chat" },
   { value: "show", label: "Show: give my activity to the meal chat as context" },
   { value: "adjust", label: "Adjust: raise a day's calorie target with its active calories" },
 ];

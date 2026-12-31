@@ -140,16 +140,16 @@ describe("buildSystemPrompt: the activity calorie setting", () => {
     buildSystemPrompt(prefs, [], TODAY, [], activity);
 
   it("raises each day's target by the share of its active calories, up to the cap, in adjust mode", () => {
-    const text = prompt({ activityCalories: "adjust", activityCalorieShare: 50, activityCalorieCap: 500 });
+    const text = prompt({ activityCalories: "adjust", activityCalorieShare: 30, activityCalorieCap: 250 });
     expect(text).toContain(
       [
         "## Recent Activity (adjusts the caloric target)",
-        "From the user's fitness tracker. The user chose to raise a day's caloric target by 50% of that day's " +
-          "active calories, at most 500 kcal. A day listed with a target uses it; every other day uses the daily " +
+        "From the user's fitness tracker. The user chose to raise a day's caloric target by 30% of that day's " +
+          "active calories, at most 250 kcal. A day listed with a target uses it; every other day uses the daily " +
           "caloric target above.",
-        "- Mon: 8,000 steps, 400 active kcal → target that day: 2,300 kcal",
+        "- Mon: 8,000 steps, 400 active kcal → target that day: 2,220 kcal",
         "- Tue: 3,000 steps",
-        "- Wed: 9,000 steps, 1,600 active kcal → target that day: 2,600 kcal",
+        "- Wed: 9,000 steps, 1,600 active kcal → target that day: 2,350 kcal",
         "",
       ].join("\n")
     );
