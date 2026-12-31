@@ -1185,13 +1185,14 @@
     },
     "B1": {
       "name": "Weekly grocery basket builder",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-31-b1",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-31T02:10:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #116 in review",
+      "pr": 116
     }
   }
 }
