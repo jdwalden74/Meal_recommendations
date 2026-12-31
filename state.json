@@ -1152,7 +1152,17 @@
       "kind": "code",
       "notes": "merged round 1; dashboard card left for A5b; UTC today window and per-type workout summing are nits",
       "pr": 113,
-      "finished": "2026-12-31T02:12:00-05:00"
+      "finished": "2026-12-31T01:57:00-05:00"
+    },
+    "A5b": {
+      "name": "Activity on the dashboard + meal chat context, part 2: dashboard card",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-31-a5b",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-31T01:58:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
