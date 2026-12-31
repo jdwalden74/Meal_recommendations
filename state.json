@@ -1132,13 +1132,14 @@
     },
     "A4": {
       "name": "Apple Health Shortcut guide",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-31-a4",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-31T01:42:00-05:00",
       "kind": "setup",
-      "notes": ""
+      "notes": "PR #112 open, in review",
+      "pr": 112
     }
   }
 }
