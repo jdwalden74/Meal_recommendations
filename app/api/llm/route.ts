@@ -1,8 +1,9 @@
+import { recentActivityRange } from "@/lib/activity/dailyActivity";
 import { ActivityData, ChatHistoryData, MealPlanData, UserPreferencesData } from "@/lib/datalayer";
 import { chatStream } from "@/lib/llm";
 import type { LlmMessage } from "@/lib/llm";
 import { parseAndValidateMealActions } from "@/lib/llmActions";
-import { buildSystemPrompt, RECENT_ACTIVITY_DAYS } from "@/lib/llmPrompt";
+import { buildSystemPrompt } from "@/lib/llmPrompt";
 import { getRecommendations } from "@/lib/ml";
 import { getSessionUserId } from "@/lib/session";
 
@@ -40,8 +41,7 @@ export async function POST(request: Request) {
 
     const trimmedMessage = message.trim();
     const today = new Date().toISOString().split("T")[0];
-    const activityFrom = new Date();
-    activityFrom.setDate(activityFrom.getDate() - (RECENT_ACTIVITY_DAYS - 1));
+    const activityRange = recentActivityRange(new Date());
 
     // ── Load context (preferences + recent plans + history + activity) in parallel ─
     const chatData = new ChatHistoryData();
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       chatData.getHistory(userId, 10),
       prefsData.getPreferences(userId),
       mealPlanData.getUserMealPlans(userId),
-      new ActivityData().getRange(userId, activityFrom.toISOString().split("T")[0], today),
+      new ActivityData().getRange(userId, activityRange.from, activityRange.to),
     ]);
 
     const recommendations = preferences

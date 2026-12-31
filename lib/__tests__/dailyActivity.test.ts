@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeDays } from "@/lib/activity/dailyActivity";
+import { activeDays, recentActivityRange } from "@/lib/activity/dailyActivity";
 import type { ActivitySource, ActivityWorkout, DailyActivity } from "@/lib/interfaces";
 
 const workout = (start: string, durationMinutes: number): ActivityWorkout => ({
@@ -42,5 +42,14 @@ describe("activeDays", () => {
       record("2026-12-14", "apple_health", 0, 250),
     ]);
     expect(days.map((day) => day.date)).toEqual(["2026-12-14", "2026-12-16"]);
+  });
+});
+
+describe("recentActivityRange", () => {
+  it.each([
+    ["midday", "2026-12-16T12:00:00Z", "2026-12-14", "2026-12-16"],
+    ["across a month and year end", "2027-01-01T00:30:00Z", "2026-12-30", "2027-01-01"],
+  ])("covers today and the 2 days before it (%s, UTC)", (_label, now, from, to) => {
+    expect(recentActivityRange(new Date(now))).toEqual({ from, to });
   });
 });

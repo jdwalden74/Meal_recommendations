@@ -18,7 +18,9 @@ import {
   Save,
   Sparkles,
 } from "lucide-react";
+import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { StarRating } from "@/components/ui/StarRating";
+import type { DayTotals } from "@/lib/activity/dailyActivity";
 import type { RecommendedFood } from "@/lib/ml";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -293,6 +295,15 @@ export default function Dashboard() {
       .catch(() => {});
   }, []);
 
+  // ── Recent activity ──────────────────────────────────────────────────────────
+  const [recentActivity, setRecentActivity] = useState<DayTotals[]>([]);
+  useEffect(() => {
+    fetch("/api/activity/recent")
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setRecentActivity)
+      .catch(() => {});
+  }, []);
+
   const router = useRouter();
 
   const weekLabel = `${format(weekStart, "MMM d")} – ${format(addDays(weekStart, 6), "MMM d, yyyy")}`;
@@ -340,6 +351,8 @@ export default function Dashboard() {
             color="bg-violet-50 dark:bg-violet-900/20"
           />
         </div>
+
+        <RecentActivityCard days={recentActivity} />
 
         {/* ── Suggested for you ── */}
         {recommendations.length > 0 && (
