@@ -1182,6 +1182,16 @@
       "notes": "merged round 2; defaults 50%/500 kcal; adjust applies to the day the activity happened; Off hides activity from the chat only (dashboard card still shows)",
       "pr": 115,
       "finished": "2026-12-31T02:09:00-05:00"
+    },
+    "B1": {
+      "name": "Weekly grocery basket builder",
+      "status": "in_progress",
+      "branch": "nightly/2026-12-31-b1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2026-12-31T02:10:00-05:00",
+      "kind": "code",
+      "notes": ""
     }
   }
 }
