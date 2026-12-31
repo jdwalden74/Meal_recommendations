@@ -69,8 +69,13 @@ export function validateMeal(m: unknown): m is Meal {
     (obj.recipeId === undefined || typeof obj.recipeId === "string") &&
     (obj.servings === undefined || isServingCount(obj.servings)) &&
     (obj.ingredientAmounts === undefined || isUsIngredientList(obj.ingredientAmounts)) &&
-    (obj.cuisine === undefined || isFilledText(obj.cuisine, MAX_LABEL_LENGTH))
+    (obj.cuisine === undefined || isMealCuisine(obj.cuisine))
   );
+}
+
+/** A meal's cuisine label, e.g. "Italian": 1–MAX_LABEL_LENGTH characters. */
+export function isMealCuisine(value: unknown): value is string {
+  return isFilledText(value, MAX_LABEL_LENGTH);
 }
 
 /** A meal's structured ingredients: at most MAX_LIST_ITEMS, each with a US unit. */

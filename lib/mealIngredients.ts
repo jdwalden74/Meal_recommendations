@@ -1,5 +1,5 @@
 import type { ChatMeal, Meal, RecipeIngredient } from "@/lib/interfaces";
-import { isUsIngredientList } from "@/lib/validation";
+import { isMealCuisine, isUsIngredientList } from "@/lib/validation";
 
 // The meal chat writes ingredients as { name, amount, unit } (B2). Older replies, and meals typed in
 // by hand, have plain names. A planned meal keeps readable text in `ingredients` (what the calendar
@@ -18,14 +18,24 @@ export function ingredientLabel({ name, amount, unit }: RecipeIngredient): strin
   return [String(amount), unit, name].filter(Boolean).join(" ");
 }
 
-/** A validated chat meal as stored in the plan, with the given id. */
+/**
+ * A validated chat meal as stored in the plan, with the given id. An unusable cuisine is dropped
+ * rather than costing the meal, and amounts come only from structured `ingredients`.
+ */
 export function toPlannedMeal(meal: ChatMeal, id: string): Meal {
-  const { ingredients, ...rest } = meal;
+  const { ingredients, cuisine, ...rest } = meal as ChatMeal & Pick<Meal, "ingredientAmounts">;
+  delete rest.ingredientAmounts;
+  const planned: Meal = { ...rest, id, ...(isMealCuisine(cuisine) && { cuisine }) };
   if (!ingredients?.length || typeof ingredients[0] === "string") {
-    return { ...rest, id, ...(ingredients && { ingredients: ingredients as string[] }) };
+    return { ...planned, ...(ingredients && { ingredients: ingredients as string[] }) };
   }
   const amounts = ingredients as RecipeIngredient[];
-  return { ...rest, id, ingredients: amounts.map(ingredientLabel), ingredientAmounts: amounts };
+  return { ...planned, ingredients: amounts.map(ingredientLabel), ingredientAmounts: amounts };
+}
+
+/** The ingredient names of a meal, without amounts: from its structured list when it has one. */
+export function ingredientNames(meal: Pick<Meal, "ingredients" | "ingredientAmounts">): string[] {
+  return meal.ingredientAmounts?.map(({ name }) => name) ?? meal.ingredients ?? [];
 }
 
 /**

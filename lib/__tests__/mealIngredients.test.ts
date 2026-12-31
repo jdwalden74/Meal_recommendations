@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ingredientLabel, isChatIngredientList, toPlannedMeal, withEditedIngredients } from "@/lib/mealIngredients";
+import { ingredientLabel, ingredientNames, isChatIngredientList, toPlannedMeal, withEditedIngredients } from "@/lib/mealIngredients";
+import { validateMeal } from "@/lib/validation";
 import type { ChatMeal } from "@/lib/interfaces";
 
 const rice = { name: "rice", amount: 1, unit: "cup" };
@@ -65,6 +66,31 @@ describe("toPlannedMeal", () => {
     ["an empty list", [], { ingredients: [] }],
   ])("adds no amounts with %s", (_label, ingredients, expected) => {
     expect(toPlannedMeal(chatMeal(ingredients), "id-1")).toEqual({ ...chatMeal(), id: "id-1", ...expected });
+  });
+});
+
+describe("toPlannedMeal: what the meal-plan route will accept", () => {
+  it.each([
+    ["a valid cuisine", { cuisine: "Thai" }, { cuisine: "Thai" }],
+    ["a blank cuisine", { cuisine: "" }, {}],
+    ["a null cuisine", { cuisine: null }, {}],
+    ["a numeric cuisine", { cuisine: 3 }, {}],
+    ["a cuisine over 50 characters", { cuisine: "x".repeat(51) }, {}],
+    ["stray ingredientAmounts beside plain names", { ingredients: ["rice"], ingredientAmounts: [{ bad: true }] }, { ingredients: ["rice"] }],
+  ])("stores a meal with %s", (_label, changes, expected) => {
+    const planned = toPlannedMeal({ ...chatMeal(), ...changes } as ChatMeal, "id-1");
+    expect(planned).toEqual({ ...chatMeal(), id: "id-1", ...expected });
+    expect(validateMeal(planned)).toBe(true);
+  });
+});
+
+describe("ingredientNames", () => {
+  it.each([
+    ["structured amounts", { ingredients: ["1 cup rice", "2 eggs"], ingredientAmounts: [rice, eggs] }, ["rice", "eggs"]],
+    ["plain names only", { ingredients: ["rice"] }, ["rice"]],
+    ["no ingredients", {}, []],
+  ])("lists names from %s", (_label, meal, names) => {
+    expect(ingredientNames(meal)).toEqual(names);
   });
 });
 
