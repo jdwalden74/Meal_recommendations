@@ -167,6 +167,15 @@ describe("llm: POST happy path", () => {
     expect(data.prefs.getPreferences).toHaveBeenCalledWith("user@example.com");
     expect(data.meals.getUserMealPlans).toHaveBeenCalledWith("user@example.com");
     expect(llm.getRecommendations).toHaveBeenCalledWith("user@example.com", preferences);
+    expect(data.activity.getRange).toHaveBeenCalledWith("user@example.com", "2026-12-14", TODAY);
+  });
+
+  it("puts the user's recent activity into the system prompt", async () => {
+    data.activity.getRange.mockResolvedValueOnce([
+      { userId: "user@example.com", date: TODAY, source: "apple_health", steps: 8412, activeCalories: 520, workouts: [], receivedAt: new Date(0) },
+    ]);
+    await postMessage("what should I eat tonight?");
+    expect(systemPrompt()).toContain("- Wed: 8,412 steps, 520 active kcal");
   });
 
   it("skips ML recommendations and asks about restrictions when no preferences are saved", async () => {

@@ -1,5 +1,11 @@
-import type { MealPlan, UserPreferences } from "@/lib/interfaces";
+import { activeDays, type ActivityDay } from "@/lib/activity/dailyActivity";
+import type { DailyActivity, MealPlan, UserPreferences } from "@/lib/interfaces";
 import type { RecommendedFood } from "@/lib/ml";
+
+/** How many days of activity, ending today, the chat sees. */
+export const RECENT_ACTIVITY_DAYS = 3;
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // ─── System-prompt builder ─────────────────────────────────────────────────────
 
@@ -71,7 +77,6 @@ function summarizePlans(plans: MealPlan[], today: string): string {
   const cap14Date = new Date(todayMs + 14 * 86400000).toISOString().split("T")[0];
   const next7Date = new Date(todayMs + 7 * 86400000).toISOString().split("T")[0];
 
-  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   const lines: string[] = [];
@@ -118,11 +123,24 @@ function summarizePlans(plans: MealPlan[], today: string): string {
   return lines.join("\n");
 }
 
+/** One short line per day, e.g. "Thu: 8,412 steps, 520 active kcal; strength 50 min". */
+function activityLine({ date, steps, activeCalories, workouts }: ActivityDay): string {
+  const weekday = DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()].slice(0, 3);
+  const totals = [
+    steps > 0 ? `${Math.round(steps).toLocaleString("en-US")} steps` : "",
+    activeCalories > 0 ? `${Math.round(activeCalories).toLocaleString("en-US")} active kcal` : "",
+  ];
+  const workoutList = workouts.map((workout) => `${workout.type} ${Math.round(workout.durationMinutes)} min`).join(", ");
+  const parts = [totals.filter(Boolean).join(", "), workoutList].filter(Boolean);
+  return `- ${weekday}: ${parts.join("; ")}`;
+}
+
 export function buildSystemPrompt(
   preferences: UserPreferences | null,
   recentPlans: MealPlan[],
   today: string,
-  recommendations: RecommendedFood[]
+  recommendations: RecommendedFood[],
+  recentActivity: DailyActivity[]
 ): string {
   const tomorrowDate = new Date(today + "T00:00:00Z");
   tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
@@ -188,6 +206,18 @@ export function buildSystemPrompt(
   } else {
     lines.push("## User Preferences");
     lines.push("No preferences saved yet. Ask the user about dietary restrictions if relevant.");
+    lines.push("");
+  }
+
+  // ── Recent activity (context only: never changes the calorie target) ──────
+  const days = activeDays(recentActivity);
+  if (days.length > 0) {
+    lines.push("## Recent Activity (context only)");
+    lines.push(
+      "From the user's fitness tracker. Use it as context only: it does NOT change the daily " +
+      "caloric target above."
+    );
+    lines.push(...days.map(activityLine));
     lines.push("");
   }
 
