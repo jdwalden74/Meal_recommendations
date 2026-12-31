@@ -1156,13 +1156,14 @@
     },
     "A5b": {
       "name": "Activity on the dashboard + meal chat context, part 2: dashboard card",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-31-a5b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-31T01:58:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #114 in review",
+      "pr": 114
     }
   }
 }
