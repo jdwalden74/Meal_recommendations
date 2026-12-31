@@ -8,8 +8,9 @@ be confirmed on an Apple page tonight: if your phone shows something different, 
 ## What this unlocks
 
 Once a day your iPhone sends yesterday's **steps**, **active calories** and (optionally)
-**workouts** from Apple Health to the app. They are stored as your `apple_health` activity and feed
-the activity stats in Wrapped today, and the dashboard card and meal-chat context once A5 is built.
+**workouts** from Apple Health to the app. They are stored as your `apple_health` activity now; nothing in the app shows them
+yet. They will appear in Wrapped's activity stats once the Wrapped page is built, and on the
+dashboard card and in the meal-chat context once A5 is built.
 Nothing changes your calorie target unless you turn that on later (A6).
 
 ## At a glance
@@ -80,8 +81,11 @@ Rules the app enforces (anything else gets a `400` and nothing is saved):
 - `date`: `YYYY-MM-DD`, a real calendar date.
 - `steps` (0–200,000) and `activeCalories` (0–20,000): plain numbers, not text. Decimals are fine.
 - `workouts`: a list, which may be empty (`[]`), of at most 20 workouts. Each has `type` (short
-  text), `start` (date and time **with a time zone**, e.g. `-05:00` or `Z`), `durationMinutes`
-  (0–1,440) and optionally `calories` (0–10,000). No other fields are allowed, at any level.
+  text), `start` (date and time, e.g. `2026-12-30T07:05:00-05:00`), `durationMinutes`
+  (0–1,440) and optionally `calories` (0–10,000; leave the key out when there's no value, since an
+  empty or text value is rejected). No other fields are allowed, at any level.
+- Always give `start` a time zone (`-05:00` or `Z`). The app does **not** reject a time without one,
+  but it would read it in the server's time zone and store the wrong time.
 
 Answers: `200 {"saved": 1}` means it worked; `401` means the token is missing, mistyped or revoked;
 `400` gives the rule that failed in `error`.
@@ -91,28 +95,33 @@ Answers: `200 {"saved": 1}` means it worked; `401` means the token is missing, m
 Open **Shortcuts** → **+** → name it "Send activity". Add these actions in order (search for each
 name in the action search bar).
 
-**Yesterday's date**
+**Yesterday, as a full calendar day**
 
 1. **Date**: set to `Current Date`.
-2. **Adjust Date**: Subtract `1` `days` from the Date. Rename the result "Yesterday"
+2. **Adjust Date**: `Get Start of Day` of the Date. Rename the result "Today".
+3. **Adjust Date**: Subtract `1` `days` from "Today". Rename the result "Yesterday"
    (long-press → Rename).
-3. **Format Date**: Yesterday, Date Format `Custom`, format string `yyyy-MM-dd`, Time Format `None`.
-   Rename the result "Day".
+4. **Adjust Date**: Add `1` `days` to "Yesterday". Rename the result "Day end".
+5. **Format Date**: "Yesterday", Date Format `Custom`, format string `yyyy-MM-dd`, Time Format
+   `None`. Rename the result "Day".
+
+Steps 2–4 make the Shortcut read exactly midnight to midnight of the day it labels, whatever time
+it runs **(unverified: action and option names as in current iOS)**.
 
 **Steps and active calories**
 
-4. **Find Health Samples**: Type `Steps`, add a filter `Start Date` `is in the last` `1` `days`
-   **(unverified: if your phone offers "is yesterday" or "is between", pick yesterday's full day
-   instead; "in the last 1 days" can include part of today)**. Leave Group By off.
-5. **Calculate Statistics**: `Sum` of the Health Samples. Rename the result "Steps".
-6. **Find Health Samples**: Type `Active Energy`, same filter as step 4.
-7. **Calculate Statistics**: `Sum` of those samples. Rename the result "Active kcal".
-   If the sum comes out in kilojoules, change the energy unit in the Health app (Profile →
-   Units) to kilocalories.
+6. **Find Health Samples**: Type `Steps`, add a filter `Start Date` `is between` "Yesterday" and
+   "Day end" (tap each date field and pick the variable). Leave Group By off **(unverified: filter
+   wording as in current iOS)**.
+7. **Calculate Statistics**: `Sum` of the Health Samples. Rename the result "Steps".
+8. **Find Health Samples**: Type `Active Energy`, same filter as step 6.
+9. **Calculate Statistics**: `Sum` of those samples. Rename the result "Active kcal".
+   If the sum looks about 4 times too big, it is in kilojoules: switch Health's energy unit to
+   kilocalories **(unverified: where that setting lives differs between iOS versions)**.
 
 **Build the body**
 
-8. **Dictionary** with these items (tap **Add new item** for each, and pick the type shown):
+10. **Dictionary** with these items (tap **Add new item** for each, and pick the type shown):
 
    | Type | Key | Value |
    |---|---|---|
@@ -122,16 +131,16 @@ name in the action search bar).
    | Array | `workouts` | leave empty (see "Adding workouts") |
 
    Picking **Number** matters: a value sent as text (`"8412"`) is rejected.
-9. **List** with that Dictionary as its only item. Rename the result "Days".
+11. **List** with that Dictionary as its only item. Rename the result "Days".
 
 **Send it**
 
-10. **Get Contents of URL**: URL `https://YOUR-APP-ADDRESS/api/activity/ingest`. Tap **Show More**:
+12. **Get Contents of URL**: URL `https://YOUR-APP-ADDRESS/api/activity/ingest`. Tap **Show More**:
     - Method: `POST`
     - Headers: add `Authorization` with value `Bearer ` + paste your token **(unverified on
       Apple's page, which doesn't cover headers; the header field is there in current iOS)**.
     - Request Body: `JSON`, one item: Array, key `days`, value the "Days" variable.
-11. **Show Result** (optional while testing; remove it once it works so the automation runs
+13. **Show Result** (optional while testing; remove it once it works so the automation runs
     silently).
 
 Tap **▶︎** to run it once. iOS asks for permission to read Steps and Active Energy: allow both. You
@@ -143,16 +152,18 @@ Workouts you log in the app's workout tracker are already recorded on their own;
 for workouts tracked by the Watch or other apps. It is **(unverified)**: Find Health Samples'
 workout support differs between iOS versions, so treat it as a starting point.
 
-1. Before step 8: **Find Health Samples**, Type `Workouts`, same date filter as step 4.
+1. Before step 10: **Find Health Samples**, Type `Workouts`, same date filter as step 6.
 2. **Repeat with Each** sample, and inside the loop a **Dictionary** with:
    `type` (Text: the sample's workout type), `start` (Text: the sample's Start Date run through
    **Format Date** with format `ISO 8601`, which includes the time zone), `durationMinutes`
-   (Number: the sample's Duration in minutes) and, if available, `calories` (Number).
-3. After **End Repeat**, use the loop's result ("Repeat Results") as the `workouts` value in step 8
+   (Number: the sample's Duration in minutes) and `calories` (Number) only when the sample has
+   a value: leave the key out otherwise.
+3. After **End Repeat**, use the loop's result ("Repeat Results") as the `workouts` value in step 10
    instead of the empty array.
 
-If the request fails with `400` after adding workouts, check that `start` has a time zone and that
-the numbers are Number items, not Text.
+If the request fails with `400` after adding workouts, check that the numbers are Number items, not
+Text, and that no `calories` key is empty. Also check `start` ends with a time zone (the app accepts
+it without one, but stores the wrong time).
 
 ## 4. Run it every day (and the locked-phone caveat)
 
@@ -168,8 +179,9 @@ Run it at a time the phone is usually **unlocked**:
 
 Because yesterday is complete by the morning and re-sending a day overwrites it, a morning run is
 both accurate and safe to repeat. If a day is ever missed (phone off, no signal), run the Shortcut
-by hand: it only sends yesterday, so to back-fill an older day change step 2's `1` to the number of
-days back and run it once.
+by hand. It only sends yesterday; to back-fill an older day, change step 3's `1` to the number of
+days back (the date label and every Find Health Samples filter follow it), run it once, then set
+it back to `1`.
 
 Another user of this approach reports having to open the Health app once a day before the
 automation worked ([Intervals.icu forum][intervals-forum]). If your numbers arrive as zeros, open
