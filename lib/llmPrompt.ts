@@ -2,6 +2,7 @@ import { activityCalorieSetting, adjustedCalorieTarget } from "@/lib/activity/ca
 import { activeDays, type ActivityDay } from "@/lib/activity/dailyActivity";
 import type { DailyActivity, MealPlan, UserPreferences } from "@/lib/interfaces";
 import type { RecommendedFood } from "@/lib/ml";
+import { US_UNITS } from "@/lib/validation";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -37,7 +38,8 @@ Set-meal format (add or replace a meal slot):
       "carbs": <grams>,
       "fat": <grams>
     },
-    "ingredients": ["<ingredient1>", "<ingredient2>"],
+    "ingredients": [{ "name": "<ingredient>", "amount": <number > 0>, "unit": "<unit>" }],
+    "cuisine": "<optional, e.g. Italian>",
     "servings": <optional whole number 1–12>
   }
 }
@@ -64,6 +66,8 @@ Rules:
 - Output one <meal_action> block PER meal being added, modified, or removed.
 - Always respect the user's dietary restrictions, allergies, and preferences.
 - Use ISO date format YYYY-MM-DD for the date field. Never use relative date strings.
+- Ingredients: list every ingredient with its amount for the meal's servings. "unit" must be one of
+  ${US_UNITS.filter((unit) => unit !== "").join(", ")}, or "" for a count (e.g. 2 eggs).
 - Servings: when the user gives a number of people for one meal only (e.g. "make Friday's dinner
   for 4"), set "servings" on that meal. When they say it applies from now on (e.g. "I'm cooking for
   2 from now on"), output one set_preference block instead. Otherwise leave "servings" out.

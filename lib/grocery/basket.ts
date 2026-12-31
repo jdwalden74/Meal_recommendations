@@ -1,9 +1,9 @@
 import type { MealPlan, Recipe, RecipeIngredient, ShoppingListItem } from "@/lib/interfaces";
 
 // The weekly grocery basket (docs/research/grocery-automation.md §4): every meal's ingredients
-// for one week merged into one list. Cookbook recipes give amounts and units; free-text meal
-// ingredients (from the chat, until B2) give only a name, so they appear with amount 0, meaning
-// "amount unknown". Pantry staples are left out.
+// for one week merged into one list. Cookbook recipes and chat meals' `ingredientAmounts` give
+// amounts and units; older meals have only free-text ingredients, which give just a name, so they
+// appear with amount 0, meaning "amount unknown". Pantry staples are left out.
 
 /** Units of one kind, each as a multiple of the kind's smallest unit. */
 interface UnitFamily {
@@ -62,6 +62,7 @@ function weekIngredients(plan: MealPlan, recipes: Recipe[]): RecipeIngredient[] 
     day.meals.flatMap((meal) => {
       const recipe = meal.recipeId ? recipesById.get(meal.recipeId) : undefined;
       if (recipe) return scaledIngredients(recipe, meal.servings);
+      if (meal.ingredientAmounts) return meal.ingredientAmounts;
       return (meal.ingredients ?? []).map((name) => ({ name, amount: UNKNOWN_AMOUNT, unit: "" }));
     })
   );

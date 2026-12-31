@@ -1,3 +1,5 @@
+import type { RecipeIngredient } from "@/lib/interfaces";
+
 export type MealStatus = 'planned' | 'in-progress' | 'none';
 
 export interface NutritionalInfo {
@@ -18,6 +20,7 @@ export interface Meal {
   description?: string;
   nutrition: NutritionalInfo;
   ingredients?: string[];
+  ingredientAmounts?: RecipeIngredient[];
   rating?: number;
   recipeId?: string;
 }

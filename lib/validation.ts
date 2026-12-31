@@ -26,7 +26,8 @@ const VALID_STATUSES: MealStatus[] = ["planned", "in-progress", "none"];
 const REQUIRED_MACROS = ["calories", "protein", "carbs", "fat"] as const;
 const OPTIONAL_MACROS = ["fiber", "sodium"] as const;
 const MEAL_FIELDS: (keyof Meal)[] = [
-  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "rating", "recipeId", "servings",
+  "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "ingredientAmounts", "cuisine",
+  "rating", "recipeId", "servings",
 ];
 
 /** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-45 are rejected). */
@@ -66,8 +67,15 @@ export function validateMeal(m: unknown): m is Meal {
     typeof obj.image === "string" &&
     validateNutrition(obj.nutrition) &&
     (obj.recipeId === undefined || typeof obj.recipeId === "string") &&
-    (obj.servings === undefined || isServingCount(obj.servings))
+    (obj.servings === undefined || isServingCount(obj.servings)) &&
+    (obj.ingredientAmounts === undefined || isUsIngredientList(obj.ingredientAmounts)) &&
+    (obj.cuisine === undefined || isFilledText(obj.cuisine, MAX_LABEL_LENGTH))
   );
+}
+
+/** A meal's structured ingredients: at most MAX_LIST_ITEMS, each with a US unit. */
+export function isUsIngredientList(value: unknown): value is RecipeIngredient[] {
+  return Array.isArray(value) && value.length <= MAX_LIST_ITEMS && value.every(isUsIngredient);
 }
 
 export function validateDayMeals(d: unknown): d is DayMeals {
@@ -501,7 +509,8 @@ export function isServingCount(value: unknown): value is number {
   return isWholeNumberIn(value, 1, MAX_SERVINGS);
 }
 
-function isGeneratedIngredient(value: unknown): boolean {
+/** An ingredient as the LLM writes it (generated recipes, meal chat): a name, an amount > 0 and a US unit. */
+export function isUsIngredient(value: unknown): value is RecipeIngredient {
   if (!isRecord(value)) return false;
   const { name, amount, unit } = value;
   return (
@@ -543,7 +552,7 @@ const GENERATED_RECIPE_RULES: Record<keyof GeneratedRecipe, FieldRule> = {
     "ingredients",
     1,
     MAX_GENERATED_INGREDIENTS,
-    isGeneratedIngredient,
+    isUsIngredient,
     `{ name, amount > 0, unit } with unit one of ${US_UNITS.map((unit) => `"${unit}"`).join(", ")}`
   ),
   steps: sizedListRule(

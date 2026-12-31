@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Send, Trash2, Bot, User, Loader2 } from "lucide-react";
 import { format, startOfWeek, parseISO } from "date-fns";
-import type { LlmPreferenceAction } from "@/lib/interfaces";
+import type { ChatMeal, LlmPreferenceAction } from "@/lib/interfaces";
+import { isChatIngredientList, toPlannedMeal } from "@/lib/mealIngredients";
 import { applyPreferenceActions } from "@/lib/preferencesClient";
 import { isServingCount } from "@/lib/validation";
 
@@ -17,17 +18,7 @@ interface Message {
 interface SetMealAction {
   action: "set_meal";
   date: string;
-  meal: {
-    id: string;
-    name: string;
-    type: "breakfast" | "lunch" | "dinner" | "snack";
-    time: string;
-    image: string;
-    description?: string;
-    nutrition: { calories: number; protein: number; carbs: number; fat: number };
-    ingredients?: string[];
-    servings?: number;
-  };
+  meal: ChatMeal;
 }
 
 interface ClearMealAction {
@@ -111,9 +102,10 @@ async function applyAllMealActions(
           action.meal.name.trim() === "" ||
           !action.meal?.nutrition?.calories ||
           action.meal.nutrition.calories <= 0 ||
-          (action.meal.servings !== undefined && !isServingCount(action.meal.servings))
+          (action.meal.servings !== undefined && !isServingCount(action.meal.servings)) ||
+          !isChatIngredientList(action.meal.ingredients)
         ) {
-          console.warn("[ChatBox] Skipping malformed meal action — missing name or calories, or bad servings", action);
+          console.warn("[ChatBox] Skipping malformed meal action — missing name or calories, bad servings or ingredients", action);
           continue;
         }
 
@@ -133,7 +125,7 @@ async function applyAllMealActions(
       const day = dayMap.get(action.date) ?? { date: action.date, status: "none", meals: [] };
 
       if (action.action === "set_meal") {
-        const meal = { ...action.meal, id: crypto.randomUUID() };
+        const meal = toPlannedMeal(action.meal, crypto.randomUUID());
         day.meals = [...(day.meals as { type: string; id: string }[]), meal];
       } else if (action.action === "clear_meal") {
         day.meals = (day.meals as { type: string }[]).filter(
@@ -505,7 +497,7 @@ export function ChatBox({ onMealPlanChanged, initialInput }: ChatBoxProps) {
       const touchedDates = new Set<string>();
       for (const { action } of owList) {
         const day = dayMap.get(action.date) ?? { date: action.date, status: "none", meals: [] };
-        const meal = { ...action.meal, id: crypto.randomUUID() };
+        const meal = toPlannedMeal(action.meal, crypto.randomUUID());
         const meals = day.meals as { type: string; id: string }[];
         day.meals = meals.some((m) => m.type === meal.type)
           ? meals.map((m) => (m.type === meal.type ? meal : m))

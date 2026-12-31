@@ -31,7 +31,9 @@ export interface Meal {
   image: string;
   description?: string; // free-text summary, useful for LLM-generated meals
   nutrition: NutritionalInfo;
-  ingredients?: string[];
+  ingredients?: string[]; // display text, e.g. "2 cup rice"
+  ingredientAmounts?: RecipeIngredient[]; // the same ingredients structured (meal chat, B2); older meals have none
+  cuisine?: string; // e.g. "Italian", from the meal chat (for Wrapped's top cuisine)
   rating?: number;
   recipeId?: string; // linked cookbook recipe: its current name and macros are shown
   servings?: number; // whole 1–12: this meal's recipe servings, over the defaultServings preference
@@ -82,10 +84,15 @@ export interface MealPlan {
 // Typed contract for what the LLM emits in ChatMessage.structuredOutput.
 // The chat API reads this field and calls PATCH /api/meal-plan accordingly.
 
+/** A meal as the chat writes it: ingredients are structured, or plain names in older replies. */
+export type ChatMeal = Omit<Meal, "ingredients" | "ingredientAmounts"> & {
+  ingredients?: string[] | RecipeIngredient[];
+};
+
 export interface LlmMealAction {
   action: "set_meal";
   date: string;    // ISO date "YYYY-MM-DD"
-  meal: Meal;      // full Meal object to insert/replace for that day
+  meal: ChatMeal;  // full meal to insert/replace for that day; becomes a Meal via toPlannedMeal
 }
 
 export interface LlmClearAction {
