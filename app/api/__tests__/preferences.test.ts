@@ -76,6 +76,21 @@ describe("preferences: PUT invalid body → 400", () => {
       { ...valid, weeklyWorkoutGoal },
       "weeklyWorkoutGoal must be a whole number from 1 to 7 if provided.",
     ]),
+    ...["on", "Adjust", "", null, 1].map((activityCalories): [string, unknown, string] => [
+      `activityCalories ${JSON.stringify(activityCalories)}`,
+      { ...valid, activityCalories },
+      'activityCalories must be "off", "show" or "adjust" if provided.',
+    ]),
+    ...[0, 101, 50.5, "50", null].map((activityCalorieShare): [string, unknown, string] => [
+      `activityCalorieShare ${JSON.stringify(activityCalorieShare)}`,
+      { ...valid, activityCalorieShare },
+      "activityCalorieShare must be a whole number from 1 to 100 if provided.",
+    ]),
+    ...[0, 2001, 300.5, "500", null].map((activityCalorieCap): [string, unknown, string] => [
+      `activityCalorieCap ${JSON.stringify(activityCalorieCap)}`,
+      { ...valid, activityCalorieCap },
+      "activityCalorieCap must be a whole number from 1 to 2000 if provided.",
+    ]),
   ];
 
   for (const [label, body, message] of bodies) {
@@ -118,6 +133,17 @@ describe("preferences: valid requests reach the data layer", () => {
     const res = await PUT(jsonRequest(URL, "PUT", { ...valid, weeklyWorkoutGoal }));
     expect(res.status).toBe(200);
     expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, weeklyWorkoutGoal });
+  });
+
+  it.each([
+    { activityCalories: "off" },
+    { activityCalories: "show" },
+    { activityCalories: "adjust", activityCalorieShare: 1, activityCalorieCap: 2000 },
+    { activityCalories: "adjust", activityCalorieShare: 100, activityCalorieCap: 1 },
+  ])("PUT saves the activity calorie setting %o", async (setting) => {
+    const res = await PUT(jsonRequest(URL, "PUT", { ...valid, ...setting }));
+    expect(res.status).toBe(200);
+    expect(data.prefs.upsertPreferences).toHaveBeenCalledWith("user@example.com", { ...valid, ...setting });
   });
 
   it("PUT saves only known fields for the signed-in user", async () => {

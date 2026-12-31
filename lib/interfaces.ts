@@ -46,6 +46,9 @@ export interface DayMeals {
 
 // ─── User Preferences ──────────────────────────────────────────────────────────
 
+/** Whether recent activity is left out of the meal chat, shown as context, or raises the day's calorie target. */
+export type ActivityCalorieMode = "off" | "show" | "adjust";
+
 export interface UserPreferences {
   _id?: ObjectId;
   userId: string;                  // matches session user email
@@ -58,6 +61,9 @@ export interface UserPreferences {
   maxCookTimeMinutes?: number;     // optional max cook time per meal
   defaultServings?: number;        // whole 1–12: servings for generated recipes; 1 when unset
   weeklyWorkoutGoal?: number;      // whole 1–7: workouts a week for the weekly summary; 3 when unset
+  activityCalories?: ActivityCalorieMode; // "show" when unset
+  activityCalorieShare?: number;   // whole 1–100: % of active calories added in "adjust" mode; 50 when unset
+  activityCalorieCap?: number;     // whole 1–2000: most kcal "adjust" mode adds to a day; 500 when unset
   updatedAt: Date;
 }
 

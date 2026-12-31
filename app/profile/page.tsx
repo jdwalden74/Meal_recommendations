@@ -9,8 +9,20 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { IngestTokens } from "@/components/profile/IngestTokens";
-import { UserPreferences } from "@/lib/interfaces";
-import { DEFAULT_SERVINGS, DEFAULT_WEEKLY_WORKOUT_GOAL, MAX_SERVINGS, MAX_WEEKLY_WORKOUT_GOAL } from "@/lib/validation";
+import {
+  DEFAULT_ACTIVITY_CALORIE_CAP,
+  DEFAULT_ACTIVITY_CALORIE_MODE,
+  DEFAULT_ACTIVITY_CALORIE_SHARE,
+} from "@/lib/activity/calorieAdjustment";
+import { ActivityCalorieMode, UserPreferences } from "@/lib/interfaces";
+import {
+  DEFAULT_SERVINGS,
+  DEFAULT_WEEKLY_WORKOUT_GOAL,
+  MAX_ACTIVITY_CALORIE_CAP,
+  MAX_ACTIVITY_CALORIE_SHARE,
+  MAX_SERVINGS,
+  MAX_WEEKLY_WORKOUT_GOAL,
+} from "@/lib/validation";
 
 // ─── Tag input ─────────────────────────────────────────────────────────────────
 
@@ -93,7 +105,16 @@ const EMPTY: Omit<UserPreferences, "_id" | "userId" | "updatedAt"> = {
   maxCookTimeMinutes: undefined,
   defaultServings: DEFAULT_SERVINGS,
   weeklyWorkoutGoal: DEFAULT_WEEKLY_WORKOUT_GOAL,
+  activityCalories: DEFAULT_ACTIVITY_CALORIE_MODE,
+  activityCalorieShare: DEFAULT_ACTIVITY_CALORIE_SHARE,
+  activityCalorieCap: DEFAULT_ACTIVITY_CALORIE_CAP,
 };
+
+const ACTIVITY_CALORIE_OPTIONS: { value: ActivityCalorieMode; label: string }[] = [
+  { value: "off", label: "Off: leave my activity out of the meal chat" },
+  { value: "show", label: "Show: give my activity to the meal chat as context" },
+  { value: "adjust", label: "Adjust: raise a day's calorie target with its active calories" },
+];
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
@@ -127,6 +148,9 @@ export default function ProfilePage() {
             maxCookTimeMinutes: data.maxCookTimeMinutes,
             defaultServings: data.defaultServings ?? DEFAULT_SERVINGS,
             weeklyWorkoutGoal: data.weeklyWorkoutGoal ?? DEFAULT_WEEKLY_WORKOUT_GOAL,
+            activityCalories: data.activityCalories ?? DEFAULT_ACTIVITY_CALORIE_MODE,
+            activityCalorieShare: data.activityCalorieShare ?? DEFAULT_ACTIVITY_CALORIE_SHARE,
+            activityCalorieCap: data.activityCalorieCap ?? DEFAULT_ACTIVITY_CALORIE_CAP,
           });
         }
       })
@@ -144,6 +168,8 @@ export default function ProfilePage() {
       maxCookTimeMinutes: prefs.maxCookTimeMinutes || undefined,
       defaultServings: prefs.defaultServings || undefined,
       weeklyWorkoutGoal: prefs.weeklyWorkoutGoal || DEFAULT_WEEKLY_WORKOUT_GOAL, // cleared → back to the default
+      activityCalorieShare: prefs.activityCalorieShare || DEFAULT_ACTIVITY_CALORIE_SHARE,
+      activityCalorieCap: prefs.activityCalorieCap || DEFAULT_ACTIVITY_CALORIE_CAP,
     };
 
     try {
@@ -368,6 +394,53 @@ export default function ProfilePage() {
                 How many workouts a week you&apos;re aiming for.
               </p>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="activityCalories">Activity and Calorie Target</Label>
+              <select
+                id="activityCalories"
+                value={prefs.activityCalories}
+                onChange={(e) => setField("activityCalories", e.target.value as ActivityCalorieMode)}
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+              >
+                {ACTIVITY_CALORIE_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {prefs.activityCalories === "adjust" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="activityCalorieShare">Share of Active Calories (%)</Label>
+                  <Input
+                    id="activityCalorieShare"
+                    type="number"
+                    min={1}
+                    max={MAX_ACTIVITY_CALORIE_SHARE}
+                    step={1}
+                    value={prefs.activityCalorieShare ?? ""}
+                    onChange={(e) =>
+                      setField("activityCalorieShare", e.target.value ? Number(e.target.value) : undefined)
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="activityCalorieCap">Most Added per Day (kcal)</Label>
+                  <Input
+                    id="activityCalorieCap"
+                    type="number"
+                    min={1}
+                    max={MAX_ACTIVITY_CALORIE_CAP}
+                    step={1}
+                    value={prefs.activityCalorieCap ?? ""}
+                    onChange={(e) =>
+                      setField("activityCalorieCap", e.target.value ? Number(e.target.value) : undefined)
+                    }
+                  />
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
