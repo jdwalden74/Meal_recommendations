@@ -1171,15 +1171,16 @@
       "status": "merged",
       "notes": "done via A5a (#113) + A5b (#114)"
     },
-    "A6a": {
-      "name": "Calorie target adjustment setting, part 1: preference + adjustment + chat",
-      "status": "in_progress",
+    "A6": {
+      "name": "Calorie target adjustment setting",
+      "status": "in_review",
       "branch": "nightly/2026-12-31-a6",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-31T02:02:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #115 in review",
+      "pr": 115
     }
   }
 }
