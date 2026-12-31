@@ -2,9 +2,6 @@ import { activeDays, type ActivityDay } from "@/lib/activity/dailyActivity";
 import type { DailyActivity, MealPlan, UserPreferences } from "@/lib/interfaces";
 import type { RecommendedFood } from "@/lib/ml";
 
-/** How many days of activity, ending today, the chat sees. */
-export const RECENT_ACTIVITY_DAYS = 3;
-
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // ─── System-prompt builder ─────────────────────────────────────────────────────

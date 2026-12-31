@@ -7,6 +7,9 @@ import type { ActivityWorkout, DailyActivity } from "@/lib/interfaces";
 
 const MS_PER_MINUTE = 60_000;
 
+/** How many days of activity, ending today, the dashboard and the meal chat show. */
+export const RECENT_ACTIVITY_DAYS = 3;
+
 export interface DayTotals {
   date: string;
   steps: number;
@@ -38,6 +41,13 @@ export function distinctWorkouts(records: DailyActivity[]): ActivityWorkout[] {
 function overlaps(a: ActivityWorkout, b: ActivityWorkout): boolean {
   const end = (workout: ActivityWorkout) => workout.start.getTime() + workout.durationMinutes * MS_PER_MINUTE;
   return a.start.getTime() < end(b) && b.start.getTime() < end(a);
+}
+
+/** The recent-activity window as YYYY-MM-DD dates, in UTC like the rest of the meal chat's dates. */
+export function recentActivityRange(now: Date): { from: string; to: string } {
+  const from = new Date(now);
+  from.setUTCDate(from.getUTCDate() - (RECENT_ACTIVITY_DAYS - 1));
+  return { from: from.toISOString().split("T")[0], to: now.toISOString().split("T")[0] };
 }
 
 /** The merged days that have any steps, active calories or workouts, oldest first. */
