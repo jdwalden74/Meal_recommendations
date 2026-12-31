@@ -1185,14 +1185,15 @@
     },
     "B1": {
       "name": "Weekly grocery basket builder",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2026-12-31-b1",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2026-12-31T02:10:00-05:00",
       "kind": "code",
-      "notes": "PR #116 in review",
-      "pr": 116
+      "notes": "merged round 2; buildBasket in lib/grocery/basket.ts; unit aliases; no plural ingredient-name matching",
+      "pr": 116,
+      "finished": "2026-12-31T02:16:00-05:00"
     }
   }
 }
