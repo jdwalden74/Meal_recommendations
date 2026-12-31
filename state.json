@@ -1197,13 +1197,14 @@
     },
     "B2": {
       "name": "Structured ingredients from the meal chat",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2026-12-31-b2",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2026-12-31T02:17:00-05:00",
       "kind": "code",
-      "notes": ""
+      "notes": "PR #117 in review",
+      "pr": 117
     }
   }
 }
