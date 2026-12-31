@@ -19,6 +19,19 @@ const UNIT_FAMILIES: UnitFamily[] = [
   { toBase: { oz: 1, lb: 16 }, display: ["lb", "oz"] },
 ];
 
+// Other spellings of a unit (cookbook units are free text) → the name used above. "piece" is a
+// plain count, the same as no unit.
+const UNIT_ALIASES: Record<string, string> = {
+  teaspoon: "tsp", teaspoons: "tsp",
+  tablespoon: "tbsp", tablespoons: "tbsp",
+  cups: "cup",
+  "fluid ounce": "fl oz", "fluid ounces": "fl oz",
+  ounce: "oz", ounces: "oz",
+  lbs: "lb", pound: "lb", pounds: "lb",
+  cloves: "clove", cans: "can", pinches: "pinch",
+  piece: "", pieces: "",
+};
+
 const UNKNOWN_AMOUNT = 0;
 const AMOUNT_DECIMALS = 2;
 
@@ -74,12 +87,12 @@ export function buildBasket(plan: MealPlan, recipes: Recipe[], pantry: string[])
 
   for (const { name, amount, unit } of weekIngredients(plan, recipes)) {
     const nameKey = keyOf(name);
-    if (pantryKeys.has(nameKey)) continue;
+    if (nameKey === "" || pantryKeys.has(nameKey)) continue;
     if (amount === UNKNOWN_AMOUNT) {
       if (!amountless.has(nameKey)) amountless.set(nameKey, name.trim());
       continue;
     }
-    const unitKey = keyOf(unit);
+    const unitKey = UNIT_ALIASES[keyOf(unit)] ?? keyOf(unit);
     const family = familyOf(unitKey);
     const lineKey = `${nameKey}|${family ? family.display[0] : unitKey}`;
     const line = lines.get(lineKey) ?? { name: name.trim(), family, unit: family ? "" : unitKey, amount: 0 };

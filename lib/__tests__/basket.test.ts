@@ -45,8 +45,12 @@ describe("buildBasket: merging and units", () => {
     ["keeps units that don't convert apart", [ing(1, "cup", "beans")], [ing(1, "can", "beans"), ing(2, "oz", "beans")],
       ["1 can beans", "1 cup beans", "2 oz beans"]],
     ["keeps an unknown unit as given", [ing(1, "bunch", "cilantro")], [ing(1, "bunch", "cilantro")], ["2 bunch cilantro"]],
-    ["rounds to 2 decimals", [ing(1, "tsp", "salt")], [ing(1, "tbsp", "sugar"), ing(1, "cup", "milk"), ing(1, "tsp", "milk")],
-      ["1.02 cup milk", "1 tsp salt", "1 tbsp sugar"]],
+    ["rounds to 2 decimals", [ing(1, "cup", "milk")], [ing(1, "tsp", "milk")], ["1.02 cup milk"]],
+    ["merges plural and long unit names", [ing(1, "cup", "flour")], [ing(2, "Cups", "flour"), ing(1, "tablespoons", "flour")],
+      ["3.06 cup flour"]],
+    ["merges pounds written as lbs", [ing(1, "lbs", "beef")], [ing(8, "ounces", "beef")], ["1.5 lb beef"]],
+    ["merges plural counted units", [ing(1, "clove", "garlic")], [ing(2, "cloves", "garlic")], ["3 clove garlic"]],
+    ["treats pieces as a plain count", [ing(2, "", "eggs")], [ing(1, "piece", "eggs")], ["3  eggs"]],
   ])("%s", (_label, first, second, expected) => {
     expect(basketOf([recipe("a", first), recipe("b", second)])).toEqual(expected);
   });
@@ -89,6 +93,12 @@ describe("buildBasket: the week's meals", () => {
   it("uses a meal's free-text ingredients when its recipe isn't found", () => {
     const meals = [meal({ recipeId: "deleted", ingredients: ["lentils"] })];
     expect(buildBasket(plan(meals), [], [])).toEqual([{ name: "lentils", amount: 0, unit: "", checked: false }]);
+  });
+});
+
+describe("buildBasket: blank names", () => {
+  it("skips ingredients with no name, like an empty recipe-form row", () => {
+    expect(basketOf([recipe("a", [ing(1, "", " "), ing(1, "cup", "rice")])])).toEqual(["1 cup rice"]);
   });
 });
 
