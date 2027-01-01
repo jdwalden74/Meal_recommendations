@@ -1221,14 +1221,15 @@
     },
     "B4a": {
       "name": "Basket review + approval, part 1: approval tokens + data layer",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-01-b4a",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2027-01-01T06:53:02+00:00",
       "kind": "code",
-      "notes": "round 1 fixes pushed, re-review",
-      "pr": 119
+      "notes": "merged PR #119 after 2 reviews; B4b: requestApproval projection nit, malformed id \u2192 404, edits vs approval",
+      "pr": 119,
+      "finished": "2027-01-01T06:59:45+00:00"
     }
   }
 }
