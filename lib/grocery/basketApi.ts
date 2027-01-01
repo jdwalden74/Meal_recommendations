@@ -17,15 +17,17 @@ export interface DecisionReply {
   error?: string;
 }
 
-const OFFLINE = "Couldn't reach the app. Check your connection and try again.";
+// Also for replies that aren't JSON, e.g. a server error page: either way, trying again may work.
+const UNREACHABLE = "Couldn't reach the app. Check your connection and try again.";
 
-/** The basket awaiting approval, or null when the link is invalid, used, expired or unreachable. */
-export async function loadBasket(id: string, token: string): Promise<BasketView | null> {
+/** The basket awaiting approval, or the error to show (the server's, e.g. for a used link). */
+export async function loadBasket(id: string, token: string): Promise<BasketView | { error: string }> {
   try {
     const res = await fetch(`/api/basket/${id}?t=${encodeURIComponent(token)}`);
-    return res.ok ? await res.json() : null;
+    const body = await res.json();
+    return res.ok ? body : { error: body.error ?? UNREACHABLE };
   } catch {
-    return null;
+    return { error: UNREACHABLE };
   }
 }
 
@@ -44,6 +46,6 @@ export async function decideBasket(
     });
     return await res.json();
   } catch {
-    return { error: OFFLINE };
+    return { error: UNREACHABLE };
   }
 }

@@ -14,10 +14,14 @@ afterEach(() => vi.unstubAllGlobals());
 const basket = { name: "Week of Jan 4", items: [], expiresAt: "2027-01-05T09:00:00.000Z", providers: [] };
 
 describe("loadBasket", () => {
+  const unreachable = { error: "Couldn't reach the app. Check your connection and try again." };
+
   it.each([
     ["a 200", reply(200, basket), basket],
-    ["a 404", reply(404, { error: "This link is invalid, already used or expired." }), null],
-    ["a network error", new Error("offline"), null],
+    ["a 404", reply(404, { error: "This link is invalid, already used or expired." }), { error: "This link is invalid, already used or expired." }],
+    ["a 500 without an error message", reply(500, {}), unreachable],
+    ["a 500 that isn't JSON", new Response("Internal Server Error", { status: 500 }), unreachable],
+    ["a network error", new Error("offline"), unreachable],
   ])("after %s gives %j", async (_label, result, expected) => {
     stubFetch(result);
     await expect(loadBasket(ID, "tok")).resolves.toEqual(expected);

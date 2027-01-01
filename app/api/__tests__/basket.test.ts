@@ -67,7 +67,7 @@ describe("GET /api/basket/[id]: shows a pending basket and never changes it", ()
     expect(data.lists.decideApproval).not.toHaveBeenCalled();
   });
 
-  it("is never cached, since the URL holds the token", async () => {
+  it("tells HTTP caches not to store it, since the URL holds the token", async () => {
     expect((await view(`?t=${TOKEN}`)).headers.get("cache-control")).toBe("no-store");
   });
 

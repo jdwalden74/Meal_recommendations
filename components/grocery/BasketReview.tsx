@@ -6,8 +6,6 @@ import { type BasketView, type DecisionReply, decideBasket, loadBasket } from "@
 import type { ShoppingListItem } from "@/lib/interfaces";
 import { ingredientLabel } from "@/lib/mealIngredients";
 
-const LINK_UNUSABLE = "This link is invalid, already used or expired. Nothing will be ordered.";
-
 /** An item as shown: with its amount, or just its name when the amount is unknown (0). */
 export function itemLabel(item: ShoppingListItem): string {
   return item.amount > 0 ? ingredientLabel(item) : item.name;
@@ -65,7 +63,7 @@ export function DecisionButtons({
 
 /** The emailed review link's page: shows the week's basket; only a button press decides. */
 export function BasketReview({ id, token }: { id: string; token: string }) {
-  const [basket, setBasket] = useState<BasketView | null | undefined>(undefined); // undefined: loading
+  const [basket, setBasket] = useState<BasketView | { error: string } | undefined>(undefined); // undefined: loading
   const [busy, setBusy] = useState(false); // so a double tap can't send two decisions
   const [reply, setReply] = useState<DecisionReply | null>(null);
 
@@ -82,7 +80,7 @@ export function BasketReview({ id, token }: { id: string; token: string }) {
   }
 
   if (basket === undefined) return <p className="text-slate-500">Loading your basket…</p>;
-  if (basket === null) return <p className="text-slate-700 dark:text-slate-300">{LINK_UNUSABLE}</p>;
+  if ("error" in basket) return <p className="text-slate-700 dark:text-slate-300">{basket.error}</p>;
 
   const message = reply && decisionMessage(reply);
   // Once the link is used the buttons go, but the items stay: a fresh load would no longer show them.
