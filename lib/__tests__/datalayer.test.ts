@@ -507,7 +507,7 @@ describe("ShoppingListData approval", () => {
     expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: user, _id: new ObjectId(ID) },
       { $set: { approval: { status: "pending", tokenHash: HASH, expiresAt: EXPIRES }, updatedAt: NOW } },
-      { returnDocument: "after", includeResultMetadata: false }
+      { returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
     );
   });
 

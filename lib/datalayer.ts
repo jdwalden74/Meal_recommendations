@@ -428,7 +428,7 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { approval: { status: "pending", tokenHash, expiresAt }, updatedAt: new Date() } },
-      { returnDocument: "after", includeResultMetadata: false }
+      { returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
     );
   }
 
