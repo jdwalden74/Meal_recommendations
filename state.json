@@ -1254,6 +1254,12 @@
       "notes": "merged PR #121 after 2 reviews",
       "pr": 121,
       "finished": "2027-01-01T07:12:38+00:00"
+    },
+    "B4": {
+      "name": "Basket review + approval page",
+      "status": "merged",
+      "finished": "2027-01-01T07:12:40+00:00",
+      "notes": "all parts merged (B4a #119, B4b #120, B4c #121)"
     }
   }
 }
