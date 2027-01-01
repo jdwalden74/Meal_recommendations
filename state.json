@@ -1275,14 +1275,15 @@
     },
     "B6": {
       "name": "Sunday basket job",
-      "status": "in_review",
+      "status": "needs_james",
       "branch": "nightly/2027-01-01-b6",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2027-01-01T07:18:30+00:00",
       "kind": "code",
-      "notes": "round 1 fixes pushed, re-review",
-      "pr": 123
+      "notes": "PR #123 approved in round 2 but left open: recipients (opt-in?), scheduler (vercel.json cron/AWS), which week, send time",
+      "pr": 123,
+      "finished": "2027-01-01T07:28:23+00:00"
     }
   }
 }
