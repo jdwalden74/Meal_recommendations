@@ -1278,10 +1278,10 @@
       "status": "in_review",
       "branch": "nightly/2027-01-01-b6",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-01T07:18:30+00:00",
       "kind": "code",
-      "notes": "PR #123 opened (needs James: recipients + scheduler), review round 1",
+      "notes": "round 1 fixes pushed, re-review",
       "pr": 123
     }
   }
