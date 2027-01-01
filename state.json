@@ -1248,10 +1248,10 @@
       "status": "in_review",
       "branch": "nightly/2027-01-01-b4c",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-01T07:05:15+00:00",
       "kind": "code",
-      "notes": "PR #121 opened, review round 1",
+      "notes": "round 1 fixes pushed, re-review",
       "pr": 121
     }
   }
