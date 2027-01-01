@@ -22,7 +22,13 @@ describe("service worker runtime caching", () => {
     expect(authRule.handler).toBeInstanceOf(NetworkOnly);
   });
 
-  it.each(["/api/auth/session", "/api/auth/callback/google", "/api/auth/csrf"])("applies the network-only rule to %s", (path) => {
+  it.each([
+    "/api/auth/session",
+    "/api/auth/callback/google",
+    "/api/auth/csrf",
+    "/api/basket/64b7f0c2a1b2c3d4e5f60718?t=token",
+    "/basket/64b7f0c2a1b2c3d4e5f60718/review?t=token",
+  ])("applies the network-only rule to %s", (path) => {
     expect(matches(authRule, APP_ORIGIN + path)).toBe(true);
   });
 

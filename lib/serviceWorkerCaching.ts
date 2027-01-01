@@ -24,16 +24,19 @@ function recipeCache(cacheName: string) {
   });
 }
 
+// Never from a cache: sign-in and session responses, and the basket review link, whose URL holds
+// its token and whose basket must not reappear once decided or expired.
+const NETWORK_ONLY_PATHS = ["/api/auth/", "/api/basket/", "/basket/"];
+
 /**
- * Runtime caching rules for the service worker (app/sw.ts). Sign-in and session
- * responses must never come from a cache, so /api/auth/* always goes to the network.
- * defaultCache has a similar rule, but listing ours first doesn't depend on its order.
+ * Runtime caching rules for the service worker (app/sw.ts). NETWORK_ONLY_PATHS always go to the
+ * network. defaultCache has a similar rule for /api/auth, but listing ours first doesn't depend on its order.
  * Recipes and their photos are served from the cache (refreshed in the background) so
  * the cookbook still opens offline.
  */
 export const runtimeCaching: RuntimeCaching[] = [
   {
-    matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/auth/"),
+    matcher: ({ sameOrigin, url }) => sameOrigin && NETWORK_ONLY_PATHS.some((path) => url.pathname.startsWith(path)),
     handler: new NetworkOnly(),
   },
   {
