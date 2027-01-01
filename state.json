@@ -1221,13 +1221,14 @@
     },
     "B4a": {
       "name": "Basket review + approval, part 1: approval tokens + data layer",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-01-b4a",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T06:53:02+00:00",
       "kind": "code",
-      "notes": "claimed; split B4 into a (tokens+data layer), b (API), c (page)"
+      "notes": "PR #119 opened, review round 1",
+      "pr": 119
     }
   }
 }
