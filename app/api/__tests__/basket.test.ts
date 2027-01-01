@@ -67,6 +67,10 @@ describe("GET /api/basket/[id]: shows a pending basket and never changes it", ()
     expect(data.lists.decideApproval).not.toHaveBeenCalled();
   });
 
+  it("is never cached, since the URL holds the token", async () => {
+    expect((await view(`?t=${TOKEN}`)).headers.get("cache-control")).toBe("no-store");
+  });
+
   it("offers only the plain list without an Instacart key", async () => {
     vi.stubEnv("INSTACART_API_KEY", "");
     const { providers } = await (await view(`?t=${TOKEN}`)).json();

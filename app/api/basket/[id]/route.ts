@@ -31,7 +31,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (!list) return notFound();
 
   const providers = groceryProviders().map(({ id, name }) => ({ id, name }));
-  return NextResponse.json({ name: list.name, items: list.items, expiresAt: list.approval?.expiresAt, providers });
+  const basket = { name: list.name, items: list.items, expiresAt: list.approval?.expiresAt, providers };
+  return NextResponse.json(basket, { headers: { "Cache-Control": "no-store" } }); // the URL holds the token
 }
 
 // POST /api/basket/[id]   Body: { token, decision: "approve" | "reject", provider }
