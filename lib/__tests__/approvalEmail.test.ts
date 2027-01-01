@@ -4,7 +4,7 @@ import { hashSecretToken } from "@/lib/secretToken";
 
 // MongoDB is mocked and Resend is a stubbed fetch.
 
-const lists = vi.hoisted(() => ({ requestApproval: vi.fn() }));
+const lists = vi.hoisted(() => ({ requestApproval: vi.fn(), cancelApproval: vi.fn() }));
 
 vi.mock("@/lib/datalayer", () => ({
   ShoppingListData: function ShoppingListData() {
@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe("sendApprovalEmail", () => {
   it("emails the user a review link whose token's hash was stored", async () => {
-    expect(await sendApprovalEmail(USER, list)).toBe(true);
+    expect(await sendApprovalEmail(USER, list)).toBe("sent");
 
     expect(sent().to).toEqual([USER]);
     expect(sent().subject).toBe("Approve your grocery basket: Week of Jan 4");
@@ -87,15 +87,32 @@ describe("sendApprovalEmail", () => {
   it("issues no token and sends nothing when email is off", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
 
-    expect(await sendApprovalEmail(USER, list)).toBe(false);
+    expect(await sendApprovalEmail(USER, list)).toBe("email_off");
     expect(lists.requestApproval).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("throws without sending when the list isn't the user's", async () => {
+  it("says 1 item, not 1 items", async () => {
+    await sendApprovalEmail(USER, { ...list, items: [list.items[0]] } as ShoppingList);
+    expect(sent().text).toContain("is ready (1 item):");
+  });
+
+  it("withdraws the approval and rethrows when the email can't be sent, so it can be sent again", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("domain not verified", { status: 403 }));
+
+    await expect(sendApprovalEmail(USER, list)).rejects.toThrow("Resend returned 403");
+    expect(lists.cancelApproval).toHaveBeenCalledWith(USER, ID, hashSecretToken(sentToken()));
+  });
+
+  it("leaves the approval pending once the email is sent", async () => {
+    await sendApprovalEmail(USER, list);
+    expect(lists.cancelApproval).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when another run already sent the list (or it isn't the user's)", async () => {
     lists.requestApproval.mockResolvedValueOnce(null);
 
-    await expect(sendApprovalEmail(USER, list)).rejects.toThrow("Shopping list not found.");
+    expect(await sendApprovalEmail(USER, list)).toBe("already_sent");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

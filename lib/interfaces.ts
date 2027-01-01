@@ -74,7 +74,7 @@ export interface UserPreferences {
 export interface MealPlan {
   _id?: ObjectId;
   userId: string;        // matches session user email
-  weekStartDate: string; // ISO date string for Monday of the planned week
+  weekStartDate: string; // ISO date of the planned week's Sunday (date-fns startOfWeek, as the calendar uses)
   days: DayMeals[];      // 7 entries, one per day
   createdAt: Date;
   updatedAt: Date;
@@ -207,6 +207,7 @@ export interface ShoppingList {
   userId: string;             // matches session user email
   name: string;
   items: ShoppingListItem[];
+  weekStartDate?: string;     // YYYY-MM-DD, on the weekly basket (B6)
   approval?: BasketApproval;
   createdAt: Date;
   updatedAt: Date;

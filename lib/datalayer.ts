@@ -392,6 +392,26 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.findOne({ userId, _id: new ObjectId(id) }, { projection: APPROVAL_PROJECTION });
   }
 
+  /** The user's weekly basket for the week starting weekStartDate, or null. */
+  public async getWeeklyBasket(userId: string, weekStartDate: string) {
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, weekStartDate }, { projection: APPROVAL_PROJECTION });
+  }
+
+  /**
+   * The user's basket for the week, created from `basket` if there is none yet. One per week:
+   * scripts/init-db.ts adds a unique index, so overlapping runs get the same list.
+   */
+  public async upsertWeeklyBasket(userId: string, weekStartDate: string, basket: Pick<ShoppingList, "name" | "items">) {
+    const collection = await this.getCollection();
+    const now = new Date();
+    return collection.findOneAndUpdate(
+      { userId, weekStartDate },
+      { $setOnInsert: { ...basket, userId, weekStartDate, createdAt: now, updatedAt: now } },
+      { upsert: true, returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
+    );
+  }
+
   /** Create a new shopping list. */
   public async createList(list: Omit<ShoppingList, "_id" | "createdAt" | "updatedAt">) {
     const collection = await this.getCollection();
@@ -421,14 +441,27 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.deleteOne({ userId, _id: new ObjectId(id) });
   }
 
-  /** Sends the list for approval; a new token replaces any earlier one. null when it isn't the user's. */
+  /**
+   * Sends the list for approval, once: null when it isn't the user's or was already sent. The
+   * check and the write are one update, so two overlapping sends can't both win.
+   */
   public async requestApproval(userId: string, id: string, tokenHash: string, expiresAt: Date) {
     const { ObjectId } = await import("mongodb");
     const collection = await this.getCollection();
     return collection.findOneAndUpdate(
-      { userId, _id: new ObjectId(id) },
+      { userId, _id: new ObjectId(id), approval: { $exists: false } },
       { $set: { approval: { status: "pending", tokenHash, expiresAt }, updatedAt: new Date() } },
       { returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
+    );
+  }
+
+  /** Withdraws the pending approval with this token, e.g. when its email couldn't be sent, so the list can be sent again. */
+  public async cancelApproval(userId: string, id: string, tokenHash: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.updateOne(
+      { userId, _id: new ObjectId(id), "approval.tokenHash": tokenHash },
+      { $unset: { approval: "" }, $set: { updatedAt: new Date() } }
     );
   }
 
