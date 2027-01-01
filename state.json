@@ -1206,6 +1206,16 @@
       "notes": "merged round 2; Meal.ingredientAmounts + cuisine; chat meals with one bad unit/amount are dropped (strict)",
       "pr": 117,
       "finished": "2026-12-31T02:26:00-05:00"
+    },
+    "B3": {
+      "name": "Grocery provider layer: plain list + Instacart",
+      "status": "in_progress",
+      "branch": "nightly/2027-01-01-b3",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2027-01-01T06:39:02+00:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
