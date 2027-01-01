@@ -166,14 +166,14 @@ else uses the app.
 |---|---|
 | Off switch | No `RESEND_API_KEY` → no email is sent and no approval link is issued. Tests always mock `fetch`; nothing reaches Resend. |
 | Request | `POST https://api.resend.com/emails` with `Authorization: Bearer <key>` and `from`, `to`, `subject`, plus `html` and `text` bodies. Plain `fetch`, no Resend SDK (no new dependency). |
-| No duplicates | No `Idempotency-Key`: each send issues a fresh one-time link (replacing the last), so if Resend dropped a "repeat" the only email delivered would hold a dead link. The Sunday job (B6) avoids duplicates by not re-sending a basket already awaiting approval. |
-| What the email contains | A short basket summary and the review link only. The link opens a page; approving is a button **on the page** (a POST), never the link itself. |
+| No duplicates | No `Idempotency-Key`: each send issues a fresh one-time link (replacing the last), so if Resend dropped a "repeat" the only email delivered would hold a dead link. The weekly basket job (B6) never re-sends a week's basket once it is pending or decided; a send that fails withdraws the pending approval, so the next run sends it. |
+| What the email contains | The basket's items and the review link only. The link opens a page; approving is a button **on the page** (a POST), never the link itself. |
 
 ## Proposed TODO items (ranked)
 
 | # | Code | Plain name | Done when | Depends on |
 |---|---|---|---|---|
-| 1 | B5 (exists) | Approval email | Already in TODO.md. Should read `RESEND_API_KEY` and a sender variable (`EMAIL_FROM` proposed here), send an `Idempotency-Key` per user and week, and treat a missing key as "email off" | B4, SG2 |
+| 1 | B5 (exists) | Approval email | Already in TODO.md. Should read `RESEND_API_KEY` and a sender variable (`EMAIL_FROM` proposed here), and treat a missing key as "email off" (built in B5, without an `Idempotency-Key`: see "No duplicates" above) | B4, SG2 |
 | 2 | SG0 (proposed in SG1) | Add `.env.example` | Also list `RESEND_API_KEY` and `EMAIL_FROM`. **James's item:** the nightly task may not touch `.env*` files | — |
 
 ## Sources

@@ -207,6 +207,7 @@ export interface ShoppingList {
   userId: string;             // matches session user email
   name: string;
   items: ShoppingListItem[];
+  weekStartDate?: string;     // YYYY-MM-DD, on the weekly basket (B6)
   approval?: BasketApproval;
   createdAt: Date;
   updatedAt: Date;

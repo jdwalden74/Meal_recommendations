@@ -1,3 +1,4 @@
+import { ShoppingListData } from "@/lib/datalayer";
 import { type Email, emailEnabled, escapeHtml, sendEmail } from "@/lib/email";
 import { APPROVAL_TTL_HOURS, issueApprovalToken } from "@/lib/grocery/approval";
 import { itemLabel } from "@/lib/grocery/basket";
@@ -13,12 +14,14 @@ function reviewLink(appUrl: string, listId: string, token: string): string {
   return url.href;
 }
 
+const itemCount = (count: number) => (count === 1 ? "1 item" : `${count} items`);
+
 /** The email for a basket; item names are escaped in the HTML. */
 function approvalEmail(to: string, list: ShoppingList, link: string): Email {
   const lines = list.items.map(itemLabel);
   const expiry = `The link works once and expires in ${APPROVAL_TTL_HOURS} hours. If you do nothing, nothing is ordered.`;
   const text = [
-    `Your grocery basket "${list.name}" is ready (${lines.length} items):`,
+    `Your grocery basket "${list.name}" is ready (${itemCount(lines.length)}):`,
     "",
     ...lines.map((line) => `- ${line}`),
     "",
@@ -27,7 +30,7 @@ function approvalEmail(to: string, list: ShoppingList, link: string): Email {
     expiry,
   ].join("\n");
   const html = [
-    `<p>Your grocery basket <strong>${escapeHtml(list.name)}</strong> is ready (${lines.length} items):</p>`,
+    `<p>Your grocery basket <strong>${escapeHtml(list.name)}</strong> is ready (${itemCount(lines.length)}):</p>`,
     `<ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
     `<p><a href="${escapeHtml(link)}">Review and approve your basket</a></p>`,
     `<p>${expiry}</p>`,
@@ -37,7 +40,7 @@ function approvalEmail(to: string, list: ShoppingList, link: string): Email {
 
 /**
  * Sends the user's list for approval by email. False when email is off (no token is issued then);
- * throws when the list isn't the user's or sending fails.
+ * throws when the list isn't the user's or sending fails, and then the list isn't left pending.
  */
 export async function sendApprovalEmail(userId: string, list: ShoppingList): Promise<boolean> {
   if (!emailEnabled()) return false;
@@ -46,6 +49,11 @@ export async function sendApprovalEmail(userId: string, list: ShoppingList): Pro
   const listId = String(list._id);
   const token = await issueApprovalToken(userId, listId);
   if (!token) throw new Error("Shopping list not found.");
-  await sendEmail(approvalEmail(userId, list, reviewLink(appUrl, listId, token)));
+  try {
+    await sendEmail(approvalEmail(userId, list, reviewLink(appUrl, listId, token)));
+  } catch (err) {
+    await new ShoppingListData().cancelApproval(userId, listId);
+    throw err;
+  }
   return true;
 }

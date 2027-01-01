@@ -392,6 +392,12 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.findOne({ userId, _id: new ObjectId(id) }, { projection: APPROVAL_PROJECTION });
   }
 
+  /** The user's weekly basket for the week starting weekStartDate, or null. */
+  public async getWeeklyBasket(userId: string, weekStartDate: string) {
+    const collection = await this.getCollection();
+    return collection.findOne({ userId, weekStartDate }, { projection: APPROVAL_PROJECTION });
+  }
+
   /** Create a new shopping list. */
   public async createList(list: Omit<ShoppingList, "_id" | "createdAt" | "updatedAt">) {
     const collection = await this.getCollection();
@@ -429,6 +435,16 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
       { userId, _id: new ObjectId(id) },
       { $set: { approval: { status: "pending", tokenHash, expiresAt }, updatedAt: new Date() } },
       { returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
+    );
+  }
+
+  /** Withdraws a pending approval, e.g. when its email couldn't be sent, so the list can be sent again. */
+  public async cancelApproval(userId: string, id: string) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.updateOne(
+      { userId, _id: new ObjectId(id), "approval.status": "pending" },
+      { $unset: { approval: "" }, $set: { updatedAt: new Date() } }
     );
   }
 

@@ -18,6 +18,7 @@ function makeCollection() {
   return {
     findOne: vi.fn().mockResolvedValue(null),
     findOneAndUpdate: vi.fn().mockResolvedValue({ ok: 1 }),
+    updateOne: vi.fn().mockResolvedValue({ modifiedCount: 1 }),
     insertOne: vi.fn().mockResolvedValue({ acknowledged: true }),
     deleteOne: vi.fn().mockResolvedValue({ deletedCount: 1 }),
     deleteMany: vi.fn().mockResolvedValue({ deletedCount: 1 }),
@@ -493,6 +494,24 @@ describe("ShoppingListData is always filtered by userId", () => {
       userId: ALICE,
       _id: new ObjectId(ID),
     });
+  });
+});
+
+describe("ShoppingListData weekly basket", () => {
+  it.each([ALICE, BOB])("getWeeklyBasket filters by userId (%s) and week, without the approval token hash", async (user) => {
+    await new ShoppingListData().getWeeklyBasket(user, "2027-01-03");
+    expect(coll("shoppingLists").findOne).toHaveBeenCalledWith(
+      { userId: user, weekStartDate: "2027-01-03" },
+      { projection: { "approval.tokenHash": 0 } }
+    );
+  });
+
+  it.each([ALICE, BOB])("cancelApproval removes only a pending approval of the user's (%s) list", async (user) => {
+    await new ShoppingListData().cancelApproval(user, ID);
+    expect(coll("shoppingLists").updateOne).toHaveBeenCalledWith(
+      { userId: user, _id: new ObjectId(ID), "approval.status": "pending" },
+      { $unset: { approval: "" }, $set: { updatedAt: NOW } }
+    );
   });
 });
 
