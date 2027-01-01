@@ -87,6 +87,7 @@ describe("instacartProvider", () => {
     ["cans", item(2, "can", "black beans"), { display_text: "2 can black beans", line_item_measurements: [{ quantity: 2, unit: "can" }] }],
     ["a plain count as each", item(3, "", "eggs"), { display_text: "3 eggs", line_item_measurements: [{ quantity: 3, unit: "each" }] }],
     ["a unit Instacart doesn't list by name only", item(4, "clove", "garlic"), { display_text: "4 clove garlic" }],
+    ["a unit named like an object property by name only", item(1, "constructor", "tofu"), { display_text: "1 constructor tofu" }],
     ["an unknown amount by name only", item(0, "", "cilantro"), {}],
   ])("sends %s", async (_case, basketItem, expected) => {
     fetchMock.mockResolvedValueOnce(linkResponse());

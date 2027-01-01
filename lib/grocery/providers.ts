@@ -1,4 +1,5 @@
 import type { ShoppingListItem } from "@/lib/interfaces";
+import { ingredientLabel } from "@/lib/mealIngredients";
 
 // Where an approved basket goes (docs/research/grocery-automation.md §5). The plain list always
 // works; Instacart is offered only once INSTACART_API_KEY is set (docs/setup/instacart.md). The
@@ -37,12 +38,12 @@ const INSTACART_UNITS: Record<string, string> = {
 };
 
 /** One Instacart line item; the amount as we display it goes in `display_text`. */
-function toLineItem({ name, amount, unit }: ShoppingListItem) {
+function toLineItem(item: ShoppingListItem) {
+  const { name, amount, unit } = item;
   if (amount <= 0) return { name };
-  const display_text = `${amount} ${unit} ${name}`.replace(/\s+/g, " ");
-  const instacartUnit = INSTACART_UNITS[unit];
-  if (instacartUnit === undefined) return { name, display_text };
-  return { name, display_text, line_item_measurements: [{ quantity: amount, unit: instacartUnit }] };
+  const display_text = ingredientLabel(item);
+  if (!Object.hasOwn(INSTACART_UNITS, unit)) return { name, display_text };
+  return { name, display_text, line_item_measurements: [{ quantity: amount, unit: INSTACART_UNITS[unit] }] };
 }
 
 export const instacartProvider: GroceryProvider = {
