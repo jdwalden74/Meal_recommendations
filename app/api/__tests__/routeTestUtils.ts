@@ -91,6 +91,8 @@ export const data = {
     createList: vi.fn(async () => ({ insertedId: "list-1" })),
     updateList: vi.fn(async (): Promise<unknown> => null),
     deleteList: vi.fn(async () => ({ deletedCount: 0 })),
+    getPendingApproval: vi.fn(async (): Promise<unknown> => null),
+    decideApproval: vi.fn(async (): Promise<unknown> => null),
   },
 };
 
