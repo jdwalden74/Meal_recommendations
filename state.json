@@ -1272,6 +1272,16 @@
       "notes": "merged PR #122 after 1 review; for B6: a failed send leaves a pending basket (retry it), check EMAIL_FROM before issuing, '(1 items)', resend.md TODO table still mentions Idempotency-Key",
       "pr": 122,
       "finished": "2027-01-01T07:17:52+00:00"
+    },
+    "B6": {
+      "name": "Sunday basket job",
+      "status": "in_progress",
+      "branch": "nightly/2027-01-01-b6",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2027-01-01T07:18:30+00:00",
+      "kind": "code",
+      "notes": "claimed; scheduler needs vercel.json (off-limits) and who-gets-it is a product call: doing the per-user idempotent job only"
     }
   }
 }
