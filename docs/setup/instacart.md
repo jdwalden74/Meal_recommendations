@@ -1,8 +1,9 @@
 # Setup guide: Instacart Developer Platform (SG1)
 
-_Written by the nightly task on 2026-12-13 for James. Nothing in the app needs this yet: the
-Instacart provider ("Grocery provider layer: plain list + Instacart", B3) is not built. When it is,
-it stays **off** until the key below exists, and the plain shopping list keeps working without it._
+_Written by the nightly task on 2026-12-13 for James; updated 2027-01-01. The Instacart provider
+("Grocery provider layer: plain list + Instacart", B3) is in `lib/grocery/providers.ts`. It stays
+**off** until the key below exists, and the plain shopping list keeps working without it. The
+"Shop on Instacart" button comes with the basket review page (B4)._
 
 ## What this unlocks
 
@@ -86,7 +87,7 @@ curl -s https://connect.dev.instacart.tools/idp/v1/products/products_link \
 - **401 / unauthorized:** the key is wrong, was copied with a space, or isn't a development key.
 - **429:** too many requests; wait a minute and retry. Instacart doesn't publish exact limits.
 
-Once B3 is built, the app also has a "Shop on Instacart" button you can try instead.
+Once the basket review page (B4) is built, it also has a "Shop on Instacart" button you can try instead.
 
 ### 5. Going live (production)
 
