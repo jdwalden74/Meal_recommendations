@@ -1263,13 +1263,14 @@
     },
     "B5": {
       "name": "Approval email",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-01-b5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T07:13:09+00:00",
       "kind": "code",
-      "notes": "claimed"
+      "notes": "PR #122 opened, review round 1",
+      "pr": 122
     }
   }
 }
