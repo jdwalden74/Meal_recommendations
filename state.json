@@ -1230,6 +1230,16 @@
       "notes": "merged PR #119 after 2 reviews; B4b: requestApproval projection nit, malformed id \u2192 404, edits vs approval",
       "pr": 119,
       "finished": "2027-01-01T06:59:45+00:00"
+    },
+    "B4b": {
+      "name": "Basket review + approval, part 2: review + approval API",
+      "status": "in_progress",
+      "branch": "nightly/2027-01-01-b4b",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2027-01-01T07:00:32+00:00",
+      "kind": "code",
+      "notes": "claimed"
     }
   }
 }
