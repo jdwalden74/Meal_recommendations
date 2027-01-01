@@ -371,6 +371,9 @@ export class RecipeData extends DataLayer<Recipe> {
 
 // ─── Shopping Lists ────────────────────────────────────────────────────────────
 
+// An approval link's token hash never leaves the data layer.
+const APPROVAL_PROJECTION = { "approval.tokenHash": 0 };
+
 export class ShoppingListData extends DataLayer<ShoppingList> {
   constructor() {
     super("shoppingLists");
@@ -379,14 +382,14 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
   /** List all shopping lists for a user, newest first. */
   public async getLists(userId: string) {
     const collection = await this.getCollection();
-    return collection.find({ userId }).sort({ createdAt: -1 }).toArray();
+    return collection.find({ userId }, { projection: APPROVAL_PROJECTION }).sort({ createdAt: -1 }).toArray();
   }
 
   /** Fetch a single shopping list by id, scoped to the user. */
   public async getList(userId: string, id: string) {
     const { ObjectId } = await import("mongodb");
     const collection = await this.getCollection();
-    return collection.findOne({ userId, _id: new ObjectId(id) });
+    return collection.findOne({ userId, _id: new ObjectId(id) }, { projection: APPROVAL_PROJECTION });
   }
 
   /** Create a new shopping list. */
@@ -407,7 +410,7 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     return collection.findOneAndUpdate(
       { userId, _id: new ObjectId(id) },
       { $set: { ...updates, updatedAt: new Date() } },
-      { returnDocument: "after", includeResultMetadata: false }
+      { returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
     );
   }
 
@@ -452,8 +455,6 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     );
   }
 }
-
-const APPROVAL_PROJECTION = { "approval.tokenHash": 0 };
 
 async function pendingApprovalFilter(id: string, tokenHash: string): Promise<Filter<ShoppingList>> {
   const { ObjectId } = await import("mongodb");
