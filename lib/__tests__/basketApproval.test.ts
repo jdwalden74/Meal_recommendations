@@ -48,7 +48,7 @@ describe("issueApprovalToken", () => {
     expect(await issueApprovalToken(USER, LIST_ID)).not.toBe(await issueApprovalToken(USER, LIST_ID));
   });
 
-  it("returns null when the list isn't the user's", async () => {
+  it("returns null when the list isn't the user's or was already sent", async () => {
     lists.requestApproval.mockResolvedValueOnce(null);
 
     expect(await issueApprovalToken(USER, LIST_ID)).toBeNull();

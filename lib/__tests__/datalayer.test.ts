@@ -506,10 +506,20 @@ describe("ShoppingListData weekly basket", () => {
     );
   });
 
-  it.each([ALICE, BOB])("cancelApproval removes only a pending approval of the user's (%s) list", async (user) => {
-    await new ShoppingListData().cancelApproval(user, ID);
+  it.each([ALICE, BOB])("upsertWeeklyBasket creates the user's (%s) week list only if missing", async (user) => {
+    const items = [{ name: "flour", amount: 2, unit: "cup", checked: false }];
+    await new ShoppingListData().upsertWeeklyBasket(user, "2027-01-03", { name: "Groceries", items, userId: BOB } as never);
+    expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: user, weekStartDate: "2027-01-03" },
+      { $setOnInsert: { name: "Groceries", items, userId: user, weekStartDate: "2027-01-03", createdAt: NOW, updatedAt: NOW } },
+      { upsert: true, returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
+    );
+  });
+
+  it.each([ALICE, BOB])("cancelApproval removes only the pending approval with this token from the user's (%s) list", async (user) => {
+    await new ShoppingListData().cancelApproval(user, ID, "a".repeat(64));
     expect(coll("shoppingLists").updateOne).toHaveBeenCalledWith(
-      { userId: user, _id: new ObjectId(ID), "approval.status": "pending" },
+      { userId: user, _id: new ObjectId(ID), "approval.tokenHash": "a".repeat(64) },
       { $unset: { approval: "" }, $set: { updatedAt: NOW } }
     );
   });
@@ -521,10 +531,10 @@ describe("ShoppingListData approval", () => {
   /** A list awaiting approval with HASH, whose token has not expired at NOW. */
   const pending = { _id: new ObjectId(ID), "approval.tokenHash": HASH, "approval.status": "pending", "approval.expiresAt": { $gt: NOW } };
 
-  it.each([ALICE, BOB])("requestApproval filters by userId (%s) and _id and replaces the approval", async (user) => {
+  it.each([ALICE, BOB])("requestApproval sets the approval on the user's (%s) list only if it has none yet", async (user) => {
     await new ShoppingListData().requestApproval(user, ID, HASH, EXPIRES);
     expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
-      { userId: user, _id: new ObjectId(ID) },
+      { userId: user, _id: new ObjectId(ID), approval: { $exists: false } },
       { $set: { approval: { status: "pending", tokenHash: HASH, expiresAt: EXPIRES }, updatedAt: NOW } },
       { returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
     );

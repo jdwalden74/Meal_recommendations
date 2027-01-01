@@ -1,39 +1,34 @@
 import { format, parseISO } from "date-fns";
 import { MealPlanData, RecipeData, ShoppingListData } from "@/lib/datalayer";
 import { emailEnabled } from "@/lib/email";
-import { sendApprovalEmail } from "@/lib/grocery/approvalEmail";
+import { type ApprovalEmailOutcome, sendApprovalEmail } from "@/lib/grocery/approvalEmail";
 import { buildBasket } from "@/lib/grocery/basket";
-import type { MealPlan, ShoppingList } from "@/lib/interfaces";
+import type { MealPlan, ShoppingListItem } from "@/lib/interfaces";
 
 // The weekly basket (docs/research/grocery-automation.md): one user's week plan → a basket saved
-// as a shopping list → the approval email. Safe to run again: a basket already sent is never re-sent,
-// and one whose email failed or was off is sent then, without building a second list.
+// as that week's shopping list → the approval email. Safe to run again, even overlapping: there is
+// one list per week, and only one run can send it. A list whose email failed is sent next run.
 
-export type WeeklyBasketOutcome = "email_off" | "nothing_planned" | "already_sent" | "sent";
+export type WeeklyBasketOutcome = ApprovalEmailOutcome | "nothing_planned";
 
-async function createBasket(userId: string, weekStartDate: string, plan: MealPlan): Promise<ShoppingList | null> {
+async function basketItems(userId: string, plan: MealPlan): Promise<ShoppingListItem[]> {
   const recipeIds = plan.days.flatMap((day) => day.meals.flatMap((meal) => (meal.recipeId ? [meal.recipeId] : [])));
   const recipes = recipeIds.length > 0 ? await new RecipeData().getRecipesByIds(userId, recipeIds) : [];
-  const items = buildBasket(plan, recipes, []); // pantry staples come with B8
-  if (items.length === 0) return null;
-
-  const basket = { userId, name: `Groceries for the week of ${format(parseISO(weekStartDate), "MMM d")}`, items, weekStartDate };
-  const { insertedId } = await new ShoppingListData().createList(basket);
-  return { ...basket, _id: insertedId, createdAt: new Date(), updatedAt: new Date() };
+  return buildBasket(plan, recipes, []); // pantry staples come with B8
 }
 
 /** Builds the user's basket for the week starting weekStartDate and emails it for approval, once. */
 export async function sendWeeklyBasket(userId: string, weekStartDate: string): Promise<WeeklyBasketOutcome> {
   if (!emailEnabled()) return "email_off";
-  const existing = await new ShoppingListData().getWeeklyBasket(userId, weekStartDate);
-  if (existing?.approval) return "already_sent";
-
-  let basket: ShoppingList | null = existing;
+  const lists = new ShoppingListData();
+  let basket = await lists.getWeeklyBasket(userId, weekStartDate);
   if (!basket) {
     const plan = await new MealPlanData().getMealPlan(userId, weekStartDate);
-    basket = plan && (await createBasket(userId, weekStartDate, plan));
+    const items = plan ? await basketItems(userId, plan) : [];
+    if (items.length === 0) return "nothing_planned";
+    const name = `Groceries for the week of ${format(parseISO(weekStartDate), "MMM d")}`;
+    basket = await lists.upsertWeeklyBasket(userId, weekStartDate, { name, items });
   }
-  if (!basket) return "nothing_planned";
-  await sendApprovalEmail(userId, basket);
-  return "sent";
+  if (!basket || basket.approval) return "already_sent";
+  return sendApprovalEmail(userId, basket);
 }

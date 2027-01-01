@@ -3,6 +3,7 @@ import { type Email, emailEnabled, escapeHtml, sendEmail } from "@/lib/email";
 import { APPROVAL_TTL_HOURS, issueApprovalToken } from "@/lib/grocery/approval";
 import { itemLabel } from "@/lib/grocery/basket";
 import type { ShoppingList } from "@/lib/interfaces";
+import { hashSecretToken } from "@/lib/secretToken";
 
 // The weekly approval email (docs/research/grocery-automation.md §5): the basket and a link to the
 // review page. The link only opens the page; approving takes a button press there.
@@ -38,22 +39,24 @@ function approvalEmail(to: string, list: ShoppingList, link: string): Email {
   return { to, subject: `Approve your grocery basket: ${list.name}`, html, text };
 }
 
+export type ApprovalEmailOutcome = "email_off" | "already_sent" | "sent";
+
 /**
- * Sends the user's list for approval by email. False when email is off (no token is issued then);
- * throws when the list isn't the user's or sending fails, and then the list isn't left pending.
+ * Sends the user's list for approval by email, once. No token is issued while email is off; a list
+ * already sent (or not the user's) is left alone. Throws when sending fails, withdrawing the approval.
  */
-export async function sendApprovalEmail(userId: string, list: ShoppingList): Promise<boolean> {
-  if (!emailEnabled()) return false;
+export async function sendApprovalEmail(userId: string, list: ShoppingList): Promise<ApprovalEmailOutcome> {
+  if (!emailEnabled()) return "email_off";
   const appUrl = process.env.NEXTAUTH_URL;
   if (!appUrl) throw new Error("NEXTAUTH_URL is not set.");
   const listId = String(list._id);
   const token = await issueApprovalToken(userId, listId);
-  if (!token) throw new Error("Shopping list not found.");
+  if (!token) return "already_sent";
   try {
     await sendEmail(approvalEmail(userId, list, reviewLink(appUrl, listId, token)));
   } catch (err) {
-    await new ShoppingListData().cancelApproval(userId, listId);
+    await new ShoppingListData().cancelApproval(userId, listId, hashSecretToken(token));
     throw err;
   }
-  return true;
+  return "sent";
 }

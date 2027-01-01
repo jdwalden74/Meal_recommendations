@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe("sendApprovalEmail", () => {
   it("emails the user a review link whose token's hash was stored", async () => {
-    expect(await sendApprovalEmail(USER, list)).toBe(true);
+    expect(await sendApprovalEmail(USER, list)).toBe("sent");
 
     expect(sent().to).toEqual([USER]);
     expect(sent().subject).toBe("Approve your grocery basket: Week of Jan 4");
@@ -87,7 +87,7 @@ describe("sendApprovalEmail", () => {
   it("issues no token and sends nothing when email is off", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
 
-    expect(await sendApprovalEmail(USER, list)).toBe(false);
+    expect(await sendApprovalEmail(USER, list)).toBe("email_off");
     expect(lists.requestApproval).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -101,7 +101,7 @@ describe("sendApprovalEmail", () => {
     fetchMock.mockResolvedValueOnce(new Response("domain not verified", { status: 403 }));
 
     await expect(sendApprovalEmail(USER, list)).rejects.toThrow("Resend returned 403");
-    expect(lists.cancelApproval).toHaveBeenCalledWith(USER, ID);
+    expect(lists.cancelApproval).toHaveBeenCalledWith(USER, ID, hashSecretToken(sentToken()));
   });
 
   it("leaves the approval pending once the email is sent", async () => {
@@ -109,10 +109,10 @@ describe("sendApprovalEmail", () => {
     expect(lists.cancelApproval).not.toHaveBeenCalled();
   });
 
-  it("throws without sending when the list isn't the user's", async () => {
+  it("sends nothing when another run already sent the list (or it isn't the user's)", async () => {
     lists.requestApproval.mockResolvedValueOnce(null);
 
-    await expect(sendApprovalEmail(USER, list)).rejects.toThrow("Shopping list not found.");
+    expect(await sendApprovalEmail(USER, list)).toBe("already_sent");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

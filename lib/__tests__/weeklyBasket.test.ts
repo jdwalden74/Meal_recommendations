@@ -4,7 +4,7 @@ import type { Meal, MealPlan } from "@/lib/interfaces";
 // MongoDB and the email are mocked; the basket itself is built for real.
 
 const mocks = vi.hoisted(() => ({
-  lists: { getWeeklyBasket: vi.fn(), createList: vi.fn() },
+  lists: { getWeeklyBasket: vi.fn(), upsertWeeklyBasket: vi.fn() },
   plans: { getMealPlan: vi.fn() },
   recipes: { getRecipesByIds: vi.fn() },
   sendApprovalEmail: vi.fn(),
@@ -53,10 +53,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("RESEND_API_KEY", "re_test");
   mocks.lists.getWeeklyBasket.mockResolvedValue(null);
-  mocks.lists.createList.mockResolvedValue({ insertedId: LIST_ID });
+  mocks.lists.upsertWeeklyBasket.mockImplementation(async (userId, weekStartDate, basket) => ({ _id: LIST_ID, userId, weekStartDate, ...basket }));
   mocks.plans.getMealPlan.mockResolvedValue(plan(meal({ recipeId: "r1", servings: 4 }), meal({ ingredients: ["basil"] })));
   mocks.recipes.getRecipesByIds.mockResolvedValue([pancakes]);
-  mocks.sendApprovalEmail.mockResolvedValue(true);
+  mocks.sendApprovalEmail.mockResolvedValue("sent");
 });
 
 afterEach(() => {
@@ -70,16 +70,14 @@ describe("sendWeeklyBasket", () => {
     expect(mocks.plans.getMealPlan).toHaveBeenCalledWith(USER, WEEK);
     expect(mocks.recipes.getRecipesByIds).toHaveBeenCalledWith(USER, ["r1"]);
     const basket = {
-      userId: USER,
       name: "Groceries for the week of Jan 3",
-      weekStartDate: WEEK,
       items: [
         { name: "basil", amount: 0, unit: "", checked: false },
         { name: "flour", amount: 2, unit: "cup", checked: false },
       ],
     };
-    expect(mocks.lists.createList).toHaveBeenCalledWith(basket);
-    expect(mocks.sendApprovalEmail).toHaveBeenCalledWith(USER, expect.objectContaining({ ...basket, _id: LIST_ID }));
+    expect(mocks.lists.upsertWeeklyBasket).toHaveBeenCalledWith(USER, WEEK, basket);
+    expect(mocks.sendApprovalEmail).toHaveBeenCalledWith(USER, { _id: LIST_ID, userId: USER, weekStartDate: WEEK, ...basket });
   });
 
   it("doesn't look up recipes when no meal is linked to one", async () => {
@@ -96,8 +94,20 @@ describe("sendWeeklyBasket", () => {
     mocks.lists.getWeeklyBasket.mockResolvedValueOnce({ _id: LIST_ID, approval: { status } });
 
     expect(await sendWeeklyBasket(USER, WEEK)).toBe("already_sent");
-    expect(mocks.lists.createList).not.toHaveBeenCalled();
+    expect(mocks.lists.upsertWeeklyBasket).not.toHaveBeenCalled();
     expect(mocks.sendApprovalEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when an overlapping run saved the week's list and sent it first", async () => {
+    mocks.lists.upsertWeeklyBasket.mockResolvedValueOnce({ _id: LIST_ID, approval: { status: "pending" } });
+
+    expect(await sendWeeklyBasket(USER, WEEK)).toBe("already_sent");
+    expect(mocks.sendApprovalEmail).not.toHaveBeenCalled();
+  });
+
+  it("passes on that an overlapping run claimed the send in between", async () => {
+    mocks.sendApprovalEmail.mockResolvedValueOnce("already_sent");
+    expect(await sendWeeklyBasket(USER, WEEK)).toBe("already_sent");
   });
 
   it("sends an unsent basket saved earlier (e.g. its email failed) without building another", async () => {
@@ -105,7 +115,7 @@ describe("sendWeeklyBasket", () => {
     mocks.lists.getWeeklyBasket.mockResolvedValueOnce(saved);
 
     expect(await sendWeeklyBasket(USER, WEEK)).toBe("sent");
-    expect(mocks.lists.createList).not.toHaveBeenCalled();
+    expect(mocks.lists.upsertWeeklyBasket).not.toHaveBeenCalled();
     expect(mocks.sendApprovalEmail).toHaveBeenCalledWith(USER, saved);
   });
 
@@ -116,7 +126,7 @@ describe("sendWeeklyBasket", () => {
     mocks.plans.getMealPlan.mockResolvedValueOnce(weekPlan);
 
     expect(await sendWeeklyBasket(USER, WEEK)).toBe("nothing_planned");
-    expect(mocks.lists.createList).not.toHaveBeenCalled();
+    expect(mocks.lists.upsertWeeklyBasket).not.toHaveBeenCalled();
     expect(mocks.sendApprovalEmail).not.toHaveBeenCalled();
   });
 
@@ -125,12 +135,11 @@ describe("sendWeeklyBasket", () => {
 
     expect(await sendWeeklyBasket(USER, WEEK)).toBe("email_off");
     expect(mocks.lists.getWeeklyBasket).not.toHaveBeenCalled();
-    expect(mocks.lists.createList).not.toHaveBeenCalled();
+    expect(mocks.lists.upsertWeeklyBasket).not.toHaveBeenCalled();
   });
 
-  it("lets an email failure through, leaving the saved basket to be sent next run", async () => {
+  it("lets an email failure through", async () => {
     mocks.sendApprovalEmail.mockRejectedValueOnce(new Error("Resend returned 500"));
     await expect(sendWeeklyBasket(USER, WEEK)).rejects.toThrow("Resend returned 500");
-    expect(mocks.lists.createList).toHaveBeenCalledTimes(1);
   });
 });

@@ -82,6 +82,14 @@ async function main() {
   await db.collection("dailyActivity").createIndex({ userId: 1, date: 1, source: 1 }, { unique: true });
   console.log("✓ dailyActivity collection ready");
 
+  // ── shoppingLists ──────────────────────────────────────────────────────────
+  // At most one weekly basket per user and week; lists without a week are unaffected
+  await db.collection("shoppingLists").createIndex(
+    { userId: 1, weekStartDate: 1 },
+    { unique: true, partialFilterExpression: { weekStartDate: { $exists: true } } }
+  );
+  console.log("✓ shoppingLists collection ready");
+
   // ── ingestTokens ───────────────────────────────────────────────────────────
   // The ingest API looks tokens up by hash; the profile page lists them by user
   await db.collection("ingestTokens").createIndex({ tokenHash: 1 }, { unique: true });

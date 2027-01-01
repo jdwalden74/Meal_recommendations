@@ -166,7 +166,7 @@ else uses the app.
 |---|---|
 | Off switch | No `RESEND_API_KEY` → no email is sent and no approval link is issued. Tests always mock `fetch`; nothing reaches Resend. |
 | Request | `POST https://api.resend.com/emails` with `Authorization: Bearer <key>` and `from`, `to`, `subject`, plus `html` and `text` bodies. Plain `fetch`, no Resend SDK (no new dependency). |
-| No duplicates | No `Idempotency-Key`: each send issues a fresh one-time link (replacing the last), so if Resend dropped a "repeat" the only email delivered would hold a dead link. The weekly basket job (B6) never re-sends a week's basket once it is pending or decided; a send that fails withdraws the pending approval, so the next run sends it. |
+| No duplicates | No `Idempotency-Key`: each send issues a fresh one-time link (replacing the last), so if Resend dropped a "repeat" the only email delivered would hold a dead link. The weekly basket job (B6) never re-sends a week's basket once it is pending or decided; a send that fails withdraws the pending approval, so the next run sends it. (Rare catch: if Resend accepts an email but the 10 s timeout fires first, that email's link is withdrawn and the next run sends a second one.) |
 | What the email contains | The basket's items and the review link only. The link opens a page; approving is a button **on the page** (a POST), never the link itself. |
 
 ## Proposed TODO items (ranked)
