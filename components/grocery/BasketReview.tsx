@@ -2,14 +2,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { itemLabel } from "@/lib/grocery/basket";
 import { type BasketView, type DecisionReply, decideBasket, loadBasket } from "@/lib/grocery/basketApi";
 import type { ShoppingListItem } from "@/lib/interfaces";
-import { ingredientLabel } from "@/lib/mealIngredients";
-
-/** An item as shown: with its amount, or just its name when the amount is unknown (0). */
-export function itemLabel(item: ShoppingListItem): string {
-  return item.amount > 0 ? ingredientLabel(item) : item.name;
-}
 
 /** The message after deciding, or null while the provider's page opens. */
 export function decisionMessage({ decision, result, error }: DecisionReply): string | null {

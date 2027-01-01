@@ -1,4 +1,5 @@
 import type { MealPlan, Recipe, RecipeIngredient, ShoppingListItem } from "@/lib/interfaces";
+import { ingredientLabel } from "@/lib/mealIngredients";
 
 // The weekly grocery basket (docs/research/grocery-automation.md §4): every meal's ingredients
 // for one week merged into one list. Cookbook recipes and chat meals' `ingredientAmounts` give
@@ -112,4 +113,9 @@ export function buildBasket(plan: MealPlan, recipes: Recipe[], pantry: string[])
       .map(([, name]) => ({ name, amount: UNKNOWN_AMOUNT, unit: "", checked: false })),
   ];
   return items.sort((a, b) => a.name.localeCompare(b.name) || a.unit.localeCompare(b.unit));
+}
+
+/** A basket item as shown: with its amount, or just its name when the amount is unknown. */
+export function itemLabel(item: ShoppingListItem): string {
+  return item.amount === UNKNOWN_AMOUNT ? item.name : ingredientLabel(item);
 }
