@@ -1263,14 +1263,15 @@
     },
     "B5": {
       "name": "Approval email",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-01-b5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T07:13:09+00:00",
       "kind": "code",
-      "notes": "PR #122 opened, review round 1",
-      "pr": 122
+      "notes": "merged PR #122 after 1 review; for B6: a failed send leaves a pending basket (retry it), check EMAIL_FROM before issuing, '(1 items)', resend.md TODO table still mentions Idempotency-Key",
+      "pr": 122,
+      "finished": "2027-01-01T07:17:52+00:00"
     }
   }
 }
