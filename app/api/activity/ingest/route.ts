@@ -1,4 +1,4 @@
-import { hashIngestToken } from "@/lib/activity/ingestToken";
+import { hashSecretToken } from "@/lib/secretToken";
 import { ActivityData, IngestTokenData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import { toIngestedDays, validateActivityIngest } from "@/lib/validation";
@@ -11,7 +11,7 @@ const BEARER = /^Bearer (\S+)$/i; // auth schemes are case-insensitive
 // Re-sending a day overwrites it.
 export async function POST(req: NextRequest) {
   const token = req.headers.get("authorization")?.match(BEARER)?.[1];
-  const owner = token ? await new IngestTokenData().findByHash(hashIngestToken(token)) : null;
+  const owner = token ? await new IngestTokenData().findByHash(hashSecretToken(token)) : null;
   if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await readJsonObject(req);

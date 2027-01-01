@@ -462,28 +462,28 @@ describe("RecipeData is always filtered by userId", () => {
 // ─── ShoppingListData: always scoped by userId ─────────────────────────────────
 
 describe("ShoppingListData is always filtered by userId", () => {
-  it("getLists filters by userId, newest first", async () => {
+  it("getLists filters by userId, newest first, without approval token hashes", async () => {
     const c = coll("shoppingLists");
     await new ShoppingListData().getLists(ALICE);
-    expect(c.find).toHaveBeenCalledWith({ userId: ALICE });
+    expect(c.find).toHaveBeenCalledWith({ userId: ALICE }, { projection: { "approval.tokenHash": 0 } });
     expect(c.sort).toHaveBeenCalledWith({ createdAt: -1 });
   });
 
-  it("getList filters by userId and _id", async () => {
+  it("getList filters by userId and _id, without the approval token hash", async () => {
     await new ShoppingListData().getList(ALICE, ID);
-    expect(coll("shoppingLists").findOne).toHaveBeenCalledWith({
-      userId: ALICE,
-      _id: new ObjectId(ID),
-    });
+    expect(coll("shoppingLists").findOne).toHaveBeenCalledWith(
+      { userId: ALICE, _id: new ObjectId(ID) },
+      { projection: { "approval.tokenHash": 0 } }
+    );
   });
 
-  it("updateList filters by userId and _id and sets updatedAt", async () => {
+  it("updateList filters by userId and _id, sets updatedAt and returns no approval token hash", async () => {
     const items = [{ name: "Milk", amount: 1, unit: "l", checked: true }];
     await new ShoppingListData().updateList(BOB, ID, { items });
     expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
       { userId: BOB, _id: new ObjectId(ID) },
       { $set: { items, updatedAt: NOW } },
-      { returnDocument: "after", includeResultMetadata: false }
+      { returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
     );
   });
 
@@ -493,6 +493,42 @@ describe("ShoppingListData is always filtered by userId", () => {
       userId: ALICE,
       _id: new ObjectId(ID),
     });
+  });
+});
+
+describe("ShoppingListData approval", () => {
+  const HASH = "a".repeat(64);
+  const EXPIRES = new Date("2026-12-13T12:00:00Z");
+  /** A list awaiting approval with HASH, whose token has not expired at NOW. */
+  const pending = { _id: new ObjectId(ID), "approval.tokenHash": HASH, "approval.status": "pending", "approval.expiresAt": { $gt: NOW } };
+
+  it.each([ALICE, BOB])("requestApproval filters by userId (%s) and _id and replaces the approval", async (user) => {
+    await new ShoppingListData().requestApproval(user, ID, HASH, EXPIRES);
+    expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: user, _id: new ObjectId(ID) },
+      { $set: { approval: { status: "pending", tokenHash: HASH, expiresAt: EXPIRES }, updatedAt: NOW } },
+      { returnDocument: "after", includeResultMetadata: false }
+    );
+  });
+
+  it("getPendingApproval finds an unexpired pending list by id and token hash, without the hash", async () => {
+    const stored = { _id: new ObjectId(ID), userId: ALICE, approval: { status: "pending", expiresAt: EXPIRES } };
+    coll("shoppingLists").findOne.mockResolvedValueOnce(stored);
+
+    expect(await new ShoppingListData().getPendingApproval(ID, HASH)).toBe(stored);
+    expect(coll("shoppingLists").findOne).toHaveBeenCalledWith(pending, { projection: { "approval.tokenHash": 0 } });
+  });
+
+  it.each(["approved", "rejected"] as const)("decideApproval records %s once and removes the token hash", async (decision) => {
+    await new ShoppingListData().decideApproval(ID, HASH, decision);
+    expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
+      pending,
+      {
+        $set: { "approval.status": decision, "approval.decidedAt": NOW, updatedAt: NOW },
+        $unset: { "approval.tokenHash": "" },
+      },
+      { returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
+    );
   });
 });
 

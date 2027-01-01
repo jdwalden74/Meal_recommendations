@@ -192,11 +192,22 @@ export interface ShoppingListItem {
   recipeId?: string;          // optional reference to source recipe
 }
 
+export type BasketDecision = "approved" | "rejected";
+
+/** A basket sent for approval by emailed link (B4). Nothing happens if it is never decided. */
+export interface BasketApproval {
+  status: "pending" | BasketDecision;
+  tokenHash?: string;         // SHA-256 of the link's token; removed once it is used
+  expiresAt: Date;
+  decidedAt?: Date;
+}
+
 export interface ShoppingList {
   _id?: ObjectId;
   userId: string;             // matches session user email
   name: string;
   items: ShoppingListItem[];
+  approval?: BasketApproval;
   createdAt: Date;
   updatedAt: Date;
 }

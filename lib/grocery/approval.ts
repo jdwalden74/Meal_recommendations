@@ -1,0 +1,15 @@
+import { ShoppingListData } from "@/lib/datalayer";
+import { hashSecretToken, newSecretToken } from "@/lib/secretToken";
+
+// Approving a basket by emailed link (docs/research/grocery-automation.md §5): the link carries a
+// one-time token, only its hash is stored, and it stops working after 48 hours.
+
+const APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
+
+/** Sends the user's list for approval and returns the token for the link, or null if it isn't theirs. */
+export async function issueApprovalToken(userId: string, listId: string): Promise<string | null> {
+  const token = newSecretToken();
+  const expiresAt = new Date(Date.now() + APPROVAL_TTL_MS);
+  const list = await new ShoppingListData().requestApproval(userId, listId, hashSecretToken(token), expiresAt);
+  return list ? token : null;
+}
