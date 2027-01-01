@@ -1233,14 +1233,15 @@
     },
     "B4b": {
       "name": "Basket review + approval, part 2: review + approval API",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-01-b4b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T07:00:32+00:00",
       "kind": "code",
-      "notes": "PR #120 opened, review round 1",
-      "pr": 120
+      "notes": "merged PR #120 after 1 review; B4c notes: keep items on screen after 502, no-store + no-referrer",
+      "pr": 120,
+      "finished": "2027-01-01T07:04:27+00:00"
     }
   }
 }
