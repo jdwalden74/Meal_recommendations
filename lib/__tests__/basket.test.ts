@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBasket } from "@/lib/grocery/basket";
+import { buildBasket, itemLabel } from "@/lib/grocery/basket";
 import type { DayMeals, Meal, MealPlan, Recipe, RecipeIngredient } from "@/lib/interfaces";
 
 const ing = (amount: number, unit: string, name: string): RecipeIngredient => ({ name, amount, unit });
@@ -115,5 +115,15 @@ describe("buildBasket: pantry staples", () => {
     const meals = [meal({ recipeId: "a" }), meal({ ingredients: ["Olive Oil", "basil"] })];
     const recipes = [recipe("a", [ing(1, "tsp", "salt"), ing(1, "cup", "tomatoes")])];
     expect(buildBasket(plan(meals), recipes, [" Salt", "olive oil"]).map((item) => item.name)).toEqual(["basil", "tomatoes"]);
+  });
+});
+
+describe("itemLabel", () => {
+  it.each([
+    [{ name: "flour", amount: 2, unit: "cup", checked: false }, "2 cup flour"],
+    [{ name: "eggs", amount: 3, unit: "", checked: false }, "3 eggs"],
+    [{ name: "cilantro", amount: 0, unit: "", checked: false }, "cilantro"],
+  ])("shows %j as %s", (item, label) => {
+    expect(itemLabel(item)).toBe(label);
   });
 });

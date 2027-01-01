@@ -4,7 +4,8 @@ import { hashSecretToken, newSecretToken } from "@/lib/secretToken";
 // Approving a basket by emailed link (docs/research/grocery-automation.md §5): the link carries a
 // one-time token, only its hash is stored, and it stops working after 48 hours.
 
-const APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
+export const APPROVAL_TTL_HOURS = 48;
+const APPROVAL_TTL_MS = APPROVAL_TTL_HOURS * 60 * 60 * 1000;
 
 /** Sends the user's list for approval and returns the token for the link, or null if it isn't theirs. */
 export async function issueApprovalToken(userId: string, listId: string): Promise<string | null> {

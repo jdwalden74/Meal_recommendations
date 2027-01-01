@@ -1,18 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { BasketItemList, DecisionButtons, decisionMessage, itemLabel } from "@/components/grocery/BasketReview";
+import { BasketItemList, DecisionButtons, decisionMessage } from "@/components/grocery/BasketReview";
 
 const item = (amount: number, unit: string, name: string) => ({ name, amount, unit, checked: false });
-
-describe("itemLabel", () => {
-  it.each([
-    [item(2, "cup", "flour"), "2 cup flour"],
-    [item(3, "", "eggs"), "3 eggs"],
-    [item(0, "", "cilantro"), "cilantro"],
-  ])("shows %j as %s", (basketItem, label) => {
-    expect(itemLabel(basketItem)).toBe(label);
-  });
-});
 
 describe("decisionMessage", () => {
   it.each([

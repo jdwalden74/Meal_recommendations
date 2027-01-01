@@ -1,8 +1,8 @@
 # Setup guide: Resend (approval emails) (SG2)
 
-_Written by the nightly task on 2026-12-14 for James. Nothing in the app needs this yet: the
-"Approval email" item (B5) is not built. When it is, it stays **off** until the key below exists,
-and the basket review page keeps working without it (you'd just open it yourself)._
+_Written by the nightly task on 2026-12-14 for James; updated 2027-01-01. The approval email (B5)
+is in `lib/grocery/approvalEmail.ts` and `lib/email.ts`. It stays **off** until the key below
+exists. Nothing sends it on a schedule until the Sunday basket job (B6)._
 
 ## What this unlocks
 
@@ -19,7 +19,7 @@ actually sends that email.
 | Sign-up page | https://resend.com (**Get started**) |
 | Cost | **Free plan:** 3,000 emails/month, **100/day**, 3 domains, 30-day log retention. Pro is $20/month (50,000 emails, 10 domains, no daily cap). This app sends about one email per user per week, so Free is plenty. |
 | Time to get going | Account and key: minutes. Domain verification: "often within 15 minutes", up to 72 hours for DNS to spread. |
-| Env vars | `RESEND_API_KEY` (turns the feature on), `EMAIL_FROM` (the sender address, **proposed name**: B5 will fix the final name) |
+| Env vars | `RESEND_API_KEY` (turns the feature on), `EMAIL_FROM` (the sender address, required once the key is set), and `NEXTAUTH_URL` (already set for sign-in; the email's review link is built on it) |
 | Do you need a domain? | To email **anyone else**: yes, one you own. To email **only yourself** while testing: no (see "No domain yet?"). |
 | Who can do this | Only James: it needs his own account. The nightly task never signs up for anything. |
 
@@ -112,7 +112,7 @@ Local development: in `.env.local` in the project root (never committed), add:
 
 ```
 RESEND_API_KEY=re_paste-your-key-here
-# Proposed name (B5 decides the final one). Must use your verified domain.
+# Must use your verified domain.
 EMAIL_FROM=Meal Planner <basket@mail.example.com>
 ```
 
@@ -164,10 +164,9 @@ else uses the app.
 
 | Piece | Behavior |
 |---|---|
-| Off switch | No `RESEND_API_KEY` → no email is sent; the basket job logs that email is off. Tests always mock `fetch`; nothing reaches Resend. |
+| Off switch | No `RESEND_API_KEY` → no email is sent and no approval link is issued. Tests always mock `fetch`; nothing reaches Resend. |
 | Request | `POST https://api.resend.com/emails` with `Authorization: Bearer <key>` and `from`, `to`, `subject`, plus `html` and `text` bodies. Plain `fetch`, no Resend SDK (no new dependency). |
-| No duplicates | Send an `Idempotency-Key` header (e.g. `basket-<userId>-<week>`). Resend drops a repeat with the same key within 24 hours, which backs up B6's "safe to run twice". |
-| Response | `{ "id": "…" }`; keep it with the basket for troubleshooting. |
+| No duplicates | No `Idempotency-Key`: each send issues a fresh one-time link (replacing the last), so if Resend dropped a "repeat" the only email delivered would hold a dead link. The Sunday job (B6) avoids duplicates by not re-sending a basket already awaiting approval. |
 | What the email contains | A short basket summary and the review link only. The link opens a page; approving is a button **on the page** (a POST), never the link itself. |
 
 ## Proposed TODO items (ranked)
