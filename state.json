@@ -1209,14 +1209,15 @@
     },
     "B3": {
       "name": "Grocery provider layer: plain list + Instacart",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-01-b3",
       "attempts": 1,
       "review_rounds": 1,
       "started": "2027-01-01T06:39:02+00:00",
       "kind": "code",
-      "notes": "round 1 fixes pushed (2f199dc), re-review",
-      "pr": 118
+      "notes": "merged PR #118 after 2 reviews",
+      "pr": 118,
+      "finished": "2027-01-01T06:52:15+00:00"
     }
   }
 }
