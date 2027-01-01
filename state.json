@@ -1212,10 +1212,10 @@
       "status": "in_review",
       "branch": "nightly/2027-01-01-b3",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-01T06:39:02+00:00",
       "kind": "code",
-      "notes": "PR #118 opened, review round 1",
+      "notes": "round 1 fixes pushed (2f199dc), re-review",
       "pr": 118
     }
   }
