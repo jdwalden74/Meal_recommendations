@@ -1233,13 +1233,14 @@
     },
     "B4b": {
       "name": "Basket review + approval, part 2: review + approval API",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-01-b4b",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T07:00:32+00:00",
       "kind": "code",
-      "notes": "claimed"
+      "notes": "PR #120 opened, review round 1",
+      "pr": 120
     }
   }
 }
