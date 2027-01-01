@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { data, expectNoDataAccess, unparseableBodies } from "./routeTestUtils";
-import { hashIngestToken } from "@/lib/activity/ingestToken";
+import { hashSecretToken } from "@/lib/secretToken";
 
 vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModule);
 vi.mock("@/lib/auth", async () => (await import("./routeTestUtils")).authModule);
@@ -30,7 +30,7 @@ function send(body: unknown, authorization: string | null = `Bearer ${TOKEN}`, r
 
 beforeEach(() => {
   vi.clearAllMocks();
-  data.ingestTokens.findByHash.mockResolvedValue({ userId: OWNER, name: "iPhone", tokenHash: hashIngestToken(TOKEN) });
+  data.ingestTokens.findByHash.mockResolvedValue({ userId: OWNER, name: "iPhone", tokenHash: hashSecretToken(TOKEN) });
 });
 
 describe("POST /api/activity/ingest: 401 without a valid ingest token", () => {
@@ -49,7 +49,7 @@ describe("POST /api/activity/ingest: 401 without a valid ingest token", () => {
   ])("401 for %s, without saving anything", async (_label, authorization) => {
     data.ingestTokens.findByHash.mockResolvedValueOnce(null);
     expect((await send({ days: [day()] }, authorization)).status).toBe(401);
-    expect(data.ingestTokens.findByHash).toHaveBeenCalledWith(hashIngestToken(authorization.slice("Bearer ".length)));
+    expect(data.ingestTokens.findByHash).toHaveBeenCalledWith(hashSecretToken(authorization.slice("Bearer ".length)));
     expect(data.activity.upsertDay).not.toHaveBeenCalled();
   });
 });
@@ -119,7 +119,7 @@ describe("POST /api/activity/ingest: saving", () => {
     const res = await send({ days, userId: "someone@else.com" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ saved: 2 });
-    expect(data.ingestTokens.findByHash).toHaveBeenCalledWith(hashIngestToken(TOKEN));
+    expect(data.ingestTokens.findByHash).toHaveBeenCalledWith(hashSecretToken(TOKEN));
     expect(data.activity.upsertDay.mock.calls).toEqual(expectedUpserts);
   });
 

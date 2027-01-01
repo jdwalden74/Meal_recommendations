@@ -496,6 +496,46 @@ describe("ShoppingListData is always filtered by userId", () => {
   });
 });
 
+describe("ShoppingListData approval", () => {
+  const HASH = "a".repeat(64);
+  const EXPIRES = new Date("2026-12-13T12:00:00Z");
+  /** A list awaiting approval with HASH, whose token has not expired at NOW. */
+  const pending = { _id: new ObjectId(ID), "approval.tokenHash": HASH, "approval.status": "pending", "approval.expiresAt": { $gt: NOW } };
+
+  it.each([ALICE, BOB])("requestApproval filters by userId (%s) and _id and replaces the approval", async (user) => {
+    await new ShoppingListData().requestApproval(user, ID, HASH, EXPIRES);
+    expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
+      { userId: user, _id: new ObjectId(ID) },
+      { $set: { approval: { status: "pending", tokenHash: HASH, expiresAt: EXPIRES }, updatedAt: NOW } },
+      { returnDocument: "after", includeResultMetadata: false }
+    );
+  });
+
+  it("getPendingApproval finds an unexpired pending list by id and token hash, without the hash", async () => {
+    const stored = { _id: new ObjectId(ID), userId: ALICE, approval: { status: "pending", expiresAt: EXPIRES } };
+    coll("shoppingLists").findOne.mockResolvedValueOnce(stored);
+
+    expect(await new ShoppingListData().getPendingApproval(ID, HASH)).toBe(stored);
+    expect(coll("shoppingLists").findOne).toHaveBeenCalledWith(pending, { projection: { "approval.tokenHash": 0 } });
+  });
+
+  it("getPendingApproval returns null when nothing matches", async () => {
+    expect(await new ShoppingListData().getPendingApproval(ID, HASH)).toBeNull();
+  });
+
+  it.each(["approved", "rejected"] as const)("decideApproval records %s once and removes the token hash", async (decision) => {
+    await new ShoppingListData().decideApproval(ID, HASH, decision);
+    expect(coll("shoppingLists").findOneAndUpdate).toHaveBeenCalledWith(
+      pending,
+      {
+        $set: { "approval.status": decision, "approval.decidedAt": NOW, updatedAt: NOW },
+        $unset: { "approval.tokenHash": "" },
+      },
+      { returnDocument: "after", includeResultMetadata: false, projection: { "approval.tokenHash": 0 } }
+    );
+  });
+});
+
 // ─── Workouts ──────────────────────────────────────────────────────────────────
 
 const pushDay = {

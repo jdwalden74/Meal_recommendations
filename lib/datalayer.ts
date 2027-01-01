@@ -11,6 +11,7 @@ import {
   Recipe,
   RecipeView,
   ShoppingList,
+  BasketDecision,
   Exercise,
   ExerciseSearch,
   NewExerciseFields,
@@ -416,6 +417,52 @@ export class ShoppingListData extends DataLayer<ShoppingList> {
     const collection = await this.getCollection();
     return collection.deleteOne({ userId, _id: new ObjectId(id) });
   }
+
+  /** Sends the list for approval; a new token replaces any earlier one. null when it isn't the user's. */
+  public async requestApproval(userId: string, id: string, tokenHash: string, expiresAt: Date) {
+    const { ObjectId } = await import("mongodb");
+    const collection = await this.getCollection();
+    return collection.findOneAndUpdate(
+      { userId, _id: new ObjectId(id) },
+      { $set: { approval: { status: "pending", tokenHash, expiresAt }, updatedAt: new Date() } },
+      { returnDocument: "after", includeResultMetadata: false }
+    );
+  }
+
+  /**
+   * The list awaiting approval with this token, or null once the token is wrong, used or expired.
+   * Not filtered by userId: the emailed link has no session, so the token says whose list it is.
+   */
+  public async getPendingApproval(id: string, tokenHash: string) {
+    const collection = await this.getCollection();
+    return collection.findOne(await pendingApprovalFilter(id, tokenHash), { projection: APPROVAL_PROJECTION });
+  }
+
+  /** Approves or rejects the list once: the token stops working. null like getPendingApproval. */
+  public async decideApproval(id: string, tokenHash: string, decision: BasketDecision) {
+    const collection = await this.getCollection();
+    const now = new Date();
+    return collection.findOneAndUpdate(
+      await pendingApprovalFilter(id, tokenHash),
+      {
+        $set: { "approval.status": decision, "approval.decidedAt": now, updatedAt: now },
+        $unset: { "approval.tokenHash": "" },
+      },
+      { returnDocument: "after", includeResultMetadata: false, projection: APPROVAL_PROJECTION }
+    );
+  }
+}
+
+const APPROVAL_PROJECTION = { "approval.tokenHash": 0 };
+
+async function pendingApprovalFilter(id: string, tokenHash: string): Promise<Filter<ShoppingList>> {
+  const { ObjectId } = await import("mongodb");
+  return {
+    _id: new ObjectId(id),
+    "approval.tokenHash": tokenHash,
+    "approval.status": "pending",
+    "approval.expiresAt": { $gt: new Date() },
+  };
 }
 
 // ─── Workouts ──────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { hashIngestToken, newIngestToken } from "@/lib/activity/ingestToken";
+import { hashSecretToken, newSecretToken } from "@/lib/secretToken";
 import { IngestTokenData } from "@/lib/datalayer";
 import { readJsonObject } from "@/lib/requestBody";
 import { getSessionUserId } from "@/lib/session";
@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
   const error = validateIngestTokenName(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const token = newIngestToken();
+  const token = newSecretToken();
   const name = (body.name as string).trim();
-  const result = await new IngestTokenData().createToken(userId, name, hashIngestToken(token));
+  const result = await new IngestTokenData().createToken(userId, name, hashSecretToken(token));
   return NextResponse.json({ _id: result.insertedId, name, token }, { status: 201 });
 }

@@ -11,7 +11,7 @@ import {
   signedOutSessions,
   unparseableBodies,
 } from "./routeTestUtils";
-import { hashIngestToken } from "@/lib/activity/ingestToken";
+import { hashSecretToken } from "@/lib/secretToken";
 
 vi.mock("next-auth", async () => (await import("./routeTestUtils")).nextAuthModule);
 vi.mock("@/lib/auth", async () => (await import("./routeTestUtils")).authModule);
@@ -84,7 +84,7 @@ describe("POST /api/activity/tokens", () => {
     expect(res.status).toBe(201);
     const { _id, name, token } = await res.json();
     expect({ _id, name }).toEqual({ _id: "token-1", name: "iPhone Shortcut" });
-    expect(data.ingestTokens.createToken).toHaveBeenCalledWith(USER, "iPhone Shortcut", hashIngestToken(token));
+    expect(data.ingestTokens.createToken).toHaveBeenCalledWith(USER, "iPhone Shortcut", hashSecretToken(token));
     expect(JSON.stringify(data.ingestTokens.createToken.mock.calls)).not.toContain(token);
   });
 });
