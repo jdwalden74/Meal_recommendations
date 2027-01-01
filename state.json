@@ -1275,13 +1275,14 @@
     },
     "B6": {
       "name": "Sunday basket job",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-01-b6",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-01T07:18:30+00:00",
       "kind": "code",
-      "notes": "claimed; scheduler needs vercel.json (off-limits) and who-gets-it is a product call: doing the per-user idempotent job only"
+      "notes": "PR #123 opened (needs James: recipients + scheduler), review round 1",
+      "pr": 123
     }
   }
 }
