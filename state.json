@@ -1335,10 +1335,10 @@
     },
     "W6-2": {
       "name": "Wrapped UI, part 2: the /wrapped page, menu entry and December banner",
-      "status": "in_progress",
+      "status": "in_review",
       "attempts": 1,
       "kind": "code",
-      "notes": "server page + client story + menu + December banner",
+      "notes": "PR open, review round 1",
       "branch": "nightly/2027-01-02-w6-2",
       "review_rounds": 0,
       "started": "2027-01-02T02:04:00-05:00"
