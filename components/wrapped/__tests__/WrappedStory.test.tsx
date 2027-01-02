@@ -26,6 +26,7 @@ describe("WrappedStory", () => {
     expect(html).not.toContain("Calories");
     expect(html).toContain(">1 of 2<");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Back/);
+    expect(html).toContain("Share this card");
   });
 
   it("explains an empty story instead of showing cards", () => {
