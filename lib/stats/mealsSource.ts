@@ -8,7 +8,8 @@ import { sum } from "@/lib/stats/sum";
 import type { Stat, StatValue, StatsContext, StatsDataSource } from "@/lib/stats/types";
 
 // Meal stats for Wrapped (docs/design/wrapped.md §3). Counting rule (James, 2026-12-11): a past
-// planned meal counts as eaten unless it is marked skipped, so every stat here is "eaten".
+// planned meal counts as eaten unless it is marked skipped, so every stat here is "eaten" and
+// skipped meals are left out.
 
 const SOURCE_ID = "meals";
 const MAIN_MEALS: MealType[] = ["breakfast", "lunch", "dinner"];
@@ -23,6 +24,7 @@ const MACROS: { key: Macro; title: string; unit: string }[] = [
 ];
 
 const isoDate = (day: Date) => format(day, "yyyy-MM-dd");
+const eatenMeals = (day: DayMeals) => day.meals.filter((meal) => !meal.skipped);
 
 export const mealsSource: StatsDataSource<DayMeals> = {
   id: SOURCE_ID,
@@ -48,8 +50,11 @@ export const mealsSource: StatsDataSource<DayMeals> = {
  */
 export function computeMealStats(days: DayMeals[], { range, caloricTarget }: StatsContext): Stat[] {
   const previousPeriod = days.filter((day) => day.date < range.from);
-  const eatenBefore = new Set(previousPeriod.flatMap((day) => day.meals).map((meal) => mealNameKey(meal.name)));
-  const eatenDays = days.filter((day) => day.date >= range.from && day.meals.length > 0);
+  const eatenBefore = new Set(previousPeriod.flatMap(eatenMeals).map((meal) => mealNameKey(meal.name)));
+  const eatenDays = days
+    .filter((day) => day.date >= range.from)
+    .map((day) => ({ ...day, meals: eatenMeals(day) }))
+    .filter((day) => day.meals.length > 0);
   const meals = eatenDays.flatMap((day) => day.meals);
   if (meals.length === 0) return [];
 

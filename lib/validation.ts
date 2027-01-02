@@ -27,7 +27,7 @@ const REQUIRED_MACROS = ["calories", "protein", "carbs", "fat"] as const;
 const OPTIONAL_MACROS = ["fiber", "sodium"] as const;
 const MEAL_FIELDS: (keyof Meal)[] = [
   "id", "name", "type", "time", "image", "description", "nutrition", "ingredients", "ingredientAmounts", "cuisine",
-  "rating", "recipeId", "servings",
+  "rating", "recipeId", "servings", "skipped", "skippedAt",
 ];
 
 /** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-45 are rejected). */
@@ -69,7 +69,9 @@ export function validateMeal(m: unknown): m is Meal {
     (obj.recipeId === undefined || typeof obj.recipeId === "string") &&
     (obj.servings === undefined || isServingCount(obj.servings)) &&
     (obj.ingredientAmounts === undefined || isUsIngredientList(obj.ingredientAmounts)) &&
-    (obj.cuisine === undefined || isMealCuisine(obj.cuisine))
+    (obj.cuisine === undefined || isMealCuisine(obj.cuisine)) &&
+    (obj.skipped === undefined || typeof obj.skipped === "boolean") &&
+    (obj.skippedAt === undefined || isIsoDateTime(obj.skippedAt))
   );
 }
 

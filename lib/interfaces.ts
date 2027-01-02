@@ -37,6 +37,8 @@ export interface Meal {
   rating?: number;
   recipeId?: string; // linked cookbook recipe: its current name and macros are shown
   servings?: number; // whole 1–12: this meal's recipe servings, over the defaultServings preference
+  skipped?: boolean; // not eaten: Wrapped counts past planned meals as eaten unless skipped
+  skippedAt?: string; // ISO time it was marked skipped
 }
 
 // DayMeals uses an ISO date string so it serializes cleanly to/from MongoDB

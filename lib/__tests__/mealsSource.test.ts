@@ -111,6 +111,27 @@ describe("computeMealStats on a fixture week", () => {
     expect(values(stats)["meals.daysEaten"]).toEqual(number(5, "days"));
   });
 
+  it("leaves out skipped meals, as only past planned meals that weren't skipped were eaten", () => {
+    const skipped = (m: Meal): Meal => ({ ...m, skipped: true, skippedAt: "2026-12-24T20:00:00.000Z" });
+    const days = [
+      day("2026-11-30", skipped(meal("lunch", "Chicken Salad"))), // skipped before: still new in December
+      day("2026-12-01", meal("breakfast", "Oatmeal"), skipped(meal("dinner", "Salmon Bowl"))),
+      day("2026-12-02", skipped(meal("dinner", "Pasta"))), // nothing eaten that day
+      day("2026-12-03", meal("lunch", "Chicken Salad")),
+    ];
+
+    const stats = values(computeMealStats(days, ctx()));
+
+    expect(stats["meals.daysEaten"]).toEqual(number(2, "days"));
+    expect(stats["meals.mealsEaten"]).toEqual(number(2, "meals"));
+    expect(stats["meals.avgCalories"]).toEqual(number(500, "kcal")); // (400 + 600) / 2
+    expect(stats["meals.newMeals"]).toEqual(number(2, "meals"));
+  });
+
+  it("has no stats when every meal in the range was skipped", () => {
+    expect(computeMealStats([day("2026-12-01", { ...meal("dinner", "Pasta"), skipped: true })], ctx())).toEqual([]);
+  });
+
   it("has no stats when meals were eaten only in the previous period", () => {
     expect(computeMealStats([day("2026-11-30", meal("dinner", "Pasta"))], ctx(2000))).toEqual([]);
   });

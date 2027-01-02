@@ -36,6 +36,23 @@ describe("MealDetailModal rating", () => {
   });
 });
 
+describe("MealDetailModal skipped toggle", () => {
+  const skippedBox = /<input type="checkbox"[^>]*>/;
+
+  it.each([
+    ["unticked for a meal not skipped", meal(), false],
+    ["ticked for a skipped meal", meal({ skipped: true }), true],
+  ])("is %s", (_label, shown, checked) => {
+    const box = render({ meal: shown, onSkippedChange: () => {} }).match(skippedBox)?.[0];
+    expect(box).toBeDefined();
+    expect(box?.includes("checked")).toBe(checked);
+  });
+
+  it("is hidden when skipping can't be saved", () => {
+    expect(render()).not.toMatch(skippedBox);
+  });
+});
+
 describe("MealDetailModal recipe actions", () => {
   it('offers "Get recipe" for a meal without a recipe', () => {
     const html = render();

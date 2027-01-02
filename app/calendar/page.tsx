@@ -12,6 +12,7 @@ import { ChatBox } from '@/components/calendar/ChatBox';
 import { eachDayOfInterval } from 'date-fns';
 import { Meal, DayMeals, CalendarViewType } from '@/components/calendar/types';
 import { isFirstOfType, withRecipeId } from '@/lib/mealPlanRecipes';
+import { withSkipped } from '@/lib/skippedMeal';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -238,14 +239,28 @@ function CalendarContent() {
     setIsEditOpen(true);
   }
 
+  function handleSkippedChange(meal: Meal, skipped: boolean) {
+    if (!selectedMealDay) return;
+    const updated = withSkipped(meal, skipped);
+    setSelectedMeal(updated);
+    saveMealOn(selectedMealDay.date, updated, false);
+  }
+
   function handleMealSave(updated: Meal) {
     // Determine which date is being modified.
     // For a new meal, use addingToDate. For an edit, find the day that owns the meal.
     const targetDate: Date = addingToDate ?? findMealDay(updated.id)?.date ?? selectedDate ?? currentDate;
+    saveMealOn(targetDate, updated, addingToDate !== null);
+    setAddingToDate(null);
+    setIsEditOpen(false);
+    setEditMeal(null);
+  }
 
+  /** Adds `updated` to the day `targetDate`, or replaces the meal with its id there, and saves the day. */
+  function saveMealOn(targetDate: Date, updated: Meal, isNew: boolean) {
     const updateDay = (day: DayMeals): DayMeals => {
       if (!isSameDay(day.date, targetDate)) return day;
-      const newMeals = addingToDate
+      const newMeals = isNew
         ? [...day.meals, updated]
         : day.meals.map((m) => (m.id === updated.id ? updated : m));
       const types = new Set(newMeals.map((m) => m.type));
@@ -263,9 +278,6 @@ function CalendarContent() {
 
     setCalendarData(newCalendarData);
     setWeekData(newWeekData);
-    setAddingToDate(null);
-    setIsEditOpen(false);
-    setEditMeal(null);
 
     // Find the updated day object to send to the API
     const updatedDay =
@@ -468,6 +480,7 @@ function CalendarContent() {
         date={selectedMealDay && format(selectedMealDay.date, 'yyyy-MM-dd')}
         canGetRecipe={!!selectedMeal && !!selectedMealDay && isFirstOfType(selectedMealDay.meals, selectedMeal)}
         onRecipeLinked={handleRecipeLinked}
+        onSkippedChange={handleSkippedChange}
       />
 
       <MealEditModal
