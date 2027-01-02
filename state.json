@@ -1011,13 +1011,14 @@
     },
     "W2-2": {
       "name": "Meals stats source, part 2: new meals tried",
-      "status": "in_progress",
+      "status": "in_review",
       "attempts": 1,
       "kind": "code",
-      "notes": "building newMeals stat: load also fetches previous equal-length period",
+      "notes": "PR #124 open, in review round 1",
       "branch": "nightly/2027-01-02-w2-2",
       "review_rounds": 0,
-      "started": "2027-01-02T01:45:00-05:00"
+      "started": "2027-01-02T01:45:00-05:00",
+      "pr": 124
     },
     "W3": {
       "name": "Ratings stats source",
