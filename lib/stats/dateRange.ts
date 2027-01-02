@@ -1,4 +1,4 @@
-import { addDays, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, format, parseISO, subDays } from "date-fns";
 import type { DateRange } from "@/lib/stats/types";
 
 /** A range of days as instants: from the start of `from` up to (not including) the day after `to`, in server time. */
@@ -11,4 +11,11 @@ export function isInRange(time: Date | undefined, range: DateRange): boolean {
   if (!time) return false;
   const { start, end } = rangeBounds(range);
   return time >= start && time < end;
+}
+
+/** The period of as many days as `range` that ends the day before it starts. */
+export function previousRange({ from, to }: DateRange): DateRange {
+  const start = parseISO(from);
+  const days = differenceInCalendarDays(parseISO(to), start) + 1;
+  return { from: format(subDays(start, days), "yyyy-MM-dd"), to: format(subDays(start, 1), "yyyy-MM-dd") };
 }

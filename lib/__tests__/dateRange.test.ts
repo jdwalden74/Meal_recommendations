@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInRange, rangeBounds } from "@/lib/stats/dateRange";
+import { isInRange, previousRange, rangeBounds } from "@/lib/stats/dateRange";
 
 const DECEMBER = { from: "2026-12-01", to: "2026-12-31" };
 
@@ -18,5 +18,16 @@ describe("isInRange", () => {
     ["no time at all", undefined, false],
   ])("%s → %s", (_, time, expected) => {
     expect(isInRange(time, DECEMBER)).toBe(expected);
+  });
+});
+
+describe("previousRange", () => {
+  it.each([
+    ["a month", DECEMBER, { from: "2026-10-31", to: "2026-11-30" }],
+    ["a single day", { from: "2026-12-01", to: "2026-12-01" }, { from: "2026-11-30", to: "2026-11-30" }],
+    ["a week across new year", { from: "2027-01-01", to: "2027-01-07" }, { from: "2026-12-25", to: "2026-12-31" }],
+    ["a leap year of 366 days", { from: "2028-01-01", to: "2028-12-31" }, { from: "2026-12-31", to: "2027-12-31" }],
+  ])("%s → the same number of days just before it", (_, range, expected) => {
+    expect(previousRange(range)).toEqual(expected);
   });
 });

@@ -59,6 +59,7 @@ describe("computeMealStats on a fixture week", () => {
       "meals.avgFat": number(66, "g"),
       "meals.daysOnTarget": number(3, "days"), // 2000 ±10%: not 1000 or 2300
       "meals.distinctMeals": number(5, "meals"), // names match ignoring case and spacing
+      "meals.newMeals": number(5, "meals"), // nothing loaded from the previous period
       "meals.topMeals": {
         kind: "ranking",
         items: [
@@ -100,6 +101,20 @@ describe("computeMealStats on a fixture week", () => {
     expect(stats.find((stat) => stat.id === "meals.lightestWeek")?.sampleSize).toBe(2);
   });
 
+  it("counts as new tried the meals not eaten in the previous period, and uses those days for nothing else", () => {
+    const november = [day("2026-11-10", meal("breakfast", "Oatmeal", "OATMEAL")), day("2026-11-30", meal("dinner", "Pasta", " pasta"))];
+
+    const stats = computeMealStats([...november, ...WEEK], ctx(2000));
+
+    expect(values(stats)["meals.newMeals"]).toEqual(number(3, "meals")); // Chicken Salad, Salmon Bowl, Apple
+    expect(values(stats)["meals.mealsEaten"]).toEqual(number(15, "meals"));
+    expect(values(stats)["meals.daysEaten"]).toEqual(number(5, "days"));
+  });
+
+  it("has no stats when meals were eaten only in the previous period", () => {
+    expect(computeMealStats([day("2026-11-30", meal("dinner", "Pasta"))], ctx(2000))).toEqual([]);
+  });
+
   it("leaves out days on target when the user has no calorie target", () => {
     expect(computeMealStats(WEEK, ctx()).map((stat) => stat.id)).not.toContain("meals.daysOnTarget");
   });
@@ -125,18 +140,19 @@ describe("mealsSource.load", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("loads the user's plans and keeps the days in the range before today, as only past meals count as eaten", async () => {
+  it("loads the user's plans from the previous period of the same length and keeps the days before today, as only past meals count as eaten", async () => {
     const dates = (from: number, to: number, month = "12") =>
       Array.from({ length: to - from + 1 }, (_, i) => day(`2026-${month}-${String(from + i).padStart(2, "0")}`));
     mocks.getPlansInRange.mockResolvedValueOnce([
+      { weekStartDate: "2026-10-25", days: [...dates(25, 31, "10")] },
       { weekStartDate: "2026-11-29", days: [...dates(29, 30, "11"), ...dates(1, 5)] },
       { weekStartDate: "2026-12-27", days: dates(27, 31) },
     ]);
 
     const days = await mealsSource.load(ctx());
 
-    expect(mocks.getPlansInRange).toHaveBeenCalledWith(USER, "2026-12-01", "2026-12-31");
-    expect(days.map((d) => d.date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-27", "2026-12-28"]);
+    expect(mocks.getPlansInRange).toHaveBeenCalledWith(USER, "2026-10-31", "2026-12-31"); // December's 31 days before it
+    expect(days.map((d) => d.date)).toEqual(["2026-10-31", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-27", "2026-12-28"]);
   });
 
   it("keeps one day per date when week plans overlap: the later-starting week's", async () => {
