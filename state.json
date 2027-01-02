@@ -1320,6 +1320,16 @@
       "notes": "merged round 1; nit: import-side-effect registration could double-register in next dev",
       "pr": 126,
       "finished": "2027-01-02T01:57:00-05:00"
+    },
+    "W6-1": {
+      "name": "Wrapped UI, part 1: card script, skip rules and range presets",
+      "status": "in_progress",
+      "branch": "nightly/2027-01-02-w6-1",
+      "attempts": 1,
+      "review_rounds": 0,
+      "started": "2027-01-02T01:58:00-05:00",
+      "kind": "code",
+      "notes": "pure logic: lib/stats/wrappedScript.ts + rangePresets.ts; page (W6-2) and menu/banner left"
     }
   }
 }
