@@ -1281,7 +1281,7 @@
       "review_rounds": 1,
       "started": "2027-01-01T07:18:30+00:00",
       "kind": "code",
-      "notes": "PR #123 approved in round 2 but left open: recipients (opt-in?), scheduler (vercel.json cron/AWS), which week, send time",
+      "notes": "PR #123 code approved, not merged. Decisions (James, 2027-01-01): email goes to the account holder (the signed-in user's own address); manual for now, no scheduler yet; later a cron where each user picks when it's sent; week = the one starting that Sunday; send time fixed for now. Next: B6b manual 'Send my basket' once #123 is merged.",
       "pr": 123,
       "finished": "2027-01-01T07:28:23+00:00"
     }
