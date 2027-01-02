@@ -1,6 +1,6 @@
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import { MealPlanData } from "@/lib/datalayer";
-import { previousRange } from "@/lib/stats/dateRange";
+import { isoDate, previousRange } from "@/lib/stats/dateRange";
 import { mealNameKey } from "@/lib/stats/mealName";
 import { weekStartOf } from "@/lib/workouts/history";
 import type { DayMeals, Meal, MealType, NutritionalInfo } from "@/lib/interfaces";
@@ -23,7 +23,6 @@ const MACROS: { key: Macro; title: string; unit: string }[] = [
   { key: "fat", title: "Average daily fat", unit: "g" },
 ];
 
-const isoDate = (day: Date) => format(day, "yyyy-MM-dd");
 const eatenMeals = (day: DayMeals) => day.meals.filter((meal) => !meal.skipped);
 
 export const mealsSource: StatsDataSource<DayMeals> = {
