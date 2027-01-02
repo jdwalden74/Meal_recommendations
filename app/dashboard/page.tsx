@@ -21,6 +21,7 @@ import {
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { ingredientNames } from "@/lib/mealIngredients";
 import { StarRating } from "@/components/ui/StarRating";
+import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import type { DayTotals } from "@/lib/activity/dailyActivity";
 import type { RecommendedFood } from "@/lib/ml";
 
@@ -320,6 +321,8 @@ export default function Dashboard() {
           </h1>
           <p className="text-slate-500 dark:text-slate-400 mt-1">Week of {weekLabel}</p>
         </div>
+
+        <WrappedBanner />
 
         {/* ── Stat cards ── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
