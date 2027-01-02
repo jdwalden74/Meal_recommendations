@@ -1011,14 +1011,15 @@
     },
     "W2-2": {
       "name": "Meals stats source, part 2: new meals tried",
-      "status": "in_review",
+      "status": "merged",
       "attempts": 1,
       "kind": "code",
-      "notes": "PR #124 open, in review round 1",
+      "notes": "merged round 1; meals.newMeals vs previous equal-length period",
       "branch": "nightly/2027-01-02-w2-2",
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-02T01:45:00-05:00",
-      "pr": 124
+      "pr": 124,
+      "finished": "2027-01-02T01:44:00-05:00"
     },
     "W3": {
       "name": "Ratings stats source",
@@ -1288,6 +1289,13 @@
       "notes": "PR #123 code approved, not merged. Decisions (James, 2027-01-01): email goes to the account holder (the signed-in user's own address); manual for now, no scheduler yet; later a cron where each user picks when it's sent; week = the one starting that Sunday; send time fixed for now. Next: B6b manual 'Send my basket' once #123 is merged.",
       "pr": 123,
       "finished": "2027-01-01T07:28:23+00:00"
+    },
+    "W2": {
+      "name": "Meals stats source",
+      "status": "merged",
+      "pr": null,
+      "attempts": null,
+      "notes": "all parts merged (W2-1 #102, W2-2 #124)"
     }
   }
 }
