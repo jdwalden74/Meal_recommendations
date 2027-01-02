@@ -1,6 +1,9 @@
 import { addDays, differenceInCalendarDays, format, parseISO, subDays } from "date-fns";
 import type { DateRange } from "@/lib/stats/types";
 
+/** The day as "YYYY-MM-DD", in server time. */
+export const isoDate = (day: Date) => format(day, "yyyy-MM-dd");
+
 /** A range of days as instants: from the start of `from` up to (not including) the day after `to`, in server time. */
 export function rangeBounds({ from, to }: DateRange): { start: Date; end: Date } {
   return { start: parseISO(from), end: addDays(parseISO(to), 1) };
@@ -17,5 +20,5 @@ export function isInRange(time: Date | undefined, range: DateRange): boolean {
 export function previousRange({ from, to }: DateRange): DateRange {
   const start = parseISO(from);
   const days = differenceInCalendarDays(parseISO(to), start) + 1;
-  return { from: format(subDays(start, days), "yyyy-MM-dd"), to: format(subDays(start, 1), "yyyy-MM-dd") };
+  return { from: isoDate(subDays(start, days)), to: isoDate(subDays(start, 1)) };
 }

@@ -33,12 +33,27 @@ describe("buildStory", () => {
     [MIN_SAMPLE_SIZE - 1, []],
     [MIN_SAMPLE_SIZE, ["ratings"]],
   ])("skips a card whose lead stat comes from too few records (sample of %i)", (sampleSize, expected) => {
-    expect(cardIds([text("ratings.favourite", "Pasta", sampleSize)])).toEqual(expected);
+    expect(cardIds([number("ratings.count", sampleSize, sampleSize)])).toEqual(expected);
   });
 
   it("shows a card's other stats that exist, in script order", () => {
-    const [card] = buildStory([number("ratings.count", 4), text("ratings.favourite", "Pasta")]);
-    expect(card.stats.map(({ stat }) => stat.id)).toEqual(["ratings.favourite", "ratings.count"]);
+    const [card] = buildStory([text("ratings.favourite", "Pasta"), number("ratings.count", 4)]);
+    expect(card.stats.map(({ stat }) => stat.id)).toEqual(["ratings.count", "ratings.favourite"]);
+  });
+
+  it("leaves out a stat from too few records but keeps the card: many ratings, the favourite rated once", () => {
+    const [card] = buildStory([number("ratings.count", 40, 40), number("ratings.average", 3.9, 40), text("ratings.favourite", "Pasta", 1)]);
+    expect(card.stats.map(({ stat }) => stat.id)).toEqual(["ratings.count", "ratings.average"]);
+  });
+
+  it("skips a card whose lead stat is an empty count, like a 0-day streak", () => {
+    expect(cardIds([number("meals.longestFullStreak", 0)])).toEqual([]);
+  });
+
+  it("leaves out other stats that are empty counts, like 0 snacks", () => {
+    const split = { ...number("meals.caloriesByMealType", 0), value: { kind: "ranking" as const, items: [{ label: "dinner", value: 9000 }] } };
+    const [card] = buildStory([split, number("meals.snacks", 0)]);
+    expect(card.stats.map(({ stat }) => stat.id)).toEqual(["meals.caloriesByMealType"]);
   });
 
   it("gives each number stat its change from the previous period", () => {
@@ -47,6 +62,11 @@ describe("buildStory", () => {
       [number("meals.daysEaten", 25), number("meals.mealsEaten", 90)]
     );
     expect(card.stats.map(({ change }) => change)).toEqual([5, -10]);
+  });
+
+  it("rounds a change to 1 decimal", () => {
+    const [card] = buildStory([number("ratings.count", 5), number("ratings.average", 4.2)], [number("ratings.average", 4)]);
+    expect(card.stats[1].change).toBe(0.2);
   });
 
   it.each([
@@ -59,8 +79,8 @@ describe("buildStory", () => {
   });
 
   it("gives text stats no change", () => {
-    const [card] = buildStory([text("ratings.favourite", "Pasta")], [text("ratings.favourite", "Soup")]);
-    expect(card.stats[0]).toEqual({ stat: text("ratings.favourite", "Pasta") });
+    const [card] = buildStory([number("ratings.count", 5), text("ratings.favourite", "Pasta")], [text("ratings.favourite", "Soup")]);
+    expect(card.stats[1]).toEqual({ stat: text("ratings.favourite", "Pasta") });
   });
 
   it.each([
