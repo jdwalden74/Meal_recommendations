@@ -40,6 +40,8 @@ export async function cardImageFile(card: WrappedCard): Promise<File> {
   return new File([blob], `wrapped-${card.id}.png`, { type: "image/png" });
 }
 
+const REVOKE_AFTER_MS = 10_000; // revoking at once can cancel the download in some browsers (Safari)
+
 /** Saves the file through a temporary download link. */
 export function downloadFile(file: File): void {
   const url = URL.createObjectURL(file);
@@ -47,5 +49,5 @@ export function downloadFile(file: File): void {
   link.href = url;
   link.download = file.name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
 }

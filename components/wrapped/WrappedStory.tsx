@@ -14,14 +14,8 @@ import type { WrappedCard, WrappedStat } from "@/lib/stats/wrappedScript";
  */
 export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
   const [index, setIndex] = useState(0);
-  const [shareFailed, setShareFailed] = useState(false);
-  const go = useCallback(
-    (step: number) => {
-      setShareFailed(false);
-      setIndex((i) => Math.min(Math.max(i + step, 0), cards.length - 1));
-    },
-    [cards.length]
-  );
+  const [shareFailedFor, setShareFailedFor] = useState<string | null>(null); // the card whose sharing failed
+  const go = useCallback((step: number) => setIndex((i) => Math.min(Math.max(i + step, 0), cards.length - 1)), [cards.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -39,11 +33,11 @@ export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
   const card = cards[index];
   const firstNutrition = cards.findIndex((c) => c.section === "nutrition");
   const share = async () => {
-    setShareFailed(false);
+    setShareFailedFor(null);
     try {
       await shareOrDownload(await cardImageFile(card), downloadFile);
     } catch {
-      setShareFailed(true);
+      setShareFailedFor(card.id);
     }
   };
 
@@ -73,7 +67,7 @@ export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
       <button onClick={share} className="w-full py-2 rounded-lg border border-emerald-600 text-emerald-600 font-semibold">
         Share this card
       </button>
-      {shareFailed && <p role="alert" className="text-sm text-red-600">Couldn&apos;t share this card. Please try again.</p>}
+      {shareFailedFor === card.id && <p role="alert" className="text-sm text-red-600">Couldn&apos;t share this card. Please try again.</p>}
       <div className="flex justify-between">
         <button onClick={() => go(-1)} disabled={index === 0} className="px-4 py-2 rounded-lg font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40">
           Back
