@@ -1011,10 +1011,13 @@
     },
     "W2-2": {
       "name": "Meals stats source, part 2: new meals tried",
-      "status": "ready",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "kind": "code",
-      "notes": "Decision (James, 2027-01-01): 'new meals tried' = meals not eaten in the previous period of the same length (option b, via W5's compare=previous). Build it."
+      "notes": "building newMeals stat: load also fetches previous equal-length period",
+      "branch": "nightly/2027-01-02-w2-2",
+      "review_rounds": 0,
+      "started": "2027-01-02T01:45:00-05:00"
     },
     "W3": {
       "name": "Ratings stats source",
