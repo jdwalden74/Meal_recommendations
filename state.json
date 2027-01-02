@@ -1299,13 +1299,15 @@
     },
     "W8": {
       "name": "Mark a planned meal as skipped",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-02-w8",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-02T01:50:00-05:00",
       "kind": "code",
-      "notes": "PR open, review round 1"
+      "notes": "merged round 1; reviewer nit: calendar save during refetch may PATCH empty day (pre-existing)",
+      "pr": 125,
+      "finished": "2027-01-02T01:52:00-05:00"
     }
   }
 }
