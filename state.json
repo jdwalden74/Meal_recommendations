@@ -1299,13 +1299,13 @@
     },
     "W8": {
       "name": "Mark a planned meal as skipped",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-02-w8",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-02T01:50:00-05:00",
       "kind": "code",
-      "notes": "skipped/skippedAt on Meal, validator, modal toggle, meals source excludes"
+      "notes": "PR open, review round 1"
     }
   }
 }
