@@ -1311,13 +1311,13 @@
     },
     "W5": {
       "name": "Stats API for any date range",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-02-w5",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-02T01:55:00-05:00",
       "kind": "code",
-      "notes": "GET /api/stats + parseStatsQuery + source registration"
+      "notes": "PR open, review round 1"
     }
   }
 }
