@@ -1338,9 +1338,9 @@
       "status": "in_review",
       "attempts": 1,
       "kind": "code",
-      "notes": "PR open, review round 1",
+      "notes": "round 1 changes fixed in 7b34355; re-review",
       "branch": "nightly/2027-01-02-w6-2",
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-02T02:04:00-05:00"
     }
   }
