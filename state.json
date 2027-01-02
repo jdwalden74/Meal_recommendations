@@ -1326,10 +1326,10 @@
       "status": "in_review",
       "branch": "nightly/2027-01-02-w6-1",
       "attempts": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "started": "2027-01-02T01:58:00-05:00",
       "kind": "code",
-      "notes": "PR open, review round 1"
+      "notes": "round 1 changes fixed in 66a5fdf; re-review"
     }
   }
 }
