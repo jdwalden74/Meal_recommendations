@@ -1,5 +1,6 @@
 import { addDays, format, parseISO } from "date-fns";
 import { MealPlanData } from "@/lib/datalayer";
+import { previousRange } from "@/lib/stats/dateRange";
 import { mealNameKey } from "@/lib/stats/mealName";
 import { weekStartOf } from "@/lib/workouts/history";
 import type { DayMeals, Meal, MealType, NutritionalInfo } from "@/lib/interfaces";
@@ -27,21 +28,28 @@ export const mealsSource: StatsDataSource<DayMeals> = {
   id: SOURCE_ID,
   label: "Meals",
   /**
-   * The user's planned days in the range before today (only past meals count as eaten), one per
+   * The user's planned days before today (only past meals count as eaten), from the start of the
+   * previous period of the same length (for "new meals tried") to the end of the range, one per
    * date: if week plans overlap, the later-starting week's day wins.
    */
   async load({ userId, range }: StatsContext) {
-    const plans = await new MealPlanData().getPlansInRange(userId, range.from, range.to);
+    const from = previousRange(range).from;
+    const plans = await new MealPlanData().getPlansInRange(userId, from, range.to);
     const today = isoDate(new Date());
     const byDate = new Map(plans.flatMap((plan) => plan.days).map((day) => [day.date, day]));
-    return [...byDate.values()].filter((day) => day.date >= range.from && day.date <= range.to && day.date < today);
+    return [...byDate.values()].filter((day) => day.date >= from && day.date <= range.to && day.date < today);
   },
   compute: computeMealStats,
 };
 
-/** The meal stats for `days` (one entry per date); none when no meal was eaten. */
-export function computeMealStats(days: DayMeals[], { caloricTarget }: StatsContext): Stat[] {
-  const eatenDays = days.filter((day) => day.meals.length > 0);
+/**
+ * The meal stats for the range's days (one entry per date); none when no meal was eaten in it.
+ * Days before the range are the previous period, used only for "new meals tried".
+ */
+export function computeMealStats(days: DayMeals[], { range, caloricTarget }: StatsContext): Stat[] {
+  const previousPeriod = days.filter((day) => day.date < range.from);
+  const eatenBefore = new Set(previousPeriod.flatMap((day) => day.meals).map((meal) => mealNameKey(meal.name)));
+  const eatenDays = days.filter((day) => day.date >= range.from && day.meals.length > 0);
   const meals = eatenDays.flatMap((day) => day.meals);
   if (meals.length === 0) return [];
 
@@ -71,8 +79,11 @@ export function computeMealStats(days: DayMeals[], { caloricTarget }: StatsConte
     stats.push(stat("daysOnTarget", "Days within 10% of your calorie target", number(onTarget.length, "days"), dayCount));
   }
   const byName = countByName(meals);
+  const newMeals = byName.filter(({ label }) => !eatenBefore.has(mealNameKey(label)));
   stats.push(
     stat("distinctMeals", "Different meals", number(byName.length, "meals"), meals.length),
+    // New = not eaten in the previous period of the same length (James, 2027-01-01)
+    stat("newMeals", "New meals tried", number(newMeals.length, "meals"), meals.length),
     stat("topMeals", "Most eaten meals", { kind: "ranking", items: byName.slice(0, TOP_MEALS) }, meals.length),
     stat("caloriesByMealType", "Calories by meal", caloriesByType(meals), meals.length),
     stat("snacks", "Snacks", number(meals.filter((meal) => meal.type === "snack").length, "snacks"), meals.length)
