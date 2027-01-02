@@ -1335,13 +1335,22 @@
     },
     "W6-2": {
       "name": "Wrapped UI, part 2: the /wrapped page, menu entry and December banner",
-      "status": "in_review",
+      "status": "merged",
       "attempts": 1,
       "kind": "code",
-      "notes": "round 1 changes fixed in 7b34355; re-review",
+      "notes": "merged round 2; /wrapped not in middleware matcher (page redirects itself); no swipe gestures; planned/eaten label not shown",
       "branch": "nightly/2027-01-02-w6-2",
-      "review_rounds": 1,
-      "started": "2027-01-02T02:04:00-05:00"
+      "review_rounds": 2,
+      "started": "2027-01-02T02:04:00-05:00",
+      "pr": 128,
+      "finished": "2027-01-02T02:15:00-05:00"
+    },
+    "W6": {
+      "name": "Wrapped UI (story cards)",
+      "status": "merged",
+      "pr": null,
+      "attempts": null,
+      "notes": "all parts merged (W6-1 #127, W6-2 #128)"
     }
   }
 }
