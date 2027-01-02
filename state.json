@@ -1011,10 +1011,10 @@
     },
     "W2-2": {
       "name": "Meals stats source, part 2: new meals tried",
-      "status": "needs_james",
+      "status": "ready",
       "attempts": 0,
       "kind": "code",
-      "notes": "Question in PR #102: new compared with what? (a) all earlier history (b) previous equal period (recommended, via W5) (c) drop it (asked in PR #102 body)"
+      "notes": "Decision (James, 2027-01-01): 'new meals tried' = meals not eaten in the previous period of the same length (option b, via W5's compare=previous). Build it."
     },
     "W3": {
       "name": "Ratings stats source",
