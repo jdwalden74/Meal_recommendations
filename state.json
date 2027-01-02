@@ -1323,13 +1323,22 @@
     },
     "W6-1": {
       "name": "Wrapped UI, part 1: card script, skip rules and range presets",
-      "status": "in_review",
+      "status": "merged",
       "branch": "nightly/2027-01-02-w6-1",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2027-01-02T01:58:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes fixed in 66a5fdf; re-review"
+      "notes": "merged round 2; W6-2 (page, menu entry, December banner) left; decide whether to show deltas vs under-floor previous stats",
+      "pr": 127,
+      "finished": "2027-01-02T02:05:00-05:00"
+    },
+    "W6-2": {
+      "name": "Wrapped UI, part 2: the /wrapped page, menu entry and December banner",
+      "status": "ready",
+      "attempts": 0,
+      "kind": "code",
+      "notes": "uses buildStory/presetRange from W6-1 and GET /api/stats?compare=previous"
     }
   }
 }
