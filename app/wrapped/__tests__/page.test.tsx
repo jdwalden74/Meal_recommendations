@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +20,12 @@ import WrappedPage from "@/app/wrapped/page";
 
 const USER = "user@example.com";
 const meals = (value: number) => ({ id: "meals.daysEaten", sourceId: "meals", title: "Days with meals", value: { kind: "number", value }, sampleSize: value });
+/** The key of the first element of `type` in the tree the page returned (before rendering). */
+const keyOf = (node: ReactNode, type: unknown): string | null | undefined => {
+  if (Array.isArray(node)) return node.map((child) => keyOf(child, type)).find((key) => key !== undefined);
+  if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
+  return node.type === type ? node.key : keyOf(node.props.children, type);
+};
 const render = async (search: Record<string, string>) => renderToStaticMarkup(await WrappedPage({ searchParams: Promise.resolve(search) }));
 
 beforeEach(() => {
@@ -44,6 +51,13 @@ describe("Wrapped page", () => {
     const [{ cards }] = mocks.WrappedStory.mock.calls[0];
     expect(cards).toEqual([{ id: "intro", title: "Your meals", section: "fun", stats: [{ stat: meals(30), change: 10 }] }]);
     expect(html).not.toContain('aria-current="page"'); // a custom range is no preset
+  });
+
+  it("starts a new story at its first card when the range changes, by keying it by range", async () => {
+    const storyKey = async (search: Record<string, string>) => keyOf(await WrappedPage({ searchParams: Promise.resolve(search) }), mocks.WrappedStory);
+
+    expect(await storyKey({ from: "2026-01-01", to: "2026-12-31" })).toBe("2026-01-01:2026-12-31");
+    expect(await storyKey({ from: "2026-12-01", to: "2026-12-31" })).toBe("2026-12-01:2026-12-31");
   });
 
   it("marks the chosen preset", async () => {

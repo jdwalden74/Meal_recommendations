@@ -25,7 +25,8 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
     typeof asked === "string" ? (
       <p role="alert" className="text-red-600">{asked}</p>
     ) : (
-      <WrappedStory cards={await storyFor(session.user.email, asked.range)} />
+      // Keyed by range so switching range starts the new story at its first card
+      <WrappedStory key={rangeKey(asked.range)} cards={await storyFor(session.user.email, asked.range)} />
     );
 
   return (
@@ -44,7 +45,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
             </Link>
           ))}
         </nav>
-        <form action="/wrapped" className="flex flex-wrap items-end gap-2 text-sm text-slate-700 dark:text-slate-200">
+        <form key={preset ?? "custom"} action="/wrapped" className="flex flex-wrap items-end gap-2 text-sm text-slate-700 dark:text-slate-200">
           <label className="flex flex-col">
             From
             <input type="date" name="from" defaultValue={params.from} required className="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 dark:bg-slate-900" />
@@ -65,3 +66,5 @@ async function storyFor(userId: string, range: DateRange) {
   const [current, previous] = await userStats(userId, [range, previousRange(range)]);
   return buildStory(current.stats, previous.stats);
 }
+
+const rangeKey = ({ from, to }: DateRange) => `${from}:${to}`;

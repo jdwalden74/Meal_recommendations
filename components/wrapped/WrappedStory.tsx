@@ -1,18 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { describeChange, describeValue } from "@/lib/stats/wrappedFormat";
 import type { WrappedCard, WrappedStat } from "@/lib/stats/wrappedScript";
 
-/** Wrapped's cards one at a time: Back / Next buttons or the arrow keys, progress bars on top. */
+/**
+ * Wrapped's cards one at a time: Back / Next buttons or the arrow keys, progress bars on top.
+ * With the OS's reduced-motion setting on, cards fade in without sliding.
+ */
 export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
   const [index, setIndex] = useState(0);
-  const reduceMotion = useReducedMotion();
   const go = useCallback((step: number) => setIndex((i) => Math.min(Math.max(i + step, 0), cards.length - 1)), [cards.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement) return; // arrows move within the date fields
       if (event.key === "ArrowRight") go(1);
       if (event.key === "ArrowLeft") go(-1);
     };
@@ -33,19 +36,22 @@ export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
           <span key={c.id} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700"}`} />
         ))}
       </div>
-      <motion.div
-        key={card.id}
-        initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0 }}
-        aria-live="polite"
-        className="min-h-96 rounded-2xl bg-gradient-to-br from-emerald-600 to-slate-900 p-6 text-white space-y-5"
-      >
-        {index === firstNutrition && <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">Nutrition</p>}
-        <h2 className="text-2xl font-bold">{card.title}</h2>
-        {card.stats.map((shown) => (
-          <StatView key={shown.stat.id} {...shown} />
-        ))}
-      </motion.div>
+      <MotionConfig reducedMotion="user">
+        <div aria-live="polite">
+          <motion.div
+            key={card.id}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="min-h-96 rounded-2xl bg-gradient-to-br from-emerald-600 to-slate-900 p-6 text-white space-y-5"
+          >
+            {index === firstNutrition && <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">Nutrition</p>}
+            <h2 className="text-2xl font-bold">{card.title}</h2>
+            {card.stats.map((shown) => (
+              <StatView key={shown.stat.id} {...shown} />
+            ))}
+          </motion.div>
+        </div>
+      </MotionConfig>
       <div className="flex justify-between">
         <button onClick={() => go(-1)} disabled={index === 0} className="px-4 py-2 rounded-lg font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40">
           Back
@@ -66,9 +72,9 @@ function StatView({ stat, change }: WrappedStat) {
   return (
     <div>
       <p className="text-sm text-emerald-100">{stat.title}</p>
-      {value.kind === "ranking" || value.kind === "series" ? (
+      {value.kind === "ranking" ? (
         <ol className="mt-1 space-y-1">
-          {(value.kind === "ranking" ? value.items : value.points.map((p) => ({ label: p.date, value: p.value }))).map((item) => (
+          {value.items.map((item) => (
             <li key={item.label} className="flex justify-between gap-4 font-semibold">
               <span>{item.label}</span>
               <span>{item.value.toLocaleString("en-US")}</span>
