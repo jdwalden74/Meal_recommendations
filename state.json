@@ -1354,13 +1354,13 @@
     },
     "W7": {
       "name": "Share a Wrapped card as an image",
-      "status": "in_progress",
+      "status": "in_review",
       "branch": "nightly/2027-01-02-w7",
       "attempts": 1,
       "review_rounds": 0,
       "started": "2027-01-02T02:15:00-05:00",
       "kind": "code",
-      "notes": "canvas-drawn card PNG, navigator.share with download fallback"
+      "notes": "PR open, review round 1"
     }
   }
 }
