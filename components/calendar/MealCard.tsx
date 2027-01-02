@@ -55,6 +55,11 @@ export function MealCard({ meal, onClick, onEdit, isCompact }: MealCardProps) {
             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${getMealTypeColor(meal.type)}`}>
               {meal.type}
             </span>
+            {meal.skipped && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase bg-slate-100 dark:bg-slate-600 text-slate-500 dark:text-slate-300">
+                Skipped
+              </span>
+            )}
           </div>
           <h4 className={`font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors ${isCompact ? 'text-xs line-clamp-2' : 'text-sm truncate'}`}>
             {meal.name}

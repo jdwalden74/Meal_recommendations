@@ -174,6 +174,21 @@ describe("validateMeal", () => {
   });
 
   it.each([
+    ["skipped, with when", { skipped: true, skippedAt: "2026-12-24T19:30:00.000Z" }],
+    ["no longer skipped", { skipped: false }],
+  ])("accepts a meal marked %s", (_label, changes) => {
+    expect(validateMeal(meal(changes))).toBe(true);
+  });
+
+  it.each([
+    ["skipped not a boolean", { skipped: "yes" }],
+    ["skippedAt not a date", { skipped: true, skippedAt: "yesterday" }],
+    ["skippedAt not text", { skipped: true, skippedAt: 1766604600000 }],
+  ])("rejects %s", (_label, changes) => {
+    expect(validateMeal(meal(changes))).toBe(false);
+  });
+
+  it.each([
     ["null", null],
     ["undefined", undefined],
     ["string", "Oatmeal"],
@@ -267,6 +282,8 @@ describe("withKnownFields", () => {
           rating: 4,
           recipeId: "r1",
           servings: 4,
+          skipped: true,
+          skippedAt: "2026-12-24T19:30:00.000Z",
           nutrition: { ...nutrition(), fiber: 5, sodium: 100 },
         }),
       ],

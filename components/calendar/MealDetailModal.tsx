@@ -15,6 +15,8 @@ interface MealDetailModalProps {
   date?: string;
   canGetRecipe?: boolean;
   onRecipeLinked?: (mealId: string, recipeId: string) => void;
+  /** Shows a "Skipped" toggle: a skipped meal isn't counted as eaten. */
+  onSkippedChange?: (meal: Meal, skipped: boolean) => void;
 }
 
 export function MealDetailModal({
@@ -25,6 +27,7 @@ export function MealDetailModal({
   date,
   canGetRecipe = false,
   onRecipeLinked,
+  onSkippedChange,
 }: MealDetailModalProps) {
   const [rating, setRating] = useState<number | null>(meal?.rating ?? null);
 
@@ -149,6 +152,17 @@ export function MealDetailModal({
                   mealType={meal.type}
                 />
               </div>
+              {onSkippedChange && (
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={!!meal.skipped}
+                    onChange={(e) => onSkippedChange(meal, e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600"
+                  />
+                  Skipped (I didn&apos;t eat this)
+                </label>
+              )}
             </div>
 
             {date && onRecipeLinked && (

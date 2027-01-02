@@ -23,6 +23,8 @@ export interface Meal {
   ingredientAmounts?: RecipeIngredient[];
   rating?: number;
   recipeId?: string;
+  skipped?: boolean;
+  skippedAt?: string;
 }
 
 export interface DayMeals {
