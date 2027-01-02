@@ -1354,13 +1354,15 @@
     },
     "W7": {
       "name": "Share a Wrapped card as an image",
-      "status": "in_review",
+      "status": "needs_james",
       "branch": "nightly/2027-01-02-w7",
       "attempts": 1,
-      "review_rounds": 1,
+      "review_rounds": 2,
       "started": "2027-01-02T02:15:00-05:00",
       "kind": "code",
-      "notes": "round 1 changes fixed in 11d0d68; re-review"
+      "notes": "PR #129 approved round 2, not merged: design \u00a77 says health-adjacent data (activity, weights) stays off shareable cards unless turned on per card; every card has a Share button (tap = per-card choice?). Explicit toggle, no button on steps/gym cards, or merge as is?",
+      "pr": 129,
+      "finished": "2027-01-02T02:22:00-05:00"
     }
   }
 }
