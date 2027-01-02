@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { MotionConfig, motion } from "motion/react";
+import { cardImageFile, downloadFile } from "@/components/wrapped/cardImageFile";
+import { shareOrDownload } from "@/lib/stats/cardImage";
 import { describeChange, describeValue } from "@/lib/stats/wrappedFormat";
 import type { WrappedCard, WrappedStat } from "@/lib/stats/wrappedScript";
 
 /**
  * Wrapped's cards one at a time: Back / Next buttons or the arrow keys, progress bars on top.
- * With the OS's reduced-motion setting on, cards fade in without sliding.
+ * With the OS's reduced-motion setting on, cards fade in without sliding. Each card can be shared
+ * as an image.
  */
 export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
   const [index, setIndex] = useState(0);
+  const [shareFailedFor, setShareFailedFor] = useState<string | null>(null); // the card whose sharing failed
   const go = useCallback((step: number) => setIndex((i) => Math.min(Math.max(i + step, 0), cards.length - 1)), [cards.length]);
 
   useEffect(() => {
@@ -28,6 +32,14 @@ export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
   }
   const card = cards[index];
   const firstNutrition = cards.findIndex((c) => c.section === "nutrition");
+  const share = async () => {
+    setShareFailedFor(null);
+    try {
+      await shareOrDownload(await cardImageFile(card), downloadFile);
+    } catch {
+      setShareFailedFor(card.id);
+    }
+  };
 
   return (
     <section aria-label="Your Wrapped" className="max-w-sm mx-auto space-y-3">
@@ -52,6 +64,10 @@ export function WrappedStory({ cards }: { cards: WrappedCard[] }) {
           </motion.div>
         </div>
       </MotionConfig>
+      <button onClick={share} className="w-full py-2 rounded-lg border border-emerald-600 text-emerald-600 font-semibold">
+        Share this card
+      </button>
+      {shareFailedFor === card.id && <p role="alert" className="text-sm text-red-600">Couldn&apos;t share this card. Please try again.</p>}
       <div className="flex justify-between">
         <button onClick={() => go(-1)} disabled={index === 0} className="px-4 py-2 rounded-lg font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40">
           Back
